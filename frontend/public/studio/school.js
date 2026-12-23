@@ -50,6 +50,7 @@ function draw(){window.halt10?.();
  let grid=$add(root,'div','','classgrid');
  for(let i=1;i<13;i++){let b=button(grid,classLabel()+' '+i,()=>move(i),grade===i);b.setAttribute('aria-pressed',grade===i)}
  $('kicker').textContent='Open questions   /   Visual lessons   /   CBSE';
+ if(!grade&&!backend)window.chapterFolder?.($add(root,'div','','links'),()=>catalog);
  if(!grade){$add(root,'p','Pick a class to open subjects, books and study notes. Or go straight to an interactive lesson.');for(const g of [5,10]){let t=$add(root,'div','','apart');$add(t,'h3','Class '+g+' · Visual lessons');button(t,'All subjects →',()=>move(g));pickGrade(root,g)}return}
  const editions=catalog.filter(x=>x.grade===grade);
  const allBooks=books.filter(x=>x.g===grade);
@@ -172,7 +173,7 @@ function chapter(p){
  };
  if(pages.length)showPages();
  const initial=revision;
- const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10);
+ const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10,()=>catalog);
  if(pages.length){loading10.textContent=reading;originalFirst()}
  if(reader)button(tools10,'Paste chapter text',()=>{
  const box=$add(slot,'div','','paste10'),input=$add(box,'textarea');input.placeholder='Paste text here';input.rows=5;input.maxLength=200000;
