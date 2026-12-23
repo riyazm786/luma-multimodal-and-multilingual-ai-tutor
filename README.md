@@ -1,6 +1,8 @@
-> **Historical team document** — Use [START-HERE.md](START-HERE.md) for this release. Earlier figures, setup and feature descriptions predate the current tests and studio.
+# Luma Multimodal and Multilingual AI Tutor
 
-# Multimodal Adaptive Generative AI for Inclusive Learning
+[Open the live website](https://riyazm786.github.io/luma-multimodal-and-multilingual-ai-tutor/) · [Run locally](START-HERE.md)
+
+> **Historical team document** — Use [START-HERE.md](START-HERE.md) for this release. Earlier figures, setup and feature descriptions predate the current tests and studio.
 
 **Final-Year B.Tech CSE (AI/ML) Capstone Project**  
 *Academic Year: 2025–2026*

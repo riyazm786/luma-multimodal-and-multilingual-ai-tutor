@@ -1,4 +1,4 @@
-# Luma studio release architecture
+# Luma Multimodal and Multilingual AI Tutor architecture
 
 The demonstration entry point is /studio/. The earlier React application remains accessible at /. The two interfaces use different teaching and retrieval paths.
 
