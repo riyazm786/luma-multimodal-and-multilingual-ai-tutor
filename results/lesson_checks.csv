@@ -1,0 +1,63 @@
+﻿source,lesson,demo_profile,provider,steps_returned,scenes_returned,source_quiz_count,has_quiz,correct_topic
+acids_bases_and_salts.json,"Acids, Bases, and Salts (CBSE Grade 7)",deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+acids_bases_and_salts.json,"Acids, Bases, and Salts (CBSE Grade 7)",down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+cell_biology.json,Cell Structure and Function,deaf_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+cell_biology.json,Cell Structure and Function,down_syndrome_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+chemical_bonding.json,Chemical Bonds,deaf_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+chemical_bonding.json,Chemical Bonds,down_syndrome_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+chemical_reactions_and_equations.json,Chemical Reactions and Equations (CBSE Grade 10),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+chemical_reactions_and_equations.json,Chemical Reactions and Equations (CBSE Grade 10),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+counting_numbers_1_to_10.json,Counting Numbers 1 to 5 (Montessori),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+counting_numbers_1_to_10.json,Counting Numbers 1 to 5 (Montessori),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+electric_circuits_and_batteries.json,Electric Circuits and Batteries,deaf_demo_learner,MockPedagogicalProvider,3,1,1,True,True
+electric_circuits_and_batteries.json,Electric Circuits and Batteries,down_syndrome_demo_learner,MockPedagogicalProvider,3,1,1,True,True
+electricity_and_ohms_law.json,Electricity and Ohm's Law (CBSE Grade 10),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+electricity_and_ohms_law.json,Electricity and Ohm's Law (CBSE Grade 10),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+five_senses.json,The Five Senses (Montessori),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+five_senses.json,The Five Senses (Montessori),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+food_chains_and_ecosystems.json,Food Chains and Ecosystems (CBSE Grade 5),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+food_chains_and_ecosystems.json,Food Chains and Ecosystems (CBSE Grade 5),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+fractions.json,Fractions (Halves and Quarters),deaf_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+fractions.json,Fractions (Halves and Quarters),down_syndrome_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+grade1_addition_subtraction.json,Addition and Putting Numbers Together,deaf_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade1_addition_subtraction.json,Addition and Putting Numbers Together,down_syndrome_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade1_plant_parts.json,"Plant Parts: Roots, Stem, Leaves, and Flower",deaf_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade1_plant_parts.json,"Plant Parts: Roots, Stem, Leaves, and Flower",down_syndrome_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade2_animal_habitats.json,"Animals and Their Homes (Land, Water, and Air)",deaf_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade2_animal_habitats.json,"Animals and Their Homes (Land, Water, and Air)",down_syndrome_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade2_time_and_clock.json,Telling Time on an Analog Clock (Hours and Minutes),deaf_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade2_time_and_clock.json,Telling Time on an Analog Clock (Hours and Minutes),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade3_multiplication_tables.json,Multiplication as Repeated Equal Grouping,deaf_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade3_multiplication_tables.json,Multiplication as Repeated Equal Grouping,down_syndrome_demo_learner,MockPedagogicalProvider,3,3,1,True,True
+grade6_integers_number_line.json,"Integers: Positive Numbers, Negative Numbers, and Zero",deaf_demo_learner,MockPedagogicalProvider,3,4,1,True,True
+grade6_integers_number_line.json,"Integers: Positive Numbers, Negative Numbers, and Zero",down_syndrome_demo_learner,MockPedagogicalProvider,3,4,1,True,True
+grade7_algebraic_equations.json,Simple Algebraic Equations and Unknown Variables,deaf_demo_learner,MockPedagogicalProvider,3,4,1,True,True
+grade7_algebraic_equations.json,Simple Algebraic Equations and Unknown Variables,down_syndrome_demo_learner,MockPedagogicalProvider,3,4,1,True,True
+grade8_sound_and_vibration.json,"Sound Waves: Vibrations, Frequency, and Pitch",deaf_demo_learner,MockPedagogicalProvider,3,4,1,True,True
+grade8_sound_and_vibration.json,"Sound Waves: Vibrations, Frequency, and Pitch",down_syndrome_demo_learner,MockPedagogicalProvider,3,4,1,True,True
+gravity_and_falling_objects.json,Gravity and Falling Objects,deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+gravity_and_falling_objects.json,Gravity and Falling Objects,down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+heredity_and_evolution.json,Heredity and Genetics (CBSE Grade 10),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+heredity_and_evolution.json,Heredity and Genetics (CBSE Grade 10),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+human_circulatory_system.json,Human Circulatory System (CBSE Grade 10),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+human_circulatory_system.json,Human Circulatory System (CBSE Grade 10),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+light_reflection_and_refraction.json,Light: Reflection and Refraction (CBSE Grade 10),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+light_reflection_and_refraction.json,Light: Reflection and Refraction (CBSE Grade 10),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+living_and_non_living.json,Living and Non-Living Things (Montessori),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+living_and_non_living.json,Living and Non-Living Things (Montessori),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+magnets_and_magnetism.json,Magnets and Magnetic Poles (CBSE Grade 6),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+magnets_and_magnetism.json,Magnets and Magnetic Poles (CBSE Grade 6),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+newton_laws.json,Newton's Laws of Motion,deaf_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+newton_laws.json,Newton's Laws of Motion,down_syndrome_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+photosynthesis.json,Photosynthesis,deaf_demo_learner,MockPedagogicalProvider,3,6,3,True,True
+photosynthesis.json,Photosynthesis,down_syndrome_demo_learner,MockPedagogicalProvider,3,6,3,True,True
+shapes_and_colors.json,Shapes and Colors (Montessori),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+shapes_and_colors.json,Shapes and Colors (Montessori),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+solar_system.json,Solar System,deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+solar_system.json,Solar System,down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+states_of_matter.json,"States of Matter: Solid, Liquid, and Gas",deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+states_of_matter.json,"States of Matter: Solid, Liquid, and Gas",down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+trigonometry_basics.json,Trigonometry and Right Triangles (CBSE Grade 10),deaf_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+trigonometry_basics.json,Trigonometry and Right Triangles (CBSE Grade 10),down_syndrome_demo_learner,MockPedagogicalProvider,3,3,2,True,True
+water_cycle.json,Water Cycle,deaf_demo_learner,MockPedagogicalProvider,3,4,2,True,True
+water_cycle.json,Water Cycle,down_syndrome_demo_learner,MockPedagogicalProvider,3,4,2,True,True

@@ -1,0 +1,142 @@
+{
+  "training": [
+    "how to trade stocks|buy and sell shares|share market for beginners|how to start investing in stocks|what happens when a share price falls|paper trade example",
+    "how do neural nets learn|train a neural net|layers of neurons|deep neural net|deep lerning|deep learning model",
+    "negative whole numbers|subtract on a number line|how to subtract below zero|numbers less than zero|adding negative numbers",
+    "words that describe nouns|words describing a noun|describing a kite|how to describe a noun|adjectve example",
+    "why does the sky look blue|what makes the sky blue|why is the sky reddish at sunset|blue colour of the sky",
+    "what does AI mean|what is artificial inteligence|how can computers learn|how machines learn from data|meaning of AI",
+    "how web pages load|how does a webpage load|how the web works|what happens when I visit a website|domain name system",
+    "comparison using like or as|comparing things with like or as|direct comparison in poetry|similie vs metaphore",
+    "verb for an action happening now|present progressive|action in progress|daily routine verb tense",
+    "what does percent mean|out of a hundred|25 percent of 80|one quarter as a percent|meaning of percent"
+  ],
+  "calibration": [
+    "how do i trade stocks",
+    "how do neural nets work",
+    "subtract below zero",
+    "describe a noun",
+    "why the sky looks blue",
+    "can computers learn",
+    "how does the web work",
+    "comparison with like or as",
+    "action happening now",
+    "what is percent",
+    "trade winds",
+    "brain neurons",
+    "whole wheat",
+    "noun and pronoun",
+    "what is a sunset",
+    "what does RAM mean",
+    "web design",
+    "write poetry",
+    "action movies",
+    "one quarter of a pizza",
+    "how do i start a business",
+    "a number puzzle",
+    "share a photo"
+  ],
+  "threshold": 0.58,
+  "test": [
+    [
+      "teach me how to trade stocks",
+      0,
+      0
+    ],
+    [
+      "how are neural nets trained",
+      1,
+      1
+    ],
+    [
+      "what are numbers below zero",
+      2,
+      -1
+    ],
+    [
+      "words that describe a noun",
+      3,
+      3
+    ],
+    [
+      "why is the sky coloured blue",
+      4,
+      4
+    ],
+    [
+      "how do machines learn from data",
+      5,
+      5
+    ],
+    [
+      "how do web pages load",
+      6,
+      6
+    ],
+    [
+      "compare using like or as",
+      7,
+      7
+    ],
+    [
+      "what is present progressive",
+      8,
+      8
+    ],
+    [
+      "what is the meaning of percent",
+      9,
+      9
+    ],
+    [
+      "what is a bond",
+      -1,
+      -1
+    ],
+    [
+      "what is a computer",
+      -1,
+      -1
+    ],
+    [
+      "how to bake a cake",
+      -1,
+      -1
+    ],
+    [
+      "animals of india",
+      -1,
+      -1
+    ],
+    [
+      "is the moon blue",
+      -1,
+      -1
+    ],
+    [
+      "how to buy books",
+      -1,
+      -1
+    ],
+    [
+      "who invented the telephone",
+      -1,
+      -1
+    ],
+    [
+      "explain trade routes",
+      -1,
+      -1
+    ],
+    [
+      "what is animation",
+      -1,
+      -1
+    ],
+    [
+      "how does photosynthesis work",
+      -1,
+      -1
+    ]
+  ]
+}

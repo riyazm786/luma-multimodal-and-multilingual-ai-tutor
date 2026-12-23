@@ -1,0 +1,16 @@
+MediaPipe Hands 0.4.1675469240 is in hands/ with the upstream license.
+Tesseract.js 6.0.1 with tesseract.js-core LSTM WebAssembly and the English 4.0.0_best_int trained data from @tesseract.js-data/eng 1.0.0. Upstream English model from the Tesseract project, Apache 2.0. See https://github.com/tesseract-ocr/tessdata_fast .
+PDF.js 4.10.38. Icons adapted from Lucide. Nunito and DM Sans Latin variable fonts via Fontsource.
+Home illustration generated for this project. No student photographs.
+
+A–Z guide, fingerspelling photos and data for letter-model.json
+RealSign Indian Sign Language Dataset (CC0)
+Aaptha Boggaram, Ankith Boggaram, Ashwin Srinivasa Ramanujan, Aryan Rajesh Sharma and Bharathi R.
+https://github.com/RealSign62/RealSign-Indian-Sign-Language-Dataset
+Quick words are separate custom controls for this app. External signed video links open on YouTube.
+
+Sign & read dictionary videos
+Source and signer footage by Bridge Connectivity Solutions Pvt. Ltd., Indian Sign Language Bible (ISLV) Dictionary.
+https://huggingface.co/datasets/bridgeconn/sign-dictionary-isl/tree/aa6f00a8352bbc56230242a920012a219a840d76
+Selected isolated gloss clips resized to 480×270, 20 fps, video only. Derivative clips licensed under Creative Commons Attribution-ShareAlike 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+The dictionary is a vocabulary resource. This application, educational content, matching logic and errors are independent of the original producer. Context-dependent signs need review by ISL teachers. 

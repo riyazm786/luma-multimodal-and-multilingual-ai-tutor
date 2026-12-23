@@ -1,0 +1,93 @@
+{
+  "export_type": "ai_tutor_ieee_sign_benchmarks",
+  "exported_at": "2026-12-21T09:18:22.606Z",
+  "learner_name": "Maya (Learner with Down syndrome)",
+  "study_disclaimer": "placeholder glosses, not verified ISL/ASL",
+  "mastery_summary": {
+    "signs_mastered": 3,
+    "total_signs": 96,
+    "percent_complete": 3,
+    "alphabet_mastered": "0/26",
+    "unlocked_milestones": []
+  },
+  "quiz_benchmarks_summary": {
+    "total_attempts": 4,
+    "correct_count": 3,
+    "session_accuracy_pct": 75,
+    "average_response_time_ms": 22654,
+    "webcam_attempts": 1,
+    "webcam_accuracy_pct": 100,
+    "visual_mcq_attempts": 3,
+    "visual_mcq_accuracy_pct": 66.7
+  },
+  "per_concept_metrics": [
+    {
+      "concept": "Photosynthesis (CBSE Science)",
+      "attempts": 2,
+      "correct": 2,
+      "accuracyPct": 100,
+      "avgResponseTimeMs": 32554
+    },
+    {
+      "concept": "Water Cycle (CBSE Science)",
+      "attempts": 2,
+      "correct": 1,
+      "accuracyPct": 50,
+      "avgResponseTimeMs": 12754
+    }
+  ],
+  "raw_attempts": [
+    {
+      "id": "quiz_1797844666952_gk2sr",
+      "timestamp": 1797844666952,
+      "concept": "Photosynthesis (CBSE Science)",
+      "signId": "sign_tree",
+      "prompt": "Show the sign for Tree",
+      "mode": "webcam",
+      "source": "sign_studio",
+      "isCorrect": true,
+      "responseTimeMs": 60429,
+      "matchScore": 98,
+      "attemptNumber": 1
+    },
+    {
+      "id": "quiz_1797844601836_sedhj",
+      "timestamp": 1797844601836,
+      "concept": "Photosynthesis (CBSE Science)",
+      "signId": "sign_sun",
+      "prompt": "Show the sign for Sun (primary energy source for plants)",
+      "mode": "visual_mcq",
+      "source": "sign_studio",
+      "isCorrect": true,
+      "responseTimeMs": 4678,
+      "matchScore": 100,
+      "attemptNumber": 1
+    },
+    {
+      "id": "quiz_1797844589499_ex1a5",
+      "timestamp": 1797844589499,
+      "concept": "Water Cycle (CBSE Science)",
+      "signId": "sign_water",
+      "prompt": "Show the sign for Water",
+      "mode": "visual_mcq",
+      "source": "sign_studio",
+      "isCorrect": true,
+      "responseTimeMs": 15035,
+      "matchScore": 100,
+      "attemptNumber": 2
+    },
+    {
+      "id": "quiz_1797844584936_fgmty",
+      "timestamp": 1797844584936,
+      "concept": "Water Cycle (CBSE Science)",
+      "signId": "sign_water",
+      "prompt": "Show the sign for Water",
+      "mode": "visual_mcq",
+      "source": "sign_studio",
+      "isCorrect": false,
+      "responseTimeMs": 10472,
+      "matchScore": 0,
+      "attemptNumber": 1
+    }
+  ]
+}

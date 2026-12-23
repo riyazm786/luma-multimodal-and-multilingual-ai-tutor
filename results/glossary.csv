@@ -1,0 +1,25 @@
+﻿language,query,expected,threshold,ms,top_concept,score,accepted,hit1,hit3,false_accept
+en,How do green leaves make food using sunlight?,Photosynthesis,0.15,1.277,Photosynthesis,0.350998,1,1,1,
+en,How does water from a lake return as rain?,Water Cycle,0.15,0.703,Water Cycle,0.177602,1,1,1,
+en,I ate one of four equal pieces of a roti. What fraction did I eat?,Fractions,0.15,0.759,Fractions (Halves and Quarters),0.296054,1,1,1,
+en,Which planet is closest to the Sun?,Solar System,0.15,0.795,Solar System,0.262425,1,1,1,
+en,Why do two north poles push each other apart?,Magnets,0.15,0.956,Magnets and Magnetic Poles (CBSE Grade 6),0.231402,1,1,1,
+en,Which organ pumps blood around our body?,Human Circulatory System,0.15,0.783,Human Circulatory System (CBSE Grade 10),0.200726,1,1,1,
+en,How do I tune a violin?,OUT_OF_SCOPE,0.15,0.58,Water Cycle,0.0,0,,,0
+en,Who wrote the play Hamlet?,OUT_OF_SCOPE,0.15,0.712,Cell Structure and Function,0.114755,0,,,0
+hi,हरी पत्तियाँ सूर्य के प्रकाश से भोजन कैसे बनाती हैं?,Photosynthesis,0.15,0.749,Photosynthesis,0.249984,1,1,1,
+hi,झील का पानी बारिश बनकर कैसे लौटता है?,Water Cycle,0.15,0.682,Water Cycle,0.250281,1,1,1,
+hi,रोटी के चार बराबर टुकड़ों में से एक खाया। मैंने कितना भाग खाया?,Fractions,0.15,0.896,Fractions (Halves and Quarters),0.424659,1,1,1,
+hi,सूर्य के सबसे नज़दीक कौन सा ग्रह है?,Solar System,0.15,0.662,Solar System,0.262425,1,1,1,
+hi,दो उत्तरी ध्रुव एक दूसरे को दूर क्यों धकेलते हैं?,Magnets,0.15,0.651,Magnets and Magnetic Poles (CBSE Grade 6),0.342237,1,1,1,
+hi,हमारे शरीर में कौन सा अंग रक्त पंप करता है?,Human Circulatory System,0.15,0.622,Human Circulatory System (CBSE Grade 10),0.214864,1,1,1,
+hi,वायलिन के तार कैसे मिलाते हैं?,OUT_OF_SCOPE,0.15,0.635,Water Cycle,0.0,0,,,0
+hi,हैमलेट नाटक किसने लिखा?,OUT_OF_SCOPE,0.15,0.663,Water Cycle,0.0,0,,,0
+kn,ಹಸಿರು ಎಲೆಗಳು ಸೂರ್ಯನ ಬೆಳಕಿನಿಂದ ಆಹಾರವನ್ನು ಹೇಗೆ ತಯಾರಿಸುತ್ತವೆ?,Photosynthesis,0.15,0.727,Photosynthesis,0.249984,1,1,1,
+kn,ಸರೋವರದ ನೀರು ಮಳೆಯಾಗಿ ಹೇಗೆ ಮರಳುತ್ತದೆ?,Water Cycle,0.15,0.616,Water Cycle,0.250281,1,1,1,
+kn,ರೊಟ್ಟಿಯ ನಾಲ್ಕು ಸಮಾನ ಭಾಗಗಳಲ್ಲಿ ಒಂದು ಭಾಗ ತಿಂದೆ. ನಾನು ಎಷ್ಟು ಭಾಗ ತಿಂದೆ?,Fractions,0.15,0.818,Fractions (Halves and Quarters),0.424659,1,1,1,
+kn,ಸೂರ್ಯನಿಗೆ ಅತ್ಯಂತ ಹತ್ತಿರದ ಗ್ರಹ ಯಾವುದು?,Solar System,0.15,0.657,Solar System,0.262425,1,1,1,
+kn,ಎರಡು ಉತ್ತರ ಧ್ರುವಗಳು ಪರಸ್ಪರ ಏಕೆ ದೂರ ತಳ್ಳುತ್ತವೆ?,Magnets,0.15,0.589,Magnets and Magnetic Poles (CBSE Grade 6),0.342237,1,1,1,
+kn,ನಮ್ಮ ದೇಹದಲ್ಲಿ ರಕ್ತವನ್ನು ಪಂಪ್ ಮಾಡುವ ಅಂಗ ಯಾವುದು?,Human Circulatory System,0.15,0.698,Human Circulatory System (CBSE Grade 10),0.214864,1,1,1,
+kn,ವಯಲಿನ್ ಶ್ರುತಿ ಸರಿಪಡಿಸುವುದು ಹೇಗೆ?,OUT_OF_SCOPE,0.15,0.71,Water Cycle,0.0,0,,,0
+kn,ಹ್ಯಾಮ್ಲೆಟ್ ನಾಟಕವನ್ನು ಬರೆದವರು ಯಾರು?,OUT_OF_SCOPE,0.15,0.56,Water Cycle,0.0,0,,,0

@@ -1,0 +1,25 @@
+﻿language,query,expected,threshold,ms,top_concept,score,accepted,hit1,hit3,false_accept
+en,What does chlorophyll do in a leaf?,Photosynthesis,0.15,0.74,Living and Non-Living Things (Montessori),0.104196,0,0,0,
+en,Where does water vapour go after evaporation?,Water Cycle,0.15,0.623,Water Cycle,0.139412,0,0,0,
+en,Do two quarters make a half?,Fractions,0.15,0.592,Fractions (Halves and Quarters),0.197464,1,1,1,
+en,Which object does Earth orbit?,Solar System,0.15,0.69,Gravity and Falling Objects,0.212163,1,0,0,
+en,How does a compass needle point north?,Magnets,0.15,0.646,Magnets and Magnetic Poles (CBSE Grade 6),0.126341,0,0,0,
+en,What do veins carry to the heart?,Human Circulatory System,0.15,0.593,Human Circulatory System (CBSE Grade 10),0.332989,1,1,1,
+en,Can you teach me to bake bread?,OUT_OF_SCOPE,0.15,0.609,Chemical Reactions and Equations (CBSE Grade 10),0.122677,0,,,0
+en,How do I design a logo?,OUT_OF_SCOPE,0.15,0.785,Water Cycle,0.0,0,,,0
+hi,क्लोरोफिल पौधों के लिए क्यों ज़रूरी है?,Photosynthesis,0.15,0.603,Photosynthesis,0.180648,1,1,1,
+hi,जल वाष्प से बादल कैसे बनते हैं?,Water Cycle,0.15,0.663,Water Cycle,0.185981,1,1,1,
+hi,क्या दो चौथाई एक आधे के बराबर हैं?,Fractions,0.15,0.664,Fractions (Halves and Quarters),0.424659,1,1,1,
+hi,पृथ्वी किसकी परिक्रमा करती है?,Solar System,0.15,0.599,Solar System,0.192135,1,1,1,
+hi,कम्पास की सुई उत्तर दिशा कैसे दिखाती है?,Magnets,0.15,0.602,Water Cycle,0.0,0,0,0,
+hi,नसें हृदय तक क्या पहुँचाती हैं?,Human Circulatory System,0.15,0.612,Human Circulatory System (CBSE Grade 10),0.237796,1,1,1,
+hi,केक बनाने की विधि क्या है?,OUT_OF_SCOPE,0.15,0.544,Water Cycle,0.0,0,,,0
+hi,चित्रकारी कैसे सीखें?,OUT_OF_SCOPE,0.15,0.582,Water Cycle,0.0,0,,,0
+kn,ಕ್ಲೋರೊಫಿಲ್ ಸಸ್ಯಕ್ಕೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ?,Photosynthesis,0.15,0.589,Photosynthesis,0.180648,1,1,1,
+kn,ಆವಿಯಿಂದ ಮೋಡಗಳು ಹೇಗೆ ರೂಪುಗೊಳ್ಳುತ್ತವೆ?,Water Cycle,0.15,0.605,Water Cycle,0.185981,1,1,1,
+kn,ಎರಡು ಕಾಲು ಭಾಗಗಳು ಅರ್ಧವಾಗುತ್ತವೆಯೇ?,Fractions,0.15,0.59,Fractions (Halves and Quarters),0.228998,1,1,1,
+kn,ಭೂಮಿ ಯಾವುದರ ಸುತ್ತ ಸುತ್ತುತ್ತದೆ?,Solar System,0.15,0.693,Solar System,0.192135,1,1,1,
+kn,ದಿಕ್ಸೂಚಿ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ?,Magnets,0.15,0.646,Water Cycle,0.0,0,0,0,
+kn,ಹೃದಯಕ್ಕೆ ಶುದ್ಧ ರಕ್ತ ಹೇಗೆ ಬರುತ್ತದೆ?,Human Circulatory System,0.15,0.727,Human Circulatory System (CBSE Grade 10),0.312991,1,1,1,
+kn,ಅಡುಗೆ ಮಾಡುವುದು ಹೇಗೆ?,OUT_OF_SCOPE,0.15,0.764,Water Cycle,0.0,0,,,0
+kn,ಕಥೆ ಬರೆಯುವುದು ಹೇಗೆ?,OUT_OF_SCOPE,0.15,0.588,Water Cycle,0.0,0,,,0

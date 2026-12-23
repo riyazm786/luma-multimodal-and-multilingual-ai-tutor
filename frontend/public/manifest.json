@@ -1,0 +1,19 @@
+{
+  "name": "Adaptive Inclusive AI Tutor",
+  "short_name": "InclusiveTutor",
+  "description": "Multimodal Adaptive Generative AI Tutor for Deaf Learners and Learners with Down Syndrome (offline-ready 96 Sign SVGs & CBSE lessons).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#10b981",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

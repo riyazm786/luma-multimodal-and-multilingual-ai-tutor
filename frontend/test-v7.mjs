@@ -1,0 +1,22 @@
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {spacing,raised} from './public/studio/gesture.mjs';
+function palm(x,y=.55){return Array.from({length:21},(_,j)=>({x,y:[8,12,16,20].includes(j)?y-.25:y}))}
+let gate=spacing(),close=[palm(.42),palm(.58)],far=[palm(.18),palm(.82)];
+assert(!gate(far,0).space);assert(gate(close,100).block);assert(!gate(close,350).space);
+assert(gate(far,500).space);assert(!gate(far,700).space);gate([],800);assert(gate([],1200).reset);
+assert(!gate([palm(.5)],1250).block);assert.equal(raised([palm(.4,.89)]).length,0);
+assert.equal(raised(close).length,2);assert(!gate(close,1300).space);assert(!gate(far,1400).space);
+let node=()=>({style:{},dataset:{},append(){},add(){},replaceChildren(){}}),nodes={},$=k=>nodes[k]??=node();
+const env={$,window:{},document:{createElement:node},backend:false,newNotes:[],tr:x=>x,output:(el,t,lines)=>{el.title=t;el.lines=lines}};
+vm.runInNewContext(fs.readFileSync(new URL('./public/studio/extra7.js',import.meta.url),'utf8'),env);
+const conv=env.window.convert7;
+assert.equal(conv('what is binary number of 65').answer,'1000001');
+assert.equal(conv('binary 1000001 to decimal').answer,'65');
+assert.equal(conv('convert 255 to hexadecimal').answer,'FF');
+assert.equal(conv('binary 102 to decimal').error?.startsWith('Check'),true);
+for(let i=0;i<=1024;i++)assert.equal(conv(i+' in binary').answer,i.toString(2));
+let e=node();env.window.special7('Mughal family tree',e);assert.equal(e.lines.length,6);
+assert.match(e.lines[5],/Aurangzeb/);
+console.log('V7 passed. Number conversions, six historical frames, raised and lowered landmarks, two-palm spacing, duplicate lock, release and rejection of brief joins.');

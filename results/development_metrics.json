@@ -1,0 +1,11 @@
+{
+  "rag_precision_at_1": 1.0,
+  "rag_mean_reciprocal_rank": 1.0,
+  "average_rag_retrieval_ms": 1.003,
+  "assessment_scoring_accuracy": 1,
+  "average_assessment_eval_ms": 0.348,
+  "active_curriculum_concepts": 31,
+  "retrieval_cases": 14,
+  "scoring_cases": 7,
+  "memory_footprint_rss_mb": 138.13
+}

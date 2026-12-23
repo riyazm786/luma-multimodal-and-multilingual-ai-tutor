@@ -1,0 +1,28 @@
+.slot10{scroll-margin-top:88px}
+.follow10{background:white;color:#152b46;border:1px solid #cedbec;box-shadow:0 6px 18px #243b6410;border-radius:18px;padding:13px;max-width:100%;min-width:0;margin:12px 0;overflow:hidden}
+.follow10 *{box-sizing:border-box}
+.follow10 [hidden]{display:none!important}
+.follow10 .head10,.control10{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.head10 strong{font-size:18px}.head10 small{font-size:13px;color:#36536c}
+.screen10{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(0,1fr);background:linear-gradient(130deg,#112944,#193d62);border-radius:13px;margin:10px 0;overflow:hidden}
+.frame10{position:relative;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;background:#101e35}
+.frame10 .signClip10,.frame10 img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;margin:0!important;border-radius:0!important}
+.frame10 strong{position:absolute;bottom:10px;right:10px;font-size:24px;background:#ffdf79;color:#10294a;padding:.05em .45em;border-radius:9px}
+.frame10 .only10{position:static;max-width:95%;overflow-wrap:anywhere}
+.side10{align-self:center;display:grid;gap:7px;padding:14px;overflow-wrap:anywhere}
+.side10 small{font-size:13px!important;line-height:1.4;color:#dae6fc!important}
+.side10 small:first-child{color:#89f1dc!important;font-weight:bold}
+.side10 b{font-size:clamp(19px,2vw,28px);line-height:1.2;color:#fff}
+.follow10 .control10{justify-content:flex-start;gap:6px;margin-bottom:9px}
+.follow10 .control10 button,.follow10 select,.follow10 .control10 select{width:auto!important;max-width:100%;padding:8px 11px!important;min-height:38px;font-size:14px;line-height:1.25;border-radius:10px}
+.follow10 .head10 select{background:#eef4ff;color:#164990;border:0;min-height:32px}
+.passage10{background:#f6f8fc;white-space:pre-wrap;font-size:18px;line-height:1.8;padding:12px 15px;border-radius:12px;min-height:55px;max-height:215px;overflow:auto;user-select:text;overflow-wrap:anywhere;margin:10px 0;scroll-padding:8px}
+.passage10 span{cursor:pointer;border-radius:4px}
+.passage10 span:hover{background:#c5e8fe;color:#152541}
+.passage10 .now10,.passage10 .now10:hover{background:#ffe253!important;color:#102034!important;box-shadow:0 0 0 2px #ffe253}
+.follow10 details{font-size:13px;line-height:1.55}.follow10 summary{cursor:pointer;color:#285698;font-weight:650}
+.follow10 details a{text-decoration:underline}.tools10{margin-bottom:9px}
+.paste10 textarea{display:block;margin:10px 0;width:100%}
+@media(max-width:620px){.chapterpanel:has(.follow10){padding:8px!important}.screen10{grid-template-columns:1fr}.side10{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:9px}.side10 small{font-size:12px!important}.side10 b{margin-right:auto}.follow10{padding:8px}.follow10 .control10{gap:5px}.follow10 .control10 button{padding:7px!important}.passage10{max-height:180px;font-size:17px}}
+
+.chapterpanel,.follow10{scroll-margin-top:82px}

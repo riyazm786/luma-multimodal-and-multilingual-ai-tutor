@@ -1,0 +1,1 @@
+& "$PSScriptRoot\START-DEMO.cmd"

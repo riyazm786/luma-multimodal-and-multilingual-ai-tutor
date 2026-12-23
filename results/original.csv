@@ -1,0 +1,25 @@
+﻿commit,language,query,expected,threshold,ms,top_concept,score,accepted,hit1,hit3,false_accept
+unknown,en,How do green leaves make food using sunlight?,Photosynthesis,0.15,1.556,Photosynthesis,0.350998,1,1,1,
+unknown,en,How does water from a lake return as rain?,Water Cycle,0.15,1.19,Water Cycle,0.177602,1,1,1,
+unknown,en,I ate one of four equal pieces of a roti. What fraction did I eat?,Fractions,0.15,0.996,Fractions (Halves and Quarters),0.241812,1,1,1,
+unknown,en,Which planet is closest to the Sun?,Solar System,0.15,0.76,Solar System,0.262425,1,1,1,
+unknown,en,Why do two north poles push each other apart?,Magnets,0.15,0.669,Magnets and Magnetic Poles (CBSE Grade 6),0.231402,1,1,1,
+unknown,en,Which organ pumps blood around our body?,Human Circulatory System,0.15,0.5,Human Circulatory System (CBSE Grade 10),0.200726,1,1,1,
+unknown,en,How do I tune a violin?,OUT_OF_SCOPE,0.15,0.569,Water Cycle,0.0,0,,,0
+unknown,en,Who wrote the play Hamlet?,OUT_OF_SCOPE,0.15,0.566,Cell Structure and Function,0.114755,0,,,0
+unknown,hi,हरी पत्तियाँ सूर्य के प्रकाश से भोजन कैसे बनाती हैं?,Photosynthesis,0.15,0.573,Water Cycle,0.0,0,0,0,
+unknown,hi,झील का पानी बारिश बनकर कैसे लौटता है?,Water Cycle,0.15,0.561,Water Cycle,0.0,0,0,0,
+unknown,hi,रोटी के चार बराबर टुकड़ों में से एक खाया। मैंने कितना भाग खाया?,Fractions,0.15,0.566,Water Cycle,0.0,0,0,0,
+unknown,hi,सूर्य के सबसे नज़दीक कौन सा ग्रह है?,Solar System,0.15,0.485,Water Cycle,0.0,0,0,0,
+unknown,hi,दो उत्तरी ध्रुव एक दूसरे को दूर क्यों धकेलते हैं?,Magnets,0.15,0.396,Water Cycle,0.0,0,0,0,
+unknown,hi,हमारे शरीर में कौन सा अंग रक्त पंप करता है?,Human Circulatory System,0.15,0.511,Water Cycle,0.0,0,0,0,
+unknown,hi,वायलिन के तार कैसे मिलाते हैं?,OUT_OF_SCOPE,0.15,0.41,Water Cycle,0.0,0,,,0
+unknown,hi,हैमलेट नाटक किसने लिखा?,OUT_OF_SCOPE,0.15,0.505,Water Cycle,0.0,0,,,0
+unknown,kn,ಹಸಿರು ಎಲೆಗಳು ಸೂರ್ಯನ ಬೆಳಕಿನಿಂದ ಆಹಾರವನ್ನು ಹೇಗೆ ತಯಾರಿಸುತ್ತವೆ?,Photosynthesis,0.15,0.45,Water Cycle,0.0,0,0,0,
+unknown,kn,ಸರೋವರದ ನೀರು ಮಳೆಯಾಗಿ ಹೇಗೆ ಮರಳುತ್ತದೆ?,Water Cycle,0.15,0.423,Water Cycle,0.0,0,0,0,
+unknown,kn,ರೊಟ್ಟಿಯ ನಾಲ್ಕು ಸಮಾನ ಭಾಗಗಳಲ್ಲಿ ಒಂದು ಭಾಗ ತಿಂದೆ. ನಾನು ಎಷ್ಟು ಭಾಗ ತಿಂದೆ?,Fractions,0.15,0.376,Water Cycle,0.0,0,0,0,
+unknown,kn,ಸೂರ್ಯನಿಗೆ ಅತ್ಯಂತ ಹತ್ತಿರದ ಗ್ರಹ ಯಾವುದು?,Solar System,0.15,0.36,Water Cycle,0.0,0,0,0,
+unknown,kn,ಎರಡು ಉತ್ತರ ಧ್ರುವಗಳು ಪರಸ್ಪರ ಏಕೆ ದೂರ ತಳ್ಳುತ್ತವೆ?,Magnets,0.15,0.398,Water Cycle,0.0,0,0,0,
+unknown,kn,ನಮ್ಮ ದೇಹದಲ್ಲಿ ರಕ್ತವನ್ನು ಪಂಪ್ ಮಾಡುವ ಅಂಗ ಯಾವುದು?,Human Circulatory System,0.15,0.43,Water Cycle,0.0,0,0,0,
+unknown,kn,ವಯಲಿನ್ ಶ್ರುತಿ ಸರಿಪಡಿಸುವುದು ಹೇಗೆ?,OUT_OF_SCOPE,0.15,0.63,Water Cycle,0.0,0,,,0
+unknown,kn,ಹ್ಯಾಮ್ಲೆಟ್ ನಾಟಕವನ್ನು ಬರೆದವರು ಯಾರು?,OUT_OF_SCOPE,0.15,0.818,Water Cycle,0.0,0,,,0

@@ -1,0 +1,123 @@
+"""Synthetic responses only. No cloud requests or real credentials."""
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from backend.app.api import school
+
+
+@pytest.fixture
+def client(monkeypatch):
+    monkeypatch.setattr(school.lesson_cache, "lesson_path", lambda *args: None)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OLLAMA_BASE_URL", raising=False)
+    monkeypatch.setenv("LUMA_ADULT_LAB", "1")
+    monkeypatch.setenv("LUMA_VERTEX_MODEL", "gemini-test")
+    monkeypatch.setenv("LUMA_VERTEX_KEY", "fake-credential")
+    monkeypatch.setenv("LUMA_LOCAL_HELP", "1")
+    monkeypatch.setattr(school, "_recent", school.deque())
+    monkeypatch.setattr(school, "infer", lambda p: pytest.fail("unexpected local fallback"))
+    app = FastAPI()
+    app.include_router(school.router, prefix="/api")
+    with TestClient(app, client=("127.0.0.1", 8010)) as session:
+        session.headers.update({"Origin": "http://127.0.0.1:8010", "X-Luma-Provider": "vertex"})
+        yield session
+
+
+def ask(client, **kwargs):
+    return client.post("/api/school-help", json={"question": "Explain pi", "language": 0, **kwargs})
+
+
+@pytest.mark.parametrize("code,expected", [(code, code) for code in (400,401,403,404,429,500)])
+def test_cloud_error(client, monkeypatch, code, expected):
+    class Stub:
+        status = code
+        def __init__(self, *args, **kwargs): pass
+        def request(self, *args): pass
+        def getresponse(self): return self
+        def close(self): pass
+    monkeypatch.setattr(school.http.client, "HTTPSConnection", Stub)
+    result = ask(client)
+    assert result.status_code == expected
+    assert "fake-credential" not in result.text
+
+
+def test_disabled_cloud_cannot_fall_through(client, monkeypatch):
+    monkeypatch.setenv("LUMA_ADULT_LAB", "0")
+    assert ask(client).status_code == 503
+
+
+def test_block_passages(client):
+    assert ask(client, excerpt="private page").status_code == 403
+    assert ask(client, question=" ").status_code == 422
+
+
+@pytest.mark.parametrize("bad", [None, [], {"steps":[]}, {"steps":[" "]}, {"steps":["English only"]}])
+def test_invalid_language_or_shape(client, monkeypatch, bad):
+    monkeypatch.setattr(school, "vertex_infer", lambda payload: bad)
+    assert ask(client, language=2).status_code == 503
+
+
+def test_timeout(client, monkeypatch):
+    def timeout(payload):
+        raise TimeoutError()
+    monkeypatch.setattr(school, "vertex_infer", timeout)
+    assert ask(client).status_code == 504
+
+
+def test_rate_limit(client, monkeypatch):
+    monkeypatch.setattr(school, "vertex_infer", lambda p: {"steps":["Example."]})
+    for _ in range(10):
+        assert ask(client).json()["provider"] == "vertex"
+    assert ask(client).status_code == 429
+
+
+def test_lesson_schema(client, monkeypatch):
+    story = {"steps": ["A root grows.", "Try a carrot."],
+             "labels": ["Root", "Plant", "Food"],
+             "quiz": {"question": "Which is a root?", "options": ["Pea", "Carrot"],
+                      "correct_index": 1, "hint": "Look underground."}}
+    monkeypatch.setattr(school, "vertex_infer", lambda p: story)
+    assert ask(client, lesson=True).json()["quiz"] == story["quiz"]
+    assert ask(client, lesson=True, language=3).status_code == 503
+    for bad_index in (True, 2, -1, "1"):
+        story["quiz"]["correct_index"] = bad_index
+        assert ask(client, lesson=True).status_code == 503
+    assert "quiz" not in ask(client).json()
+
+
+def test_lesson_requires_localized_labels_and_choices(client, monkeypatch):
+    story = {"steps": ["ಮಳೆ ಬರುತ್ತದೆ.", "ಮೋಡ ನೋಡಿ."],
+             "labels": ["ನೀರು", "ಮೋಡ", "ಮಳೆ"],
+             "quiz": {"question": "ಮಳೆ ಎಲ್ಲಿಂದ ಬರುತ್ತದೆ?", "options": ["ಮೋಡ", "ಮಣ್ಣು"],
+                      "correct_index": 0, "hint": "ಆಕಾಶ ನೋಡಿ."}}
+    monkeypatch.setattr(school, "vertex_infer", lambda p: story)
+    assert ask(client, lesson=True, language=2).status_code == 200
+    story["quiz"]["hint"] = "Look up"
+    assert ask(client, lesson=True, language=2).status_code == 503
+
+
+
+def test_unchecked_private_lab_uses_developer_api(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "unit-test-secret")
+    del client.headers["X-Luma-Provider"]
+    client.headers["Host"] = "127.0.0.1:8010"
+    assert client.get("/api/school-status").json()["primary"] == "gemini"
+    monkeypatch.delenv('LUMA_VERTEX_KEY')
+    assert client.get('/api/school-status').json()['primary'] == 'gemini'
+
+    class Stub:
+        status = 429
+        def __init__(self, host, timeout):
+            assert host == "generativelanguage.googleapis.com"
+        def request(self, method, path, body, headers):
+            assert headers["X-Goog-Api-Key"] == "unit-test-secret"
+        def getresponse(self): return self
+        def read(self, size):
+            return b'{"error":{"message":"Quota exceeded for unit-test-secret. Retry in 23s."}}'
+        def close(self): pass
+
+    monkeypatch.setattr(school.http.client, "HTTPSConnection", Stub)
+    result = ask(client)
+    assert result.status_code == 429
+    assert result.json()["detail"] == "Quota exceeded for [redacted]. Retry in 23s."
+    assert "unit-test-secret" not in client.get("/api/health/ai").text

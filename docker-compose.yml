@@ -1,0 +1,39 @@
+services:
+  ai-tutor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: inclusive-ai-tutor
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - "${LUMA_CHAPTER_DIR:-./licensed-chapters}:/opt/luma/chapters:ro"
+      - "./data/ncert_pdfs:/app/data/ncert_pdfs:ro"
+      - lesson-cache:/app/data/lesson_cache
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DEBUG=False
+      - DISABLE_UPLOAD=1
+      - LLM_PROVIDER=fallback
+      - LUMA_ADULT_LAB=0
+      - LUMA_LOCAL_HELP=0
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-}
+      - OLLAMA_MODEL=${OLLAMA_MODEL:-qwen2.5:3b}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
+      - LUMA_ADULT_PASSWORD=${LUMA_ADULT_PASSWORD:-}
+      - LUMA_CHAPTER_DIR=/opt/luma/chapters
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-scikit}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+      - PERSISTENCE_MODE=${PERSISTENCE_MODE:-in_memory}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  lesson-cache:

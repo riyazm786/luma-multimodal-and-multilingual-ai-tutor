@@ -1,0 +1,1 @@
+PASS: six synthetic landmark cases, feature dimensions and missed-detection scoring. No webcam used.

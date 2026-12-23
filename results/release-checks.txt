@@ -1,0 +1,50 @@
+Extracted source | Linux | Python 3.12.16 | fallback
+......................................................................   [100%]
+70 passed, 2 warnings in 2.74s
+School tests passed. Twelve classes, 232 graded notes, 102 visual scenes, subject links, chapter rows, page retrieval, two synthetic motions, confirmation and clearing. No webcam or model service used.
+Passed clip inventory, MP4 container checks, six demonstration words and source bundle parity. No linguistic review implied.
+PASS: six synthetic landmark cases, feature dimensions and missed-detection scoring. No webcam used.
+PASS: 20 topic predictions agree with Python, 16 sample/language pairs, mocked device AI fallback, cleanup and stale input.
+V7 passed. Number conversions, six historical frames, raised and lowered landmarks, two-palm spacing, duplicate lock, release and rejection of brief joins.
+Passed 14 arithmetic/equation examples and 9 invalid cases, all keyboard paths, release gate, synthetic word poses, personal match and 60 illustrated steps in 4 languages.
+GET /api/health   200   163 bytes
+GET /studio/   200   23175 bytes
+GET /studio/platform.js   200   23891 bytes
+GET /studio/school-data.js   200   205688 bytes
+GET /studio/school.js   200   21760 bytes
+GET /studio/depth.js   200   13067 bytes
+GET /studio/units.js   200   14021 bytes
+GET /studio/notes.js   200   114700 bytes
+GET /studio/scene-player.js   200   297934 bytes
+GET /studio/curious.js   200   16954 bytes
+GET /studio/topics.js   200   15099 bytes
+GET /studio/movie.js   200   10626 bytes
+GET /studio/open.css   200   3938 bytes
+GET /studio/extra7.js   200   14645 bytes
+GET /studio/gesture.mjs   200   1121 bytes
+GET /studio/portable.mjs   200   1132 bytes
+GET /studio/compare.mp4   200   1951617 bytes
+GET /studio/teach8.js   200   6911 bytes
+GET /studio/dev8.woff2   200   120056 bytes
+GET /studio/classroom-81.js   200   875866 bytes
+GET /studio/r81-reader.js   200   12583 bytes
+GET /studio/classroom11.js   200   952118 bytes
+GET /studio/garden11.js   200   10947 bytes
+GET /studio/photosynthesis11.mp4   200   3245153 bytes
+GET /studio/isl10/earth.mp4   200   41669 bytes
+GET /studio/sign-reel10.mp4   200   910702 bytes
+GET /studio/guide9.mp4   200   648258 bytes
+GET /studio/compare9.mp4   200   1951617 bytes
+GET /studio/speech9/voices.bin   200   12152372 bytes
+GET /studio/words.js   200   6174 bytes
+GET /studio/story.js   200   3025 bytes
+GET /studio/letter-model.json   200   153040 bytes
+GET /studio/guide.mp4   200   648258 bytes
+GET /studio/hand.js   200   7152 bytes
+GET /studio/sign.mjs   200   8413 bytes
+GET /studio/math.mjs   200   2720 bytes
+GET /studio/voice.js   200   3367 bytes
+GET /studio/reader/eng.traineddata   200   5199098 bytes
+GET /studio/reader/pdf.min.mjs   200   352645 bytes
+GET /   200   801 bytes
+GET /api/evaluation/report   200   1642 bytes

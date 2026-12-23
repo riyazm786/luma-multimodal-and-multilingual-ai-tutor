@@ -1,0 +1,22 @@
+.path13,.quiz13{margin:1rem 0;padding:1rem 1.25rem;border:1px solid #cddfea;border-radius:16px;background:#eff6ff;color:#172e51}
+.path13-1{background:#edf9f2;border-color:#b8dfce;font-size:1.15rem}
+.path13-2{border-left:5px solid #295bc4}
+.path13 small,.para13{display:block;margin:.5rem 0}
+.path13-1+div .read5{font-size:1.17rem;line-height:1.75}
+.path13-1+div button,.chapter13 button{min-height:44px}
+.path13-2+div .example5{border-left:4px solid #6f55b5;background:#f4f2ff;color:#28204b}
+.book13{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.book13 .pages7{display:flex;flex-direction:column}
+.book13 .pages7>p{margin:0}
+.book13 .pages7 canvas{display:block;margin:auto;max-width:100%}
+.para13{padding:8px;line-height:1.72;border-radius:6px}
+.active13{background:#ffe89a;color:#191f37}
+#media .chapter13>p{margin:.5rem 0;line-height:1.5;font-size:1.1rem}
+#media .mode13-1>p{font-size:1.25rem}
+#media .chapter13 canvas{max-height:42vh}
+.chapter13 .links,.tools10{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.chapter13 .links button{padding:.6rem .85rem}
+.chapter13 .quiz13 p{background:transparent;color:inherit}
+.chapter13 .quiz13[hidden]{display:none}
+.contrast .path13,.contrast .quiz13,.contrast .path13-2+div .example5{background:black;color:white}
+@media(max-width:640px){.chapter13 .links button{flex:1 0 auto}.book13 select{max-width:100%}}

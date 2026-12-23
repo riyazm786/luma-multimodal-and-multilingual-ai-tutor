@@ -1,0 +1,20 @@
+{
+  "name": "inclusive-ai-tutor-frontend",
+  "version": "1.0.0",
+  "description": "Frontend for Multimodal Adaptive Generative AI Tutor for Inclusive Education",
+  "main": "src/index.jsx",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node serve.js"
+  },
+  "dependencies": {
+    "lucide-react": "^1.16.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@mediapipe/camera_utils": "^0.3.1675466862",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^3.4.17"
+  }
+}

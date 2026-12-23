@@ -1,0 +1,27 @@
+# Python virtual environments and caches
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Node dependencies and local build artifacts
+node_modules/
+frontend/node_modules/
+frontend/build/
+
+# Git and local environment secrets
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+.DS_Store
+Thumbs.db
+licensed-chapters/
+data/ncert_pdfs/
+data/lesson_cache/

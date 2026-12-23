@@ -1,0 +1,45 @@
+# Release file inventory
+
+Compared with the extracted checkpoint. The generated frontend/build directory is also refreshed.
+
+- .env.example
+- .gitignore
+- ARCHITECTURE.md
+- DEMO-GUIDE.md
+- DEPLOYMENT.md
+- Dockerfile
+- FINAL-STATUS.md
+- MODEL-EVALUATION.md
+- SETUP.md
+- START-HERE.md
+- STOP-DEMO.ps1
+- TEAM-HANDOVER.md
+- TEST-RESULTS.md
+- audit_letters.py
+- backend/app/api/school.py
+- backend/tests/test_lab_routes.py
+- docker-compose.yml
+- frontend/bundle-studio.py
+- frontend/check-playback.cjs
+- frontend/public/studio/app.js
+- frontend/public/studio/classroom11.js
+- frontend/public/studio/curious.js
+- frontend/public/studio/demo.js
+- frontend/public/studio/extra7.js
+- frontend/public/studio/follow10.js
+- frontend/public/studio/garden11.css
+- frontend/public/studio/garden11.js
+- frontend/public/studio/gesture.mjs
+- frontend/public/studio/index.html
+- frontend/public/studio/math.mjs
+- frontend/public/studio/movie.js
+- frontend/public/studio/platform.js
+- frontend/public/studio/reader.js
+- frontend/public/studio/school.js
+- frontend/public/studio/sign-engine.mjs
+- frontend/public/studio/sign.mjs
+- frontend/public/studio/style.css
+- frontend/smoke.cjs
+- google_lab.py
+- launch_demo.py
+- results/letter-audit.csv
