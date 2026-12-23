@@ -20,3 +20,4 @@
 .chapter13 .quiz13[hidden]{display:none}
 .contrast .path13,.contrast .quiz13,.contrast .path13-2+div .example5{background:black;color:white}
 @media(max-width:640px){.chapter13 .links button{flex:1 0 auto}.book13 select{max-width:100%}}
+.tools10[hidden]{display:none}.chapterpanel .book13 canvas{display:block}.book13 select{min-width:0;max-width:100%}
