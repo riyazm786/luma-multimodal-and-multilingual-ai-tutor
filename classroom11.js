@@ -835,6 +835,7 @@ function draw(){window.halt10?.();
  let grid=$add(root,'div','','classgrid');
  for(let i=1;i<13;i++){let b=button(grid,classLabel()+' '+i,()=>move(i),grade===i);b.setAttribute('aria-pressed',grade===i)}
  $('kicker').textContent='Open questions   /   Visual lessons   /   CBSE';
+ if(!grade&&!backend)window.chapterFolder?.($add(root,'div','','links'),()=>catalog);
  if(!grade){$add(root,'p','Pick a class to open subjects, books and study notes. Or go straight to an interactive lesson.');for(const g of [5,10]){let t=$add(root,'div','','apart');$add(t,'h3','Class '+g+' · Visual lessons');button(t,'All subjects →',()=>move(g));pickGrade(root,g)}return}
  const editions=catalog.filter(x=>x.grade===grade);
  const allBooks=books.filter(x=>x.g===grade);
@@ -957,7 +958,7 @@ function chapter(p){
  };
  if(pages.length)showPages();
  const initial=revision;
- const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10);
+ const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10,()=>catalog);
  if(pages.length){loading10.textContent=reading;originalFirst()}
  if(reader)button(tools10,'Paste chapter text',()=>{
  const box=$add(slot,'div','','paste10'),input=$add(box,'textarea');input.placeholder='Paste text here';input.rows=5;input.maxLength=200000;
@@ -2384,7 +2385,35 @@ window.readChapterJSON=async(file,grade,ref)=>{
     ![entry.title,entry.source].every(s=>typeof s==='string'&&s.trim()&&s.length<=300))throw Error();
  return entry
 };
-window.chapterLibrary=(bar,b,j,load,current,status)=>{
+// A local directory selection never leaves the reader's browser.
+window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
+ const input=add(host,'input');input.type='file';input.hidden=true;input.webkitdirectory=true;
+ if(!input.hasAttribute('webkitdirectory'))return;
+ const pick=button(host,'Add PDF folder',()=>input.click());
+ const note=add(host,'small','Matching PDFs stay in this browser and open automatically. Use a private device.');
+ note.role='status';
+ input.onchange=async()=>{
+  const files=Array.from(input.files),owner=learnerKey;
+  pick.disabled=true;
+  let saved=0,selected;
+  try{
+   await window.ncertCatalogReady;
+   const books=new Map(getCatalog().map(x=>[x.code,x]));
+   for(const file of files){
+    if(!/\.pdf$/i.test(file.name)||!file.size||file.size>50331648)continue;
+    const name=file.name.slice(0,-4).toLowerCase(),item=books.get(name.slice(0,-2)),n=Number(name.slice(-2));
+    if(!item||!/[0-9]{2}$/.test(name)||n<1||n>item.chapters)continue;
+    if(await file.slice(0,5).text()!=='%PDF-')continue;
+    await store('put',{id:owner+'|'+name,book:item.title,grade:item.grade,subject:item.subject,title:'Chapter '+n,file});
+    saved++;if(name===ref)selected=file
+   }
+   note.textContent=saved+' PDFs saved in this browser. '+(saved?'Choose a matching chapter.':'Use original filenames such as gecu103.pdf.');
+   if(selected&&host.isConnected&&owner===learnerKey)await onSelected(selected);
+  }catch{note.textContent=saved+' PDFs saved. Check browser storage and retry.'}
+  finally{input.value='';pick.disabled=false}
+ }
+};
+window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
  const ref=code(b,j),id=learnerKey+'|'+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
  const label=add(bar,'label',''),remember=add(label,'input');remember.type='checkbox';remember.style.width='auto';
  label.append(' Remember my next chapter file on this device');
@@ -2393,6 +2422,7 @@ window.chapterLibrary=(bar,b,j,load,current,status)=>{
   catch{status.textContent='Storage unavailable.'}
  });forget.hidden=true;
  if(ref){
+  window.chapterFolder(bar,getCatalog,ref,file=>{forget.hidden=false;return load(file,false,true)});
   const picker=add(bar,'input');picker.hidden=true;picker.type='file';picker.multiple=true;picker.accept='.pdf,.txt,.json';
   const names=new Map();
   for(const book of schoolData.books)book.rows.forEach(([title],k)=>{
@@ -2439,7 +2469,7 @@ window.chapterLibrary=(bar,b,j,load,current,status)=>{
  status.textContent='Full text unavailable here. Add your authorized PDF, TXT or JSON.'+(ref?' File code · '+ref+'.pdf':'');
  store('get',id).catch(()=>{remember.disabled=true}).then(async entry=>{
   if(!bar.isConnected)return;
-  if(entry){forget.hidden=false;if(current())load(entry.file);return}
+  if(entry){forget.hidden=false;if(current())load(entry.file,false,true);return}
   if(!backend||!current())return;
   try{if(await localPDF(current))return}
   catch{if(current())status.textContent='Cannot read '+ref+'.pdf. Add your copy here.'}
