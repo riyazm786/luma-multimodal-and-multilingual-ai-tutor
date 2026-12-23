@@ -52,6 +52,16 @@ window.pages7=(host,pg,pdf,numbered=!!pdf)=>{
  view.style.cssText='max-height:50vh;overflow:auto;white-space:pre-wrap;line-height:1.8;user-select:text;padding:14px;background:#f3f7ff;color:#142842';
  paper.style.overflow='auto';let zoom=false;if(pdf)btn(bar,'Zoom / fit',()=>{zoom=!zoom;const canvas=paper.querySelector('canvas');if(canvas){canvas.style.maxWidth='none';canvas.style.width=zoom?'165%':'100%'}});
  const search=add(bar,'input');search.type='search';search.placeholder='Find in chapter';search.ariaLabel=search.placeholder;const found=add(panel,'small');found.role='status';btn(bar,'Find next',()=>{const term=search.value.trim().toLowerCase();if(!term)return;for(let k=1;k<=pg.length;k++){const j=(n+k)%pg.length;if(pg[j].toLowerCase().includes(term)){show(j);found.textContent=unit+(j+1);return}}found.textContent='No match in selectable text.'});
+ const sections=[];
+ pg.forEach((page,i)=>{for(const line of page.split(/\n/)){
+  const heading=line.trim().replace(/\s+/g,' ');
+  if(/^\d{1,2}\.\d{1,2}(?:\.\d{1,2})?\s+\p{L}.{2,90}$/u.test(heading))sections.push([heading,i])
+ }});
+ if(sections.length){
+  const jump=add(bar,'select');jump.ariaLabel='Jump to section';jump.style.maxWidth='100%';
+  jump.add(new Option('Jump to section',''));for(const [name,i] of sections)jump.add(new Option(name,i));
+  jump.onchange=()=>{if(jump.value!=='')show(+jump.value);jump.value=''}
+ }
  const actions=add(panel,'div','','links');
  function show(j){pause();zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
  if(pg[n]){window.paragraphs13(view,actions,pg[n]);window.answerSigns10?.(actions,unit+(n+1),[pg[n]]);btn(actions,'Explain this page',()=>{nav('book');resetDoc();putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);

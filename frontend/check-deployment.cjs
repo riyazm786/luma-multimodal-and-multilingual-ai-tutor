@@ -15,10 +15,11 @@ const path=require('node:path');
    if(pathname==='/api/school-status')return r.fulfill({json:{primary,local:primary==='local',chapters:true}});
    if(pathname==='/api/school-help'){
     calls++;
-    if(status!==200)return r.fulfill({status,json:{detail:'test error'}});
+    if(status!==200)return r.fulfill({status,json:{error:{code:status,message:'test error',status:'TEST_ERROR'}}});
     return r.fulfill({json:{provider:primary,cached:true,steps:['Hosted explanation.','Another step.'],labels:['Root','Stem','Leaf']}})
    }
    if(pathname==='/api/school-chapter/jesc104')return r.fulfill({json:{code:'jesc104',grade:10,title:'Test chapter',source:'Fixture only',pages:['First sample.','Second sample.']}});
+   if(pathname.startsWith('/api/ncert/'))return r.fulfill({status:404,json:{detail:'Local library unavailable'}});
    if(pathname.startsWith('/api/'))return r.fulfill({json:{}});
    const f=path.join(__dirname,'build',pathname.endsWith('/')?pathname+'index.html':pathname);
    if(!fs.existsSync(f))return r.abort();
@@ -55,15 +56,15 @@ const path=require('node:path');
   assert.equal(calls,before);
   status=200;
   assert.match(await ask('What is an axolotl?'),/Hosted explanation/);
-  status=429;
+  status=403;
   const failure=await ask('Explain axolotl gills');
-  assert.match(failure,/Gemini 429 · test error/);
+  assert.match(failure,/Gemini 403 · test error/);
   assert.doesNotMatch(failure,/No matching prepared lesson/);
   assert.equal(calls,before+2);
   primary='local';status=200;await p.goto('https://school.example/studio/');
   assert.match(await ask('What is an axolotl?'),/Ollama/);
   assert.deepEqual(errors,[]);
-  console.log('Hosted routing, 401/429 fallback, indexed Class 10 pages and carbon model passed.')
+  console.log('Hosted routing, 401/403/429 fallback, indexed Class 10 pages and carbon model passed.')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
 

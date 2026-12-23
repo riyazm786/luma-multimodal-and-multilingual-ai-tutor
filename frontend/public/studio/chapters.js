@@ -68,7 +68,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
  add(wrap,'strong',profile===1?tr('One idea at a time','एक समय में एक विचार','ಒಂದೊಂದು ವಿಚಾರ','ஒரு நேரத்தில் ஒரு கருத்து'):tr('Explore · Predict · Check','खोजें · अनुमान लगाएँ · जाँचें','ಅನ್ವೇಷಿಸಿ · ಊಹಿಸಿ · ಪರಿಶೀಲಿಸಿ','ஆராயுங்கள் · கணியுங்கள் · சரிபாருங்கள்'));
  add(wrap,'p',profile===1?tr('Listen slowly. Choose Next when ready.','धीरे सुनें। तैयार होने पर आगे बढ़ें।','ನಿಧಾನವಾಗಿ ಕೇಳಿ. ಸಿದ್ಧವಾದಾಗ ಮುಂದೆ ಹೋಗಿ.','மெதுவாகக் கேளுங்கள். தயாரானதும் அடுத்து செல்லுங்கள்.'):tr('Turn the model. Predict the answer before checking.','मॉडल घुमाएँ। जाँच से पहले अनुमान लगाएँ।','ಮಾದರಿಯನ್ನು ತಿರುಗಿಸಿ. ಪರಿಶೀಲಿಸುವ ಮೊದಲು ಊಹಿಸಿ.','மாதிரியைச் சுழற்றுங்கள். சரிபார்க்கும் முன் கணியுங்கள்.'));
  show();
- const lab=!!$('vertex7');
+ const lab=!!$('vertex7')&&!$('vertex7').disabled;
  let gemini=false;
  if(!lab&&!backend)return;
  const generate=button(wrap,lab?'Gemini · Adult lab · Generate from title only':tr('Generate with local AI','स्थानीय एआई से बनाएँ','ಸ್ಥಳೀಯ ಎಐ ಬಳಸಿ','உள்ளூர் செயற்கை நுண்ணறிவு'),async()=>{
@@ -80,7 +80,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
    if(lab)hdr['X-Luma-Provider']='vertex';
    const question='Teach a fictional Class '+b.g+' learner about '+topic+'. Use three short scenes and three short topic labels. '+(profile===1?'Use one familiar object per step.':'Invite a prediction and give a worked example.');
    const r=await fetch('/api/school-help',{method:'POST',headers:hdr,signal:controller.signal,body:JSON.stringify({lesson:true,question,profile,language:selected})});
-   if(!r.ok){const error=await r.json().catch(()=>null);status.textContent='Generation unavailable · '+window.providerError(r.status,error?.detail);return}
+   if(!r.ok){const error=await r.json().catch(()=>null);status.textContent='Generation unavailable · '+(error?.error?.message?r.status+' · '+error.error.message:window.providerError(r.status,error?.detail));return}
    const data=await r.json(),scenes=data.scenes;
    const steps=scenes?scenes.map(s=>s.narration_female):data.steps;
    const labels=data.labels,quiz=data.quiz_mcq||data.quiz;
@@ -138,6 +138,7 @@ async function store(mode,key){
 }
 const code=(b,j)=>{
  const num=b.actual?.[j]||Number(b.rows[j][0].match(/^chapter[ -]*(\d+)/i)?.[1])||j+1;
+ if(b.textbook)return b.c+String(j+1).padStart(2,'0');
  if(b.c&&!b.custom&&/^[a-z]{4}\d$/.test(b.c))return b.c+String(num).padStart(2,'0');
  // Local identifiers for audio-only and custom entries without an NCERT code.
  let hash=2166136261;
@@ -146,7 +147,7 @@ const code=(b,j)=>{
 };
 window.readChapterJSON=async(file,grade,ref)=>{
  const entry=JSON.parse(await file.text());
- if(!ref||entry.grade!==grade||entry.code!==ref||!Array.isArray(entry.pages)||entry.pages.length>100||
+ if(!ref||entry.grade!==grade||entry.code!==ref||!Array.isArray(entry.pages)||entry.pages.length>500||
     !entry.pages.every(s=>typeof s==='string')||!entry.pages.some(s=>s.trim())||
     ![entry.title,entry.source].every(s=>typeof s==='string'&&s.trim()&&s.length<=300))throw Error();
  return entry
@@ -183,12 +184,17 @@ window.chapterLibrary=(bar,b,j,load,current,status)=>{
   }
  }
  async function localPDF(valid){
-  const res=await fetch('/api/ncert/pdf/'+ref,{signal:AbortSignal.timeout(15000)});
-  if(res.status===404)return false;
-  if(!res.ok||Number(res.headers.get('content-length'))>12582912)throw Error();
-  const blob=await res.blob();
-  if(!(await blob.slice(0,5).text()).startsWith('%PDF-'))return false;
-  if(valid())await load(new File([blob],ref+'.pdf'));
+  status.textContent='Loading full chapter · '+ref+'…';
+  const url=await window.ncertCatalogReady?'/api/ncert/chapter?code='+encodeURIComponent(ref):'/api/ncert/pdf/'+ref;
+  const res=await fetch(url,{signal:AbortSignal.timeout(40000)});
+  if(!valid())return true;
+  if(res.status===404||res.headers.get('content-type')?.includes('text/html')){
+   status.textContent='No local chapter. Add your own copy · '+ref+'.pdf';return false
+  }
+  if(!res.ok||Number(res.headers.get('content-length'))>50331648)throw Error();
+  const blob=await res.blob(),json=blob.type.includes('application/json');
+  if(!json&&!(await blob.slice(0,5).text()).startsWith('%PDF-'))throw Error();
+  if(valid())await load(new File([blob],ref+(json?'.json':'.pdf')),false,true);
   return true
  }
  const retry=button(bar,'Read local PDF',async()=>{

@@ -2,7 +2,7 @@
 
 ## Hosted Studio
 
-Run separate deployments for students and adult educators. Serve through HTTPS and preserve the Host header. Keep credentials in the host secret store. The Ollama launcher clears hosted credentials. Run `START-GOOGLE-LAB.cmd` with just GEMINI_API_KEY for a private Gemini session without an Express prompt. To use both adapters set LUMA_VERTEX_KEY in the process environment as well. In the private Express lab, a configured GEMINI_API_KEY enables direct Gemini for unmatched typed questions with Adult lab unchecked. Checking Adult lab selects the separate Express credential.
+Run separate deployments for students and adult educators. Serve through HTTPS and preserve the Host header. Keep credentials in the host secret store. The Ollama launcher clears hosted credentials. Run `START-GOOGLE-LAB.cmd` with just GEMINI_API_KEY for a private Gemini session without an Express prompt. The AI Studio key always takes priority over Vertex Express.
 
 - For students leave GEMINI_API_KEY and LUMA_ADULT_PASSWORD unset. To enable server inference set OLLAMA_BASE_URL to the base URL reachable from the backend and optionally OLLAMA_MODEL. Otherwise Studio uses prepared resources and reference links.
 - For an adult-only site set GEMINI_API_KEY and a random LUMA_ADULT_PASSWORD of at least 16 ASCII characters. Use the educator username. Restrict access to eligible adults at the gateway. The password protects everything except /api/health. GEMINI_MODEL can override the text model. Check [Gemini terms](https://aistudio.google.com/docs/terms) before enabling. Studio sends typed questions and selected lesson settings to Gemini. Keep personal data out of prompts.
@@ -16,6 +16,16 @@ Run separate deployments for students and adult educators. Serve through HTTPS a
 Use one string per page, up to 100 pages and 12 MB. A saved browser copy takes precedence. Remove it and reopen the chapter to use the hosted edition.
 
 ## Local PDF library and AI health
+
+### Classes 1–10
+
+The Windows launchers enable personal textbook reading on loopback. Choose a class, a subject and an edition under **NCERT textbook**, then select a chapter. For example, Class 7 → Science → Curiosity → Chapter 3 opens the original electricity chapter. Select a page, search its text, or jump to a detected numbered section. The PDF page preserves diagrams, exercises and layout. Selectable text and section detection depend on the PDF. Study guides are separate.
+
+The metadata in `data/ncert_manifest.json` records grade, subject, title, code and numbered chapter count from the [NCERT textbook catalog](https://ncert.nic.in/textbook.php). The list includes language editions. Catalog entries do not guarantee that NCERT has a working file for every number. Check the edition for your school. Update the metadata and restart when NCERT changes editions.
+
+`GET /api/ncert/catalog` lists books. `GET /api/ncert/chapter?code=gecu103` checks the local PDF library, then `data/ncert_text/gecu103.json` containing a pages array, then the configured JSON directory. A saved browser copy takes precedence. For missing chapters, the local launcher can retrieve a personal reference copy on first selection and reuse it in the sibling `Luma-personal-reading` folder. Set `LUMA_PERSONAL_READER=0` before launching to disable this. The automatic reader supports up to 48 MB and 500 PDF pages. Manual uploads keep their existing limits.
+
+Keep personal reference copies outside shared deployments. Do not redistribute or publish NCERT books. GitHub Pages uses the catalog metadata copied by frontend/build.js and opens files supplied by the reader. Keep ncert_manifest.json alongside index.html on gh-pages. Automatic textbook retrieval and Gemini require the Python backend.
 
 From the project root run the importer with a file, folder, or several paths. It scans subfolders, checks the PDF signature and size and leaves existing copies unchanged.
 
@@ -42,7 +52,7 @@ Use the language selector before opening a chapter. English, Hindi, Kannada and 
 
 The food, pH and carbon lessons have four prepared versions. For other topics, use an available original guide or generate the lesson explicitly. The adult lab button sends only the catalog topic, class and teaching settings through /api/school-help. It excludes uploaded material. Quota failures leave existing material in place. Restart the lab after backend updates to enable generated quiz validation.
 
-No environment variables are required for local lessons. The adult launcher accepts a Google Cloud Express Mode key from the hidden prompt or the process environment variable LUMA_VERTEX_KEY. The variable must hold an Express Mode credential for this launcher. It is cleared before the classic backend loads. LUMA_VERTEX_MODEL optionally changes the default. Keep credentials out of source control. Use fictional questions and review generated material before demonstrating it.
+No environment variables are required for local lessons. The private launcher loads GEMINI_API_KEY and GEMINI_MODEL from the process or project .env file. The AI Studio default is gemini-3.5-flash-lite. Vertex Express requires an explicit LUMA_VERTEX_KEY in the process environment with GEMINI_API_KEY unset. Keep credentials out of source control. Use fictional questions and review generated material before demonstrating it.
 
 To index authorized copies locally, open a mapped chapter, select **Index my chapter files** and choose the original files together. The example filenames are eeev103.pdf and jesc102.pdf. Indexing saves files and chapter metadata in this browser profile for the current learner slot. Use **Forget saved copy** on the corresponding chapter to remove it. For other filenames or books, check **Remember my next chapter file on this device** and add the matching PDF, TXT or JSON individually. Omit the check on shared computers. Files stay in the browser. Scans without selectable text show original images. Chapter files are limited to 12 MB and PDFs to 100 pages. The original text stays in its source language.
 
@@ -56,7 +66,7 @@ If the demonstration is already running in the background, run `.\STOP-DEMO.ps1`
 
 - **Standard Studio** run `.\START-DEMO.cmd`. Open http://127.0.0.1:8010/studio/. Keep the terminal open. Prepared lessons, local arithmetic and browser media do not require a cloud account.
 - **Supervised local inference** run `.\START-LOCAL-AI.cmd` when Ollama and qwen2.5:3b are already installed. The launcher checks availability. No automatic model download is performed. Use Ask anything and direct AI to bypass prepared lessons.
-- **Private adult testing** run `.\START-GOOGLE-LAB.cmd` in an interactive private terminal. Verify the [Google Cloud Express Mode list](https://docs.cloud.google.com/gemini/platform/models/start/express-mode) and account eligibility before use. Enter an available text model or accept gemini-2.5-flash. Type the Cloud credential at the hidden prompt. Empty input cancels. Never place the key in chat, browser code, .env, a repository or an archive. Charges may apply. Use /studio/?adult-lab and tick Adult lab in Ask anything. Only use fictional short typed questions. Close the server after use. Loopback and the checkbox provide operating safeguards, not age verification.
+- **Private adult testing** run `.\START-GOOGLE-LAB.cmd` in an interactive private terminal. To replace a configured credential for one session, run `.\START-GOOGLE-LAB.cmd --prompt-key` after stopping the old server. If no credentials are configured, enter a Google AI Studio API key at the hidden prompt. Use /studio/ for typed questions. Check /api/health/ai for provider gemini. Keep the server private and close it when finished.
 
 GET /api/health checks the backend. GET /api/school-status reports enabled adapters, without checking upstream health. POST /api/school-help accepts question, language index 0–3, optional profile 0–2 and bounded local excerpt/context. The loopback Express path requires a matching loopback origin and X-Luma-Provider set to vertex. Unavailable providers return a failure. There is no automatic cross-provider retry for the lab. Check quota after 429, launcher or model after 503 and network after 504.
 

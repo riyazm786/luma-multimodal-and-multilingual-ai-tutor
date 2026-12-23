@@ -43,8 +43,8 @@ def test_primary_and_cache(site, monkeypatch):
         def __init__(self, host, timeout):
             assert host=="generativelanguage.googleapis.com"
         def request(self, method, path, body, headers):
-            assert headers["X-Goog-Api-Key"]=="test-only-key"
-            assert "test-only-key" not in path+body
+            assert path=="/v1beta/models/gemini-3.5-flash-lite:generateContent?key=test-only-key"
+            assert "test-only-key" not in body
             calls.append(path)
         def getresponse(self):return self
         def read(self, size):
@@ -70,12 +70,14 @@ def test_explicit_errors(site,monkeypatch,upstream,expected):
         def __init__(self,*args,**kwargs):pass
         def request(self,*args):pass
         def getresponse(self):return self
-        def read(self,size):return b"API_KEY_INVALID"
+        def read(self,size):return json.dumps({"error":{"message":"Exact upstream text","code":upstream,"details":[{"reason":"TEST"}]}}).encode()
         def close(self):pass
     monkeypatch.setattr(school.http.client,"HTTPSConnection",Stub)
     response=ask(site)
     assert response.status_code==expected and "test-only-key" not in response.text
+    assert response.json()=={"error":{"message":"Exact upstream text","code":upstream,"details":[{"reason":"TEST"}]}}
     health = site.get("/api/health/ai").json()
+    assert health["provider"]=="gemini" and health["model"]=="gemini-3.5-flash-lite"
     assert health["gemini_configured"] and health["last_error"]["status"] == expected
 
 

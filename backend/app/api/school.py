@@ -4,7 +4,8 @@ import json
 import os
 import http.client
 from hashlib import sha256
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, quote
+from fastapi.responses import JSONResponse
 from pathlib import Path
 from collections import deque, OrderedDict
 from threading import Lock
@@ -37,13 +38,18 @@ _last_error = None
 
 
 def gemini_model():
-    return os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    return os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 
 
 @router.get("/health/ai")
-def ai_health():
+def ai_health(request: Request):
+    provider = deployment(request)
+    if not provider and cloud_ready():
+        provider = "vertex"
+    model = (os.getenv("LUMA_VERTEX_MODEL") if provider == "vertex" else
+             os.getenv("OLLAMA_MODEL", "qwen2.5:3b") if provider == "local" else gemini_model())
     return {"gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
-            "model": gemini_model(), "last_error": _last_error}
+            "provider": provider, "model": model, "last_error": _last_error}
 
 
 def deployment(request):
@@ -142,23 +148,28 @@ def google_infer(payload, express=False):
         body = {"systemInstruction":{"parts":[{"text":payload["system"]}]},
                 "contents":[{"role":"user","parts":[{"text":payload["prompt"]}]}],
                 "generationConfig":{"temperature":0.15,"responseMimeType":"application/json","maxOutputTokens":1800}}
-        client.request("POST", f"{prefix}{model}:generateContent",
-                       json.dumps(body), {"Content-Type":"application/json","X-Goog-Api-Key":key})
+        path = f"{prefix}{model}:generateContent"
+        headers = {"Content-Type": "application/json"}
+        if express:
+            headers["X-Goog-Api-Key"] = key
+        else:
+            path += "?key=" + quote(key, safe="")
+        client.request("POST", path, json.dumps(body), headers)
         answer = client.getresponse()
         if answer.status != 200:
-            # Only forward the provider message, never the full upstream response.
+            # Preserve upstream JSON and status without returning credentials.
             reason = {400:"Gemini rejected the request. Check the key and model.",
                       401:"Gemini rejected the server credential.", 403:"Gemini access denied.",
                       404:"Gemini model unavailable.", 429:"Gemini quota or rate limit reached.",
                       504:"Gemini timed out."}.get(answer.status, "Gemini request failed.")
-            if hasattr(answer, "read"):
-                try:
-                    error = json.loads(answer.read(65536))
-                    message = error.get("error", {}).get("message")
-                    if isinstance(message, str) and message.strip():
-                        reason = message.replace(key, "[redacted]")
-                except (ValueError, AttributeError, OSError, http.client.HTTPException):
-                    pass
+            try:
+                error = json.loads(answer.read(262144))
+                clean = json.dumps(error, ensure_ascii=False).replace(quote(key, safe=""), "[redacted]").replace(key, "[redacted]")
+                error = json.loads(clean)
+                if isinstance(error, dict) and error:
+                    raise HTTPException(answer.status, error)
+            except (ValueError, AttributeError, OSError, http.client.HTTPException, RecursionError):
+                pass
             raise HTTPException(answer.status, reason)
         data=json.loads(answer.read(131072))
         parts = data["candidates"][0]["content"]["parts"]
@@ -214,6 +225,12 @@ def school_help(q: SchoolQuestion, request: Request):
         if gemini:
             # Health is shared across sessions. Keep provider text private to the caller.
             _last_error = {"status": exc.status_code, "detail": "Gemini request failed."}
+            if isinstance(exc.detail, dict):
+                error = exc.detail.get("error")
+                if isinstance(error, dict) and isinstance(error.get("status"), str):
+                    _last_error["detail"] = error["status"]
+                return JSONResponse(exc.detail, status_code=exc.status_code)
+            _last_error["detail"] = exc.detail
         raise
     if gemini:
         _last_error = None
@@ -224,7 +241,7 @@ def _school_help(q, request):
     provider = request.headers.get("x-luma-provider", "local")
     if provider not in ("local", "vertex") or not q.question.strip():
         raise HTTPException(422, "Check question and provider.")
-    cloud = provider == "vertex"
+    cloud = provider == "vertex" and deployment(request) != "gemini"
     if cloud and not cloud_ready():
         raise HTTPException(503, "Start START-GOOGLE-LAB.cmd in a private terminal.")
     if cloud and (q.excerpt or q.context):

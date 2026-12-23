@@ -8,6 +8,7 @@ const assert=require('node:assert/strict');
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)});
   page.setDefaultTimeout(12000);
   let quota=false;
+  await page.route('**/api/school-status',r=>r.fulfill({json:{lab:true,primary:null,local:false}}));
   await page.route('**/api/school-help',r=>{
    const q=r.request().postDataJSON();
    assert.equal(q.lesson,true);assert.equal(q.excerpt,undefined);

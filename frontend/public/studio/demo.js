@@ -128,11 +128,12 @@ if(backend){
  .catch(e=>({error:e.name==='TimeoutError'?providerError(504):'Unable to check the AI server.'}));
  window.schoolStatus12.then(s=>{
   if($('askExamples').querySelector('input:checked'))return;
+  if(s?.primary==='gemini'&&$('vertex7')){$('vertex7').checked=false;$('vertex7').disabled=true;$('vertex7').parentElement.hidden=true}
   if(s?.error)status.textContent=s.error;
   if(s?.local)status.textContent='Server AI · Ollama enabled for new questions.';
   if(s?.primary==='gemini')status.textContent='Gemini · Adult educators only. Use fictional questions. Do not enter personal information.';
   if(s?.primary==='restricted'||s?.primary==='missing-key')status.textContent=window.providerConfig(s.primary);
-  if(s?.lab)status.textContent=s.primary==='gemini'?'Unmatched typed questions go to Gemini. Tick Adult lab to use Cloud Express. Use fictional questions only.':'Google Cloud adult lab configured · Tick Adult lab to send a fictional question.'
+  if(s?.lab)status.textContent=s.primary==='gemini'?'Unmatched typed questions go to Gemini. Use fictional questions only.':'Google Cloud adult lab configured · Tick Adult lab to send a fictional question.'
  })
 }
 const cancel=action($('askExamples'),'Cancel request',()=>{

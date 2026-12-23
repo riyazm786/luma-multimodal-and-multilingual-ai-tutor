@@ -1,5 +1,18 @@
 (()=>{
 const {books,cb}=schoolData,root=$('school'),portal='https://ncert.nic.in/textbook.php',syllabus='https://cbseacademic.nic.in/curriculum_2027.html';
+let catalog=[];
+if(typeof backend!=='undefined'&&typeof fetch==='function')window.ncertCatalogReady=fetch(backend?'/api/ncert/catalog':'./ncert_manifest.json',{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(items=>{
+ if(!Array.isArray(items))return;
+ catalog=items;
+ if(grade&&!book)draw();
+ return true
+}).catch(()=>{});
+function edition(item){
+ const existing=books.find(b=>b.g===item.grade&&b.c===item.code&&!b.custom&&!b.strand&&b.rows.length===item.chapters);
+ if(existing&&existing.rows.every(([title],j)=>Number(title.match(/^chapter[ -]*(\d+)/i)?.[1]||j+1)===j+1))return existing;
+ return {g:item.grade,s:item.subject,c:item.code,t:item.title,textbook:true,
+  rows:Array.from({length:item.chapters},(_,i)=>['Chapter '+(i+1),''])}
+}
 let grade=0,subject='',book=null,row=-1,pages=[],revision=0,reading='';
 const $add=(p,tag,t='',cl='')=>{const e=document.createElement(tag);e.textContent=t;e.className=cl;p.append(e);return e};
 const button=(p,t,f,chosen=false)=>{const e=$add(p,'button',t,chosen?'primary':'outline');e.type='button';e.onclick=f;return e};
@@ -11,7 +24,11 @@ const stopReading=()=>{window.halt10?.();document.querySelectorAll('#school audi
 function move(g,s='',b=null,i=-1){
  if(s&&!b){
  const options=books.filter(x=>x.g===g&&x.s===s&&!x.custom&&!x.strand);
- if(options.length===1){b=options[0]}
+ const editions=catalog.filter(x=>x.grade===g&&x.subject===s);
+ if(options.length===1){
+  const match=editions.find(x=>x.code===options[0].c)||editions[0];
+  b=match?edition(match):options[0]
+ }else if(!options.length&&editions.length)b=edition(editions[0]);
  }
  stopReading();grade=g;subject=s;book=b;row=i;releasePdf();pages=[];revision++;reading='';draw();(row>=0?root.querySelector('.chapterpanel')||root:root).scrollIntoView({block:'start',behavior:'instant'})
 }
@@ -34,13 +51,14 @@ function draw(){window.halt10?.();
  for(let i=1;i<13;i++){let b=button(grid,classLabel()+' '+i,()=>move(i),grade===i);b.setAttribute('aria-pressed',grade===i)}
  $('kicker').textContent='Open questions   /   Visual lessons   /   CBSE';
  if(!grade){$add(root,'p','Pick a class to open subjects, books and study notes. Or go straight to an interactive lesson.');for(const g of [5,10]){let t=$add(root,'div','','apart');$add(t,'h3','Class '+g+' · Visual lessons');button(t,'All subjects →',()=>move(g));pickGrade(root,g)}return}
+ const editions=catalog.filter(x=>x.grade===grade);
  const allBooks=books.filter(x=>x.g===grade);
- const list=allBooks.filter(x=>!(x.custom&&allBooks.some(y=>y.s===x.s&&!y.custom))&&!(x.actual&&allBooks.some(y=>y.c===x.c&&y.s===x.s&&!y.actual))),subjects=[...new Set(list.map(x=>x.s))].sort(window.subjectOrder);
+ const list=allBooks.filter(x=>!(x.custom&&allBooks.some(y=>y.s===x.s&&!y.custom))&&!(x.actual&&allBooks.some(y=>y.c===x.c&&y.s===x.s&&!y.actual))),subjects=[...new Set([...list.map(x=>x.s),...editions.map(x=>x.subject)])].sort(window.subjectOrder);
  if(!subject){const more=$add(root,'div','','choose5');$add(more,'h3','Select a subject');const flow=$add(more,'div','','sub5');
  for(const s of subjects){
  let subset=list.filter(b=>b.s===s),total=subset.reduce((n,b)=>n+b.rows.length,0);
  const b=button(flow,'',()=>move(grade,s));$add(b,'small',({'Mathematics':'∑','Science':'⚗','English':'Aa','Social Science':'◎','Hindi':'अ','Kannada':'ಕ','Physics':'λ','Biology':'♧','Chemistry':'⚛','Physical Education':'↗','Arts':'✎','Economics':'₹'})[s]||'▤');
- const body=$add(b,'span');$add(body,'strong',s);$add(body,'span',subset.every(x=>x.custom)?'Guided study':'');
+ const body=$add(b,'span');$add(body,'strong',s);$add(body,'span',!subset.length?'NCERT':subset.every(x=>x.custom)?'Guided study':'');
  }
  if(grade===5)$add(root,'p','Science and Social Science organise the chapters of Our Wondrous World by theme. Kannada activities are supplementary.','foot');
  }
@@ -60,6 +78,16 @@ function draw(){window.halt10?.();
  for(const [term,page] of Object.entries(terms))link(items,term+' · p. '+page,url+'#page='+page)
  }
  if(!subject)return
+ const available=editions.filter(x=>x.subject===subject);
+ if(available.length){
+  const bar=$add(root,'div','','links'),label=$add(bar,'label','NCERT textbook ');
+  const pick=$add(label,'select');pick.ariaLabel='NCERT textbook';pick.style.maxWidth='100%';
+  pick.add(new Option('Choose textbook and language',''));
+  for(const b of available)pick.add(new Option(b.title+' · '+b.chapters+' chapters',b.code,false,b.code===book?.c));
+  pick.onchange=()=>{const b=available.find(x=>x.code===pick.value);if(b)move(grade,subject,edition(b))};
+  if(!book&&!list.some(b=>b.s===subject))return;
+  if(!book)$add(bar,'small','Select an edition above for the complete textbook chapter list.');
+ }
  if(!book){
  if(grade===7&&subject==='Science')button(root,'Solar system · Earth, Moon and Sun',()=>move(7,'Science',books.find(x=>x.c==='gecu1'),11),true);
  for(const item of list.filter(x=>x.s===subject)){
@@ -104,6 +132,8 @@ function chapter(p){
  const upload10=button(tools10,'Add full chapter PDF',()=>file.click(),!note10);
  const loading10=$add(p,'small','');loading10.role='status';
  const deck=$add(p,'div','','book13');
+ const originalFirst=()=>{slot.before(loading10,deck);tools10.hidden=true;field.hidden=true;file.hidden=true;
+  if(!p.querySelector('.changeSource'))button(p,'Use a different chapter file',()=>{tools10.hidden=false;field.hidden=false;file.hidden=false}).classList.add('changeSource')};
  if((book.c==='gecu1'&&row===9)||(book.c==='jesc1'&&row===4))button(tools10,'Photosynthesis lab',()=>plant11(),true);
  window.depthPane(p,book,row);
  const known=book.ids?.[row]!=null;
@@ -143,16 +173,16 @@ function chapter(p){
  if(pages.length)showPages();
  const initial=revision;
  const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10);
- if(pages.length)loading10.textContent=reading;
+ if(pages.length){loading10.textContent=reading;originalFirst()}
  if(reader)button(tools10,'Paste chapter text',()=>{
  const box=$add(slot,'div','','paste10'),input=$add(box,'textarea');input.placeholder='Paste text here';input.rows=5;input.maxLength=200000;
  button(box,'Read pasted chapter',()=>{if(input.value.trim())show10([input.value.trim()],'Your text')},true);input.focus()
  });
- async function loadChapter(f,remember=false){
+ async function loadChapter(f,remember=false,libraryCopy=false){
  if(!f||!slot.isConnected)return;
  loading10.textContent='Reading chapter…';let ver=++revision;releasePdf();pages=[];reading='';deck.replaceChildren();let doc;
  try{
- if(f.size>12582912)throw Error();
+ if(f.size>(libraryCopy?50331648:12582912))throw Error();
  let data=[],description=f.name;status.textContent='Reading…';
  if(/\.json$/i.test(f.name)){
   const entry=await window.readChapterJSON(f,book.g,library.ref);
@@ -161,12 +191,13 @@ function chapter(p){
  else{
  const pdf=await import('./reader/pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc=new URL('./reader/pdf.worker.min.mjs',document.baseURI).href;
  doc=await pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
- if(doc.numPages>100)throw Error();
- for(let n=1;n<=doc.numPages;n++){if(ver!==revision||!slot.isConnected)return;const pg=await doc.getPage(n);data.push(window.pageText13((await pg.getTextContent()).items));pg.cleanup()}
+ if(doc.numPages>(libraryCopy?500:100))throw Error();
+ loading10.textContent='Opening '+doc.numPages+' textbook pages…';
+ for(let n=1;n<=doc.numPages;n++){if(ver!==revision||!slot.isConnected)return;const pg=await doc.getPage(n);try{data.push(window.pageText13((await pg.getTextContent()).items))}catch{data.push('')}pg.cleanup()}
  }
  if(!doc&&!data.length)throw Error();if(!slot.isConnected)return;if(ver===revision){pdf9=doc;numbered=!!doc||/\.json$/i.test(f.name);doc=null}
  if(ver===revision){pages=data;window.pages7?.(deck,pages,pdf9,numbered);if(pages.some(x=>x.trim()))window.studyDeck($add(deck,'div'),pages,numbered);status.textContent=reading=data.length+(numbered?' pages · ':' sections · ')+description;loading10.textContent=reading;
- if(reader)showPages();
+ originalFirst();if(reader)showPages();
  if(remember)await library?.save(f);
  if(remember&&deck.isConnected)deck.scrollIntoView({block:'start'})}
  }catch{if(ver===revision)loading10.textContent=status.textContent='Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.'}finally{doc?.destroy()}
@@ -211,7 +242,7 @@ window.schoolLocal=async(q,el,seq,excerpt='')=>{
  if(el.id==='response'&&window.cancelDemo)window.cancelDemo.hidden=false;
  const timeout=setTimeout(()=>controller.abort(),65000);
  const stale=()=>el.seq!==seq||lang!==language||el.pending!==controller;
- const cloud=!!$('vertex7')?.checked&&el.id==='response';
+ const cloud=!!$('vertex7')?.checked&&el.id==='response'&&(await window.schoolStatus12)?.primary!=='gemini';
  const hdr={'Content-Type':'application/json'};
  if(cloud)hdr['X-Luma-Provider']='vertex';
  try{
@@ -227,8 +258,9 @@ window.schoolLocal=async(q,el,seq,excerpt='')=>{
  const r=await fetch('/api/school-help',{method:'POST',headers:hdr,body:JSON.stringify({question:q.slice(0,600),profile:schoolMode(),context:el.id==='schoolReply'?label().slice(0,300):'',language,excerpt}),signal:controller.signal});
  const d=await r.json().catch(()=>null);if(stale())return true;
  if(!r.ok){
-  el.failure=(gemini||cloud)&&typeof d?.detail==='string'
-   ?'Gemini '+r.status+' · '+d.detail:window.providerError(r.status,d?.detail);
+  const message=d?.error?.message||d?.message||d?.detail;
+  el.failure=(gemini||cloud)&&typeof message==='string'
+   ?'Gemini '+r.status+' · '+message:window.providerError(r.status,message);
   if(!cloud)return false;
   el.textContent='Google Cloud unavailable · '+el.failure+' Untick Adult lab for offline lessons.';return true
  }
@@ -255,7 +287,7 @@ window.goNote=i=>{let b=books.find(b=>b.ids?.includes(i));if(b){nav('catalog');m
 for(let g=1;g<=12;g++)button($('home5').lastElementChild,'Class '+g,()=>{choosePath(2);move(g)});
 window.chapter8=(el,q)=>window.explain8?.(el,q,book,row);
 window.schoolContext=label;
-window.read7=(code,n)=>{let b=books.find(x=>x.c===code&&!x.strand);if(b){nav('catalog');move(b.g,b.s,b,n-1)}};
+window.read7=(code,n)=>{const item=catalog.find(x=>x.code===code);let b=books.find(x=>x.c===code&&!x.strand);if(item&&(!b||n>b.rows.length))b=edition(item);if(b&&n>0&&n<=b.rows.length){nav('catalog');move(b.g,b.s,b,n-1)}};
 
 window.schoolDraw=draw;
 window.pickConcept=()=>{

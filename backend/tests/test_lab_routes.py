@@ -99,6 +99,7 @@ def test_lesson_requires_localized_labels_and_choices(client, monkeypatch):
 
 def test_unchecked_private_lab_uses_developer_api(client, monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "unit-test-secret")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-custom")
     del client.headers["X-Luma-Provider"]
     client.headers["Host"] = "127.0.0.1:8010"
     assert client.get("/api/school-status").json()["primary"] == "gemini"
@@ -110,7 +111,7 @@ def test_unchecked_private_lab_uses_developer_api(client, monkeypatch):
         def __init__(self, host, timeout):
             assert host == "generativelanguage.googleapis.com"
         def request(self, method, path, body, headers):
-            assert headers["X-Goog-Api-Key"] == "unit-test-secret"
+            assert path == "/v1beta/models/gemini-custom:generateContent?key=unit-test-secret"
         def getresponse(self): return self
         def read(self, size):
             return b'{"error":{"message":"Quota exceeded for unit-test-secret. Retry in 23s."}}'
@@ -119,5 +120,36 @@ def test_unchecked_private_lab_uses_developer_api(client, monkeypatch):
     monkeypatch.setattr(school.http.client, "HTTPSConnection", Stub)
     result = ask(client)
     assert result.status_code == 429
-    assert result.json()["detail"] == "Quota exceeded for [redacted]. Retry in 23s."
+    assert result.json()["error"]["message"] == "Quota exceeded for [redacted]. Retry in 23s."
     assert "unit-test-secret" not in client.get("/api/health/ai").text
+
+
+def test_studio_launcher_prefers_env(monkeypatch):
+    import google_lab
+    for var in ("GEMINI_API_KEY","LUMA_VERTEX_KEY","LUMA_ADULT_LAB"):
+        monkeypatch.setenv(var, "fake-existing")
+    google_lab.configure("vertex-key")
+    assert school.os.environ["GEMINI_API_KEY"] == "fake-existing"
+    assert not school.cloud_ready()
+
+
+def test_studio_launcher_prompt(monkeypatch):
+    import google_lab
+    for var in ("GEMINI_API_KEY","LUMA_VERTEX_KEY","LUMA_ADULT_LAB"):
+        monkeypatch.setenv(var, "")
+    monkeypatch.setattr(google_lab.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(google_lab.getpass, "getpass", lambda prompt: "fake-studio-key")
+    google_lab.configure()
+    assert school.os.environ["GEMINI_API_KEY"] == "fake-studio-key"
+    assert not school.cloud_ready()
+
+
+def test_prompt_replaces_configured_keys(monkeypatch):
+    import google_lab
+    for var in ("GEMINI_API_KEY", "LUMA_VERTEX_KEY", "LUMA_ADULT_LAB"):
+        monkeypatch.setenv(var, "old-test-value")
+    monkeypatch.setattr(google_lab.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(google_lab.getpass, "getpass", lambda prompt: "new-test-key")
+    google_lab.configure("old-vertex-key", prompt_key=True)
+    assert school.os.environ["GEMINI_API_KEY"] == "new-test-key"
+    assert not school.cloud_ready()

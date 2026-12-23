@@ -25,7 +25,11 @@ if errorlevel 1 (
 )
 echo Starting the tutor at http://127.0.0.1:8010/studio/
 echo Leave this window open. Stop with Ctrl+C.
-"%PY%" launch_demo.py --google-lab
+if /I "%~1"=="--prompt-key" (
+  "%PY%" launch_demo.py --google-lab --prompt-key
+) else (
+  "%PY%" launch_demo.py --google-lab
+)
 if errorlevel 1 goto failure
 exit /b 0
 :failure

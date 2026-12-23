@@ -49,3 +49,5 @@ results/gesture_summary.json
 licensed-chapters/
 data/ncert_pdfs/
 data/lesson_cache/
+data/ncert_text/
+.codex-prompt.txt

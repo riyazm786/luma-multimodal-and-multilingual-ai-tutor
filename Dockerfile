@@ -36,6 +36,7 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r backend/requirements.txt
 
 COPY backend ./backend
+COPY data/ncert_manifest.json ./data/ncert_manifest.json
 COPY --from=frontend-builder /app/frontend/build ./frontend/build
 
 RUN useradd --create-home --shell /bin/bash appuser \

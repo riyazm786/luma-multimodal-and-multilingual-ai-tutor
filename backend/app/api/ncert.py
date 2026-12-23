@@ -1,16 +1,120 @@
 """Local chapter library. Run as a script to import authorized PDFs."""
 import json
+import os
+from http.client import HTTPSConnection, HTTPException as NetworkError
+from threading import BoundedSemaphore
 import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
 ROOT = Path(__file__).resolve().parents[3] / "data" / "ncert_pdfs"
 CODE = re.compile(r"[a-z0-9][a-z0-9_-]{1,79}", re.ASCII)
 LIMIT = 12 * 1024 * 1024
 router = APIRouter()
+
+
+DATA = ROOT.parent
+PERSONAL = DATA.parents[1] / "Luma-personal-reading"
+PDF_LIMIT = 48 * 1024 * 1024
+_slots = BoundedSemaphore(3)
+
+
+def catalog():
+    try:
+        books = json.loads((DATA / "ncert_manifest.json").read_text("utf-8-sig"))
+        return {b["code"]: b for b in books
+                if re.fullmatch(r"[a-j][a-z0-9]{2,20}", b["code"])
+                and 1 <= b["grade"] <= 10 and 1 <= b["chapters"] <= 99}
+    except (OSError, TypeError, KeyError, ValueError):
+        return {}
+
+
+BOOKS = catalog()
+
+
+@router.get("/ncert/catalog")
+def textbooks():
+    return list(BOOKS.values())
+
+
+def personal_copy(code):
+    target = PERSONAL / (code + ".pdf")
+    if target.is_symlink():
+        raise HTTPException(404, "Invalid reading copy.")
+    if not target.is_file():
+        if not _slots.acquire(timeout=3):
+            raise HTTPException(429, "Please retry when other chapters finish loading.")
+        connection = HTTPSConnection("ncert.nic.in", timeout=25)
+        try:
+            connection.request("GET", "/textbook/pdf/" + code + ".pdf")
+            response = connection.getresponse()
+            if response.status != 200:
+                raise HTTPException(404 if response.status == 404 else 502, "NCERT chapter unavailable.")
+            data = response.read(PDF_LIMIT+1)
+            if len(data)>PDF_LIMIT or not data.startswith(b"%PDF-") or b"%%EOF" not in data[-4096:]:
+                raise HTTPException(502, "NCERT did not return a complete chapter PDF.")
+            PERSONAL.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=PERSONAL, delete=False) as tmp:
+                tmp.write(data)
+            try:
+                if not target.exists():
+                    os.replace(tmp.name, target)
+            finally:
+                Path(tmp.name).unlink(missing_ok=True)
+        except (OSError, NetworkError):
+            raise HTTPException(502, "Could not retrieve the chapter. Check your connection.") from None
+        finally:
+            connection.close()
+            _slots.release()
+    if target.stat().st_size > PDF_LIMIT:
+        raise HTTPException(413, "Reading copy exceeds 48 MB.")
+    return FileResponse(target, media_type="application/pdf", headers={"Cache-Control":"private, no-store",
+                        "Content-Disposition":"inline", "X-Content-Type-Options":"nosniff"})
+
+
+@router.get("/ncert/chapter")
+def chapter(code: str, request: Request):
+    if not CODE.fullmatch(code):
+        raise HTTPException(404, "Invalid chapter code.")
+    try:
+        return chapter_pdf(code)
+    except HTTPException as exc:
+        if exc.status_code != 404:
+            raise
+    folder = DATA / "ncert_text"
+    source = folder / (code + ".json")
+    if source.is_file() and not source.is_symlink():
+        try:
+            with source.open("rb") as stream:
+                raw = stream.read(LIMIT+1)
+            if len(raw) > LIMIT:
+                raise ValueError()
+            obj = json.loads(raw)
+            pages = obj["pages"]
+            if (obj.get("code", code) != code or not isinstance(pages, list) or not 1 <= len(pages) <= 500
+                    or not all(isinstance(p, str) for p in pages) or not any(p.strip() for p in pages)):
+                raise ValueError()
+            return {"code":code, "grade":ord(code[0])-96, "title":str(obj.get("title") or code),
+                    "source":str(obj.get("source") or "Local chapter"), "pages":pages}
+        except (OSError, ValueError, KeyError, TypeError):
+            raise HTTPException(422, "Invalid local chapter data.") from None
+    if os.getenv("LUMA_CHAPTER_DIR") and re.fullmatch(r"[hij][a-z]{3}\d{3}", code):
+        from .school import school_chapter
+        try:
+            return school_chapter(code)
+        except HTTPException as exc:
+            if exc.status_code != 404:
+                raise
+    book = BOOKS.get(code[:-2])
+    if (book and code[-2:].isdigit() and 1 <= int(code[-2:]) <= book["chapters"]
+            and os.getenv("LUMA_PERSONAL_READER") == "1" and request.client
+            and request.client.host in ("127.0.0.1", "::1") and request.url.hostname in ("127.0.0.1","localhost")
+            and request.headers.get("sec-fetch-site", "none") in ("none","same-origin")):
+        return personal_copy(code)
+    raise HTTPException(404, "No matching local chapter.")
 
 
 def resolve(code):
