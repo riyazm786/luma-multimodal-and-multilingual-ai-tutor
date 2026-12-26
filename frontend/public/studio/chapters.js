@@ -180,12 +180,13 @@ window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
   finally{input.value='';pick.disabled=false}
  }
 };
+const sessionFiles=new Map();
 window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
  const ref=code(b,j),id=learnerKey+'|'+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
  const label=add(bar,'label',''),remember=add(label,'input');remember.type='checkbox';remember.style.width='auto';
  label.append(' Remember my next chapter file on this device');
  const forget=button(bar,'Forget saved copy',async()=>{
-  try{await store('delete',id);forget.hidden=true;status.textContent='Saved copy removed. Leave this chapter to close the current view.'}
+  try{sessionFiles.delete(id);await store('delete',id);forget.hidden=true;status.textContent='Saved copy removed. Leave this chapter to close the current view.'}
   catch{status.textContent='Storage unavailable.'}
  });forget.hidden=true;
  if(ref){
@@ -236,7 +237,9 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
  status.textContent='Full text unavailable here. Add your authorized PDF, TXT or JSON.'+(ref?' File code · '+ref+'.pdf':'');
  store('get',id).catch(()=>{remember.disabled=true}).then(async entry=>{
   if(!bar.isConnected)return;
-  if(entry){forget.hidden=false;if(current())load(entry.file,false,true);return}
+  if(entry)forget.hidden=false;
+  const file=sessionFiles.get(id)||entry?.file;
+  if(file){if(current())load(file,false,true);return}
   if(!backend||!current())return;
   try{if(await localPDF(current))return}
   catch{if(current())status.textContent='Cannot read '+ref+'.pdf. Add your copy here.'}
@@ -249,6 +252,7 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   }catch{if(current())status.textContent='Chapter source unavailable. Add your own file.'}
  });
  return {ref,async save(file){
+  if(/\.pdf$/i.test(file.name))sessionFiles.set(id,file);else sessionFiles.delete(id);
   if(!remember.checked)return;
   try{await store('put',{id,grade:b.g,subject:b.s,book:b.t,title:b.rows[j][0],file});forget.hidden=false}
   catch{status.textContent='Reading this session only. Browser storage unavailable.'}

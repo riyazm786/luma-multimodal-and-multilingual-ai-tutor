@@ -33,7 +33,14 @@ function move(g,s='',b=null,i=-1){
  stopReading();grade=g;subject=s;book=b;row=i;releasePdf();pages=[];revision++;reading='';draw();(row>=0?root.querySelector('.chapterpanel')||root:root).scrollIntoView({block:'start',behavior:'instant'})
 }
 const hook=window.onPage;
-window.onPage=tab=>{hook(tab);if(tab!=='catalog')stopReading();else if(!root.childElementCount||root.dataset.key!==lang+'-'+schoolMode())draw();if(tab==='book'||tab==='sign')context(tab)};
+window.onPage=tab=>{
+ hook(tab);
+ if(tab!=='catalog')stopReading();
+ else if(!root.childElementCount||root.dataset.key!==lang+'-'+schoolMode()||
+  pdf9&&Number(root.querySelector('.book13 .pages7')?.dataset.pageIndex)!==pdfPaging.state(pdf9).activePageIndex)draw();
+ if(tab==='book'||tab==='sign')context(tab);
+ if(tab==='book')refreshScan()
+};
 function context(tab){
  let el=$(tab+'Trail');el.replaceChildren();el.hidden=!book;if(!book)return;
  $add(el,'strong',label());button(el,'Back to book',()=>nav('catalog'));
@@ -163,7 +170,24 @@ function chapter(p){
  let field=$add(p,'label','Add your chapter PDF, TXT or JSON for page references');field.htmlFor='chapterFile';let file=$add(p,'input');file.id='chapterFile';file.type='file';file.accept='.pdf,.txt,.json';
 
  const recording=p.querySelector('.audio9');if(recording){recording.style.position='sticky';recording.style.top='74px';recording.style.zIndex='2'}
- if(pages.length){window.pages7?.(deck,pages,pdf9,numbered);if(pages.some(x=>x.trim()))window.studyDeck($add(deck,'div'),pages,numbered)}let status=$add(p,'small',reading||'Processed on this device. PDFs up to 12 MB and 100 pages.');status.role='status';
+ function renderPages(){
+  const cards=document.createElement('div');
+  window.pages7?.(deck,pages,pdf9,numbered,(index,text)=>{
+   cards.replaceChildren();
+   if(text===null){
+    stopReading();slot.replaceChildren();
+    const reply=p.querySelector('#schoolReply');
+    if(reply){reply.pending?.abort();reply.seq=(reply.seq||0)+1;reply.replaceChildren()}
+    return
+   }
+   if(reader)show10([text],'Page '+(index+1)+' of '+pages.length);
+   if(text)window.studyDeck(cards,[text],true,index)
+  });
+  deck.append(cards);
+  if(!pdf9&&pages.some(x=>x.trim()))window.studyDeck(cards,pages,numbered)
+ }
+ if(pages.length)renderPages();
+ let status=$add(p,'small',reading||'Processed on this device. PDFs up to 12 MB and 100 pages.');status.role='status';
  if(recording)recording.after(field,file,status)
  file.onchange=()=>loadChapter(file.files[0],true);
  const showPages=()=>{
@@ -172,7 +196,7 @@ function chapter(p){
  if(!pages.some(x=>x.trim()))$add(slot,'p','Image-only PDF. Original pages are below. Paste text to use Sign & read.');
  }
  };
- if(pages.length)showPages();
+ if(pages.length&&!pdf9)showPages();
  const initial=revision;
  const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10,()=>catalog);
  const ref=library?.ref||'',chapterNo=Number(ref.slice(-2));
@@ -201,22 +225,12 @@ function chapter(p){
   data=entry.pages;description=entry.title+' · '+entry.source
  }else if(/\.txt$/i.test(f.name))data=window.textSections(await f.text());
  else{
- const pdf=await import('./reader/pdf.min.mjs');pdf.GlobalWorkerOptions.workerSrc=new URL('./reader/pdf.worker.min.mjs',document.baseURI).href;
- doc=await pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
- if(doc.numPages>(libraryCopy?500:100))throw Error();
- loading10.textContent='Opening '+doc.numPages+' textbook pages…';
- for(let n=1;n<=doc.numPages;n++){
-  if(ver!==revision||!slot.isConnected)return;
-  const pg=await doc.getPage(n);
-  try{
-   const rows=documentLesson.pdfRows((await pg.getTextContent()).items,pg.getViewport({scale:1}));
-   data.push(documentLesson.studentText(documentLesson.parse(rows,null,n)))
-  }catch{data.push('')}finally{pg.cleanup()}
- }
+ doc=await pdfPaging.open(f,libraryCopy?500:100);
+ data=Array(doc.numPages).fill('');
  }
  if(!doc&&!data.length)throw Error();if(!slot.isConnected)return;if(ver===revision){pdf9=doc;numbered=!!doc||/\.json$/i.test(f.name);doc=null}
- if(ver===revision){pages=data;window.pages7?.(deck,pages,pdf9,numbered);if(pages.some(x=>x.trim()))window.studyDeck($add(deck,'div'),pages,numbered);status.textContent=reading=data.length+(numbered?' pages · ':' sections · ')+description;loading10.textContent=reading;
- originalFirst();if(reader)showPages();
+ if(ver===revision){pages=data;renderPages();status.textContent=reading=data.length+(numbered?' pages · ':' sections · ')+description;loading10.textContent=reading;
+ originalFirst();if(reader&&!pdf9)showPages();
  if(remember)await library?.save(f);
  if(remember&&deck.isConnected)deck.scrollIntoView({block:'start'})}
  }catch{if(ver===revision)loading10.textContent=status.textContent='Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.'}finally{doc?.destroy()}
@@ -238,6 +252,7 @@ function passages(q){
  const terms=tokens(q.normalize('NFKC'));if(!terms.length)return [];
  const hits=[];
  pages.forEach((s,i)=>{
+ if(pdf9&&i!==pdfPaging.state(pdf9).activePageIndex)return;
  const a=s.replace(/\s+/g,' ').split(/(?<=[.!?।])\s+/u).flatMap(v=>v.match(/.{1,500}/gu)||[]);
  for(let j=0;j<a.length;j++){
  let set=new Set(words(a[j])),score=terms.filter(w=>set.has(w)).length;

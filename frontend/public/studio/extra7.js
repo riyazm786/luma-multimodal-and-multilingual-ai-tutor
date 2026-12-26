@@ -35,49 +35,72 @@ window.deviceAnswer=async(q,el,seq)=>{
  if(seq!==el.seq)return true;if(!text)return false;
  output(el,'On-device explanation',text.split(/(?<=[.!?।])\s+|\n+/).filter(Boolean),'Experimental Qwen 0.5B · Check facts with a teacher');return true
 };
-window.pages7=(host,pg,pdf,numbered=!!pdf)=>{
+window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
+ const state=pdf&&pdfPaging.state(pdf);
  let n=0;const panel=add(host,'section','','pages7'),bar=add(panel,'div','','links'),view=add(panel,pdf?'div':'p');
  const paper=add(panel,'div');bar.after(paper);let ticket=0,active;
  async function paint(j){
   const id=++ticket;active=null;paper.replaceChildren();if(!pdf)return;
   try{
-   const page=await pdf.getPage(j+1);if(id!==ticket||!paper.isConnected)return;
-   const raw=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2,1500/Math.max(raw.width,raw.height))});
-   const canvas=add(paper,'canvas');canvas.width=viewport.width;canvas.height=viewport.height;canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
-   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
-   if(id!==ticket||!panel.isConnected)return;
-   let rows=documentLesson.pdfRows((await page.getTextContent().catch(()=>({items:[]}))).items,viewport);
-   if(!rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text))){
-    try{rows=await scanPrint(canvas,msg=>{if(id===ticket)found.textContent=msg})}
-    catch{if(id===ticket)found.textContent='Unable to read this scan.';return}
-    if(id!==ticket||!panel.isConnected)return;
-    found.textContent=''
-   }
-   const blocks=documentLesson.parse(rows,canvas,j+1);
-   if(!blocks.length)return;
-   active={blocks,canvas};
-   pg[j]=documentLesson.studentText(blocks);
+   const result=await pdfPaging.load(pdf,j,msg=>{if(id===ticket)found.textContent=msg});
+   if(id!==ticket||!paper.isConnected)return;
+   const canvas=add(paper,'canvas');
+   canvas.width=result.canvas.width;canvas.height=result.canvas.height;
+   canvas.getContext('2d').drawImage(result.canvas,0,0);
+   canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
+   active=result;pg[j]=result.text;found.textContent='';indexSections(pg[j],j);
+   onPage?.(j,result.text);
+   if(!result.blocks.length){view.textContent='No readable text on this page.';return}
    view.replaceChildren();actions.replaceChildren();pageActions()
   }catch{if(id===ticket)paper.textContent='Could not render this page. Try the text below.'}
  }
- const unit=numbered?'Page ':'Section ';const prev=btn(bar,numbered?'Previous page':'Previous section',()=>show(n-1)),sel=add(bar,'select'),next=btn(bar,numbered?'Next page':'Next section',()=>show(n+1));
- sel.ariaLabel='Choose page';pg.forEach((_,i)=>sel.add(new Option(unit+(i+1),i)));sel.onchange=()=>show(+sel.value);
+ const unit=numbered?'Page ':'Section ';const prev=btn(bar,numbered?'Previous page':'Previous section',()=>show(n-1)),sel=add(bar,'select'),counter=add(bar,'span'),next=btn(bar,pdf?'Go to next page':numbered?'Next page':'Next section',()=>show(n+1));
+ counter.role='status';sel.ariaLabel='Choose page';pg.forEach((_,i)=>sel.add(new Option(unit+(i+1),i)));sel.onchange=()=>show(+sel.value);
  view.style.cssText='max-height:50vh;overflow:auto;white-space:pre-wrap;line-height:1.8;user-select:text;padding:14px;background:#f3f7ff;color:#142842';
  paper.style.overflow='auto';let zoom=false;if(pdf)btn(bar,'Zoom / fit',()=>{zoom=!zoom;const canvas=paper.querySelector('canvas');if(canvas){canvas.style.maxWidth='none';canvas.style.width=zoom?'165%':'100%'}});
- const search=add(bar,'input');search.type='search';search.placeholder='Find in chapter';search.ariaLabel=search.placeholder;const found=add(panel,'small');found.role='status';btn(bar,'Find next',()=>{const term=search.value.trim().toLowerCase();if(!term)return;for(let k=1;k<=pg.length;k++){const j=(n+k)%pg.length;if(pg[j].toLowerCase().includes(term)){show(j);found.textContent=unit+(j+1);return}}found.textContent='No match in selectable text.'});
- const sections=[];
- pg.forEach((page,i)=>{for(const line of page.split(/\n/)){
+ const search=add(bar,'input');search.type='search';search.placeholder='Find in chapter';search.ariaLabel=search.placeholder;const found=add(panel,'small');found.role='status';btn(bar,'Find next',async()=>{
+  const term=search.value.trim().toLowerCase(),id=ticket;if(!term)return;
+  for(let k=1;k<=pg.length;k++){
+   const j=(n+k)%pg.length;
+   if(pdf&&!pg[j]){
+    found.textContent='Searching page '+(j+1);
+    try{
+     const page=await pdf.getPage(j+1),items=(await page.getTextContent()).items;
+     if(id!==ticket||!panel.isConnected)return;
+     pg[j]=documentLesson.studentText(documentLesson.parse(documentLesson.pdfRows(items,page.getViewport({scale:1})),null,j+1));indexSections(pg[j],j)
+    }catch{if(id!==ticket)return}
+   }
+   if(pg[j].toLowerCase().includes(term)){show(j);found.textContent=unit+(j+1);return}
+  }
+  found.textContent='No match in selectable text.'
+ });
+ let jump;
+ const indexed=new Set();
+ function indexSections(page,i){
+  if(indexed.has(i)||!page)return;
+  indexed.add(i);
+  for(const line of page.split(/\n/)){
   const heading=line.trim().replace(/\s+/g,' ');
-  if(/^\d{1,2}\.\d{1,2}(?:\.\d{1,2})?\s+\p{L}.{2,90}$/u.test(heading))sections.push([heading,i])
- }});
- if(sections.length){
-  const jump=add(bar,'select');jump.ariaLabel='Jump to section';jump.style.maxWidth='100%';
-  jump.add(new Option('Jump to section',''));for(const [name,i] of sections)jump.add(new Option(name,i));
-  jump.onchange=()=>{if(jump.value!=='')show(+jump.value);jump.value=''}
- }
+  if(!/^\d{1,2}\.\d{1,2}(?:\.\d{1,2})?\s+\p{L}.{2,90}$/u.test(heading))continue;
+  if(!jump){
+   jump=add(bar,'select');jump.ariaLabel='Jump to section';jump.style.maxWidth='100%';
+   jump.add(new Option('Jump to section',''));
+   jump.onchange=()=>{if(jump.value!=='')show(+jump.value);jump.value=''}
+  }
+  jump.add(new Option(heading,i))
+ }}
+ pg.forEach(indexSections);
  const actions=add(panel,'div','','links');
- function show(j){pause();found.textContent='';zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
- if(pg[n]){if(pdf)window.paragraphs13(view,actions,pg[n]);else pageActions()}}
+ function show(j){
+ if(j<0||j>=pg.length)return;
+ pause();window.halt10?.();window.endMovie?.();
+ if(pdf){
+  pdfPaging.select(pdf,j);panel.dataset.pageIndex=j;
+  counter.textContent='Page '+(j+1)+' of '+pg.length;
+  onPage?.(j,null)
+ }
+ found.textContent='';zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pdf?'Reading page…':pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
+ if(!pdf&&pg[n])pageActions()}
  function pageActions(){
  if(active){
   documentLesson.show(view,active.blocks,active.canvas);
@@ -85,12 +108,12 @@ window.pages7=(host,pg,pdf,numbered=!!pdf)=>{
  }
  else window.paragraphs13(view,actions,pg[n]);
  const student=active?active.blocks.filter(b=>b.type!=='teacher_note').map(b=>b.text):[pg[n]];
- if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{nav('book');resetDoc();if(active)showDocument(active.blocks,active.canvas);else putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
+ if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{resetDoc();nav('book');if(active)return scan(()=>openScan(state.file,true));putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
  if(active){
   const first=active.blocks.find(b=>!['teacher_note','heading'].includes(b.type));
   if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas)),true)
  }else filmButton(actions,unit+(n+1),[pg[n]],'page')}
- show(0)
+ show(state?.activePageIndex??0)
 };
 
 const names=['Babur','Humayun','Akbar','Jahangir','Shah Jahan','Aurangzeb'];

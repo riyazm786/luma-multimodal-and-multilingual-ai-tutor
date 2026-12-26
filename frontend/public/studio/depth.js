@@ -160,8 +160,8 @@ function report(){
  if(todo.length){add(p,'h3','Review together');for(let i of todo)click(p,newNotes[i][2],()=>goNote(i))}
 }
 window.familyReport=report;
-window.studyDeck=(p,pg,pdf=true)=>{
- const entries=pg.flatMap((text,n)=>text.replace(/\s+/g,' ').split(/(?<=[.!?।])\s+/u).filter(s=>s.length>42&&s.length<275).map(s=>[n+1,s])).slice(0,4000);
+window.studyDeck=(p,pg,pdf=true,offset=0)=>{
+ const entries=pg.flatMap((text,n)=>text.replace(/\s+/g,' ').split(/(?<=[.!?।])\s+/u).filter(s=>s.length>42&&s.length<275).map(s=>[offset+n+1,s])).slice(0,4000);
  const freq=new Map();
  const terms=s=>(s.toLowerCase().match(/[\p{L}\p{M}]{5,}/gu)||[]).filter(t=>!['their','which','where','there','these','those','about','through','would','should','other','because','could','after','before','under','first','second','between','figure','chapter'].includes(t));
  for(let [,s] of entries)for(let t of new Set(terms(s)))freq.set(t,(freq.get(t)||0)+1);
