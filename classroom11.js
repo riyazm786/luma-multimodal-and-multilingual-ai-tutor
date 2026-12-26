@@ -1349,25 +1349,405 @@ window.discoverMore=(q,el,seq)=>{
 })();
 
 ;
+// Sentence boundaries are shared by chapter, pasted text and page playback.
+(()=>{
+const initials=/^(?:\p{L}|\d{1,3}|[ivxlcdm]+|mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|no|fig|eq|ex|ch|vol|e\.g|i\.e|[a-z](?:\.[a-z])+)\.$/iu;
+const meaningful=s=>!(/^(?:[a-z]\.\s*)+$/i.test(s))&&(s.match(/\p{L}/gu)||[]).length>1||/\d\s*[+\-=/×^]\s*\d/.test(s);
+window.teachingBeats=(lines,single=false)=>{
+ const sentences=[];
+ let row='';
+ for(const input of lines){
+ const words=String(input).trim().split(/\s+/);
+ for(const [wi,word] of words.entries()){
+  if(!row&&/^(?:[A-Z]|\d{1,3})[.)]$/i.test(word)&&!(/^[A-Z]\.$/.test(word)&&/^[A-Z]\.$/.test(words[wi+1])))continue;
+  row+=(row?' ':'')+word;
+  if(/[.!?।]["”’)]?$/.test(word)&&!initials.test(word)&&meaningful(row)){
+   sentences.push(row);row=''
+  }
+ }
+ if(meaningful(row)&&!initials.test(row.split(' ').at(-1))){sentences.push(row);row=''}
+ }
+ if(meaningful(row))sentences.push(row);
+ if(single)return sentences;
+ // A short lead-in and its explanation belong together.
+ return sentences.reduce((out,s,i)=>{
+  if(i&&out.at(-1)===sentences[i-1]&&out.at(-1).split(' ').length<5&&s.split(' ').length<=9)
+   out[out.length-1]+=' '+s;
+  else out.push(s);
+  return out
+ },[])
+};
+const packs={
+water:[
+'Water cycle|Evaporation|Condensation|Rain|Sunlight warms water and turns it into vapour.|Cooling vapour forms tiny droplets in clouds.|Heavy droplets fall back to Earth as rain.',
+'जल चक्र|वाष्पीकरण|संघनन|वर्षा|सूरज की गर्मी पानी को भाप बनाती है।|ठंडी भाप से बादलों में छोटी बूँदें बनती हैं।|भारी बूँदें बारिश बनकर धरती पर गिरती हैं।',
+'ಜಲಚಕ್ರ|ಆವಿಯಾಗುವಿಕೆ|ಘನೀಕರಣ|ಮಳೆ|ಸೂರ್ಯನ ಶಾಖದಿಂದ ನೀರು ಆವಿಯಾಗುತ್ತದೆ.|ಆವಿ ತಣ್ಣಗಾಗಿ ಮೋಡಗಳಲ್ಲಿ ಸಣ್ಣ ಹನಿಗಳಾಗುತ್ತದೆ.|ಭಾರವಾದ ಹನಿಗಳು ಮಳೆಯಾಗಿ ಭೂಮಿಗೆ ಬೀಳುತ್ತವೆ.',
+'நீர்ச் சுழற்சி|ஆவியாதல்|நீர்த்துளிகள்|மழை|சூரிய வெப்பத்தில் நீர் ஆவியாகிறது.|நீராவி குளிர்ந்து மேகத்தில் சிறு துளிகளாகிறது.|கனமான துளிகள் மழையாகப் பூமியில் விழுகின்றன.'],
+chain:[
+'Food chain|Grass|Rabbit|Fox|Grass uses sunlight to make food.|A rabbit gets energy by eating grass.|A fox gets energy by eating the rabbit.',
+'खाद्य शृंखला|घास|खरगोश|लोमड़ी|घास धूप से भोजन बनाती है।|खरगोश को घास खाने से ऊर्जा मिलती है।|लोमड़ी को खरगोश खाने से ऊर्जा मिलती है।',
+'ಆಹಾರ ಸರಪಳಿ|ಹುಲ್ಲು|ಮೊಲ|ನರಿ|ಹುಲ್ಲು ಸೂರ್ಯನ ಬೆಳಕಿನಿಂದ ಆಹಾರ ತಯಾರಿಸುತ್ತದೆ.|ಮೊಲವು ಹುಲ್ಲನ್ನು ತಿಂದು ಶಕ್ತಿ ಪಡೆಯುತ್ತದೆ.|ನರಿ ಮೊಲವನ್ನು ತಿಂದು ಶಕ್ತಿ ಪಡೆಯುತ್ತದೆ.',
+'உணவுச் சங்கிலி|புல்|முயல்|நரி|புல் சூரிய ஒளியில் உணவு தயாரிக்கிறது.|முயல் புல்லைத் தின்று ஆற்றல் பெறுகிறது.|நரி முயலைத் தின்று ஆற்றல் பெறுகிறது.'],
+digestion:[
+'Digestion|Mouth|Stomach|Small intestine|Teeth break food into smaller pieces.|The stomach mixes food with digestive juices.|The small intestine absorbs nutrients from food.',
+'पाचन|मुँह|पेट|छोटी आँत|दाँत भोजन को छोटे टुकड़ों में तोड़ते हैं।|पेट में भोजन पाचक रसों से मिलता है।|छोटी आँत भोजन से पोषक तत्व लेती है।',
+'ಜೀರ್ಣಕ್ರಿಯೆ|ಬಾಯಿ|ಹೊಟ್ಟೆ|ಸಣ್ಣ ಕರುಳು|ಹಲ್ಲುಗಳು ಆಹಾರವನ್ನು ಸಣ್ಣ ತುಂಡುಗಳಾಗಿ ಮಾಡುತ್ತವೆ.|ಹೊಟ್ಟೆಯಲ್ಲಿ ಆಹಾರ ಜೀರ್ಣರಸದೊಂದಿಗೆ ಬೆರೆಯುತ್ತದೆ.|ಸಣ್ಣ ಕರುಳು ಪೋಷಕಾಂಶಗಳನ್ನು ಹೀರಿಕೊಳ್ಳುತ್ತದೆ.',
+'செரிமானம்|வாய்|வயிறு|சிறுகுடல்|பற்கள் உணவைச் சிறு துண்டுகளாக உடைக்கின்றன.|வயிற்றில் உணவு செரிமானச் சாறுகளுடன் கலக்கிறது.|சிறுகுடல் உணவிலிருந்து சத்துகளை உறிஞ்சுகிறது.'],
+reaction:[
+'Chemical reaction|Reactants|Rearrange|Product|Hydrogen and oxygen start as separate molecules.|The atoms rearrange into new groups.|Each water molecule contains two hydrogen atoms and one oxygen atom.',
+'रासायनिक अभिक्रिया|अभिकारक|बदलाव|उत्पाद|हाइड्रोजन और ऑक्सीजन के अणु अलग हैं।|परमाणु नए समूह बनाते हैं।|पानी में दो हाइड्रोजन और एक ऑक्सीजन परमाणु होते हैं।',
+'ರಾಸಾಯನಿಕ ಕ್ರಿಯೆ|ಆರಂಭ|ಬದಲಾವಣೆ|ಉತ್ಪನ್ನ|ಹೈಡ್ರೋಜನ್ ಮತ್ತು ಆಮ್ಲಜನಕ ಅಣುಗಳು ಪ್ರತ್ಯೇಕವಾಗಿವೆ.|ಪರಮಾಣುಗಳು ಹೊಸ ಗುಂಪುಗಳನ್ನು ರಚಿಸುತ್ತವೆ.|ನೀರಿನ ಅಣುವಿನಲ್ಲಿ ಎರಡು ಹೈಡ್ರೋಜನ್ ಮತ್ತು ಒಂದು ಆಮ್ಲಜನಕ ಪರಮಾಣು ಇರುತ್ತವೆ.',
+'வேதிவினை|தொடக்கம்|மாற்றம்|விளைபொருள்|ஹைட்ரஜனும் ஆக்சிஜனும் தனி மூலக்கூறுகளாக உள்ளன.|அணுக்கள் புதிய குழுக்களாக மாறுகின்றன.|நீரில் இரண்டு ஹைட்ரஜன் அணுக்களும் ஓர் ஆக்சிஜன் அணுவும் உள்ளன.'],
+plant:[
+'Plant parts|Roots|Seeds|Leaves|Roots take up water from the soil.|A seed can grow into a new plant.|Green leaves use sunlight to make food.',
+'पौधे के भाग|जड़ें|बीज|पत्तियाँ|जड़ें मिट्टी से पानी सोखती हैं।|बीज से नया पौधा उग सकता है।|हरी पत्तियाँ धूप से भोजन बनाती हैं।',
+'ಸಸ್ಯದ ಭಾಗಗಳು|ಬೇರುಗಳು|ಬೀಜಗಳು|ಎಲೆಗಳು|ಬೇರುಗಳು ಮಣ್ಣಿನಿಂದ ನೀರನ್ನು ಹೀರಿಕೊಳ್ಳುತ್ತವೆ.|ಬೀಜದಿಂದ ಹೊಸ ಸಸ್ಯ ಬೆಳೆಯಬಹುದು.|ಹಸಿರು ಎಲೆಗಳು ಬೆಳಕಿನಿಂದ ಆಹಾರ ತಯಾರಿಸುತ್ತವೆ.',
+'தாவரத்தின் பாகங்கள்|வேர்கள்|விதைகள்|இலைகள்|வேர்கள் மண்ணிலிருந்து நீரை உறிஞ்சுகின்றன.|விதையிலிருந்து புதிய செடி வளரலாம்.|பச்சை இலைகள் சூரிய ஒளியில் உணவு தயாரிக்கின்றன.'],
+acid:[
+'Acids and bases|Lemon|Water|Soap|Lemon juice is acidic.|Pure water is neutral at room temperature.|Soap solution is usually basic.',
+'अम्ल और क्षार|नींबू|पानी|साबुन|नींबू का रस अम्लीय है।|कमरे के तापमान पर शुद्ध पानी उदासीन है।|साबुन का घोल आमतौर पर क्षारीय होता है।',
+'ಆಮ್ಲ ಮತ್ತು ಪ್ರತ್ಯಾಮ್ಲ|ನಿಂಬೆ|ನೀರು|ಸಾಬೂನು|ನಿಂಬೆ ರಸ ಆಮ್ಲೀಯವಾಗಿದೆ.|ಕೊಠಡಿಯ ಉಷ್ಣತೆಯಲ್ಲಿ ಶುದ್ಧ ನೀರು ತಟಸ್ಥವಾಗಿದೆ.|ಸಾಬೂನಿನ ದ್ರಾವಣ ಸಾಮಾನ್ಯವಾಗಿ ಕ್ಷಾರೀಯವಾಗಿದೆ.',
+'அமிலமும் காரமும்|எலுமிச்சை|நீர்|சோப்பு|எலுமிச்சைச் சாறு அமிலத்தன்மை கொண்டது.|அறை வெப்பநிலையில் தூய நீர் நடுநிலையானது.|சோப்புக் கரைசல் பொதுவாகக் காரத்தன்மை கொண்டது.'],
+ph:[
+'pH scale|Acidic|Neutral|Basic|Values below seven are acidic.|Seven is neutral at room temperature.|Values above seven are basic.',
+'pH पैमाना|अम्लीय|उदासीन|क्षारीय|सात से कम मान अम्लीय हैं।|कमरे के तापमान पर सात उदासीन है।|सात से अधिक मान क्षारीय हैं।',
+'pH ಮಾಪಕ|ಆಮ್ಲೀಯ|ತಟಸ್ಥ|ಕ್ಷಾರೀಯ|ಏಳಕ್ಕಿಂತ ಕಡಿಮೆ ಮೌಲ್ಯ ಆಮ್ಲೀಯವಾಗಿದೆ.|ಕೊಠಡಿಯ ಉಷ್ಣತೆಯಲ್ಲಿ ಏಳು ತಟಸ್ಥವಾಗಿದೆ.|ಏಳಕ್ಕಿಂತ ಹೆಚ್ಚು ಮೌಲ್ಯ ಕ್ಷಾರೀಯವಾಗಿದೆ.',
+'pH அளவுகோல்|அமிலம்|நடுநிலை|காரம்|ஏழுக்குக் குறைவான மதிப்பு அமிலத்தன்மை காட்டும்.|அறை வெப்பநிலையில் ஏழு நடுநிலையானது.|ஏழைவிட அதிகமான மதிப்பு காரத்தன்மை காட்டும்.'],
+circuit:[
+'Electric circuit|Cell|Switch|Bulb|A cell supplies energy to the circuit.|Closing the switch completes the path.|Current flows through the bulb and it lights up.',
+'विद्युत परिपथ|सेल|स्विच|बल्ब|सेल परिपथ को ऊर्जा देता है।|स्विच बंद करने पर रास्ता पूरा होता है।|धारा बहती है और बल्ब जल उठता है।',
+'ವಿದ್ಯುತ್ ಮಂಡಲ|ಕೋಶ|ಸ್ವಿಚ್|ಬಲ್ಬ್|ಕೋಶವು ಮಂಡಲಕ್ಕೆ ಶಕ್ತಿ ನೀಡುತ್ತದೆ.|ಸ್ವಿಚ್ ಮುಚ್ಚಿದಾಗ ವಿದ್ಯುತ್ ಮಾರ್ಗ ಪೂರ್ಣವಾಗುತ್ತದೆ.|ವಿದ್ಯುತ್ ಹರಿದು ಬಲ್ಬ್ ಬೆಳಗುತ್ತದೆ.',
+'மின்சுற்று|மின்கலம்|விசை|விளக்கு|மின்கலம் மின்சுற்றுக்கு ஆற்றல் அளிக்கிறது.|விசையை மூடும்போது பாதை முழுமையாகிறது.|மின்னோட்டம் பாய்ந்து விளக்கு எரிகிறது.'],
+fraction:[
+'Fractions|Whole|Equal parts|Selected parts|Start with one whole circle.|Divide it into equal parts.|The shaded parts show the fraction.',
+'भिन्न|पूरा|बराबर भाग|चुने हुए भाग|एक पूरे गोले से शुरू करें।|इसे बराबर भागों में बाँटें।|रंगे हुए भाग भिन्न दिखाते हैं।',
+'ಭಿನ್ನರಾಶಿ|ಪೂರ್ಣ|ಸಮ ಭಾಗಗಳು|ಆಯ್ದ ಭಾಗಗಳು|ಒಂದು ಪೂರ್ಣ ವೃತ್ತದಿಂದ ಪ್ರಾರಂಭಿಸಿ.|ಅದನ್ನು ಸಮ ಭಾಗಗಳಾಗಿ ವಿಂಗಡಿಸಿ.|ಬಣ್ಣದ ಭಾಗಗಳು ಭಿನ್ನರಾಶಿಯನ್ನು ತೋರಿಸುತ್ತವೆ.',
+'பின்னங்கள்|முழுமை|சம பாகங்கள்|தேர்ந்த பாகங்கள்|ஒரு முழு வட்டத்துடன் தொடங்குங்கள்.|அதைச் சம பாகங்களாகப் பிரியுங்கள்.|நிறமிட்ட பாகங்கள் பின்னத்தைக் காட்டுகின்றன.'],
+power:[
+'Powers|Side|Square|Cube|Count the units along one side.|Equal rows and columns form a square.|Stack equal square layers to make a cube.',
+'घात|भुजा|वर्ग|घन|एक भुजा की इकाइयाँ गिनें।|बराबर पंक्तियाँ और स्तंभ मिलकर वर्ग बनाते हैं।|वर्गों की बराबर परतें रखकर घन बनाएँ।',
+'ಘಾತಗಳು|ಬದಿ|ವರ್ಗ|ಘನ|ಒಂದು ಬದಿಯ ಘಟಕಗಳನ್ನು ಎಣಿಸಿ.|ಸಮಾನ ಸಾಲುಗಳು ಮತ್ತು ಕಂಬಗಳು ಚೌಕವನ್ನು ರೂಪಿಸುತ್ತವೆ.|ಚೌಕದ ಪದರಗಳನ್ನು ಜೋಡಿಸಿ ಘನ ರಚಿಸಿ.',
+'அடுக்குகள்|பக்கம்|சதுரம்|கனசதுரம்|ஒரு பக்கத்தின் அலகுகளை எண்ணுங்கள்.|சமமான வரிசைகளும் நிரல்களும் சதுரத்தை உருவாக்குகின்றன.|சதுர அடுக்குகளைச் சேர்த்துக் கனசதுரம் உருவாக்குங்கள்.'],
+number:[
+'Number line|Start|Move|Result|Find the starting point on the line.|Follow the arrow one step at a time.|Read the number where the arrow stops.',
+'संख्या रेखा|आरंभ|चाल|परिणाम|रेखा पर आरंभ बिंदु खोजें।|तीर के साथ एक कदम चलें।|जहाँ तीर रुका वहाँ की संख्या पढ़ें।',
+'ಸಂಖ್ಯಾರೇಖೆ|ಆರಂಭ|ಚಲನೆ|ಫಲಿತಾಂಶ|ರೇಖೆಯಲ್ಲಿ ಆರಂಭದ ಬಿಂದುವನ್ನು ಹುಡುಕಿ.|ಬಾಣದೊಂದಿಗೆ ಒಂದೊಂದು ಹೆಜ್ಜೆ ಸಾಗಿ.|ಬಾಣ ನಿಂತ ಜಾಗದ ಸಂಖ್ಯೆ ಓದಿ.',
+'எண் கோடு|தொடக்கம்|நகர்வு|விடை|கோட்டில் தொடக்கப் புள்ளியைக் கண்டுபிடியுங்கள்.|அம்பைத் தொடர்ந்து ஒவ்வொரு படியாக நகருங்கள்.|அம்பு நிற்கும் எண்ணைப் படியுங்கள்.'],
+yoga:[
+'Mountain pose|Stand|Reach|Relax|The learner stands tall with both feet steady.|Both arms rise slowly above the head.|The shoulders relax as the arms come down.',
+'ताड़ासन|खड़े हों|ऊपर उठाएँ|आराम|बच्चा दोनों पैर टिकाकर सीधा खड़ा है।|दोनों हाथ धीरे से ऊपर उठते हैं।|हाथ नीचे आते हैं और कंधे ढीले होते हैं।',
+'ತಾಡಾಸನ|ನಿಲ್ಲಿ|ಮೇಲೆತ್ತಿ|ವಿಶ್ರಾಂತಿ|ಮಗು ಎರಡೂ ಪಾದಗಳ ಮೇಲೆ ನೇರವಾಗಿ ನಿಂತಿದೆ.|ಎರಡೂ ಕೈಗಳು ನಿಧಾನವಾಗಿ ಮೇಲೆ ಏರುತ್ತವೆ.|ಕೈಗಳು ಕೆಳಗಿಳಿದಾಗ ಭುಜಗಳು ಸಡಿಲವಾಗುತ್ತವೆ.',
+'மலை நிலை|நில்|உயர்த்து|ஓய்வு|குழந்தை இரண்டு கால்களிலும் நேராக நிற்கிறது.|இரண்டு கைகளும் மெதுவாக மேலே உயர்கின்றன.|கைகள் கீழே வரும்போது தோள்கள் தளர்கின்றன.'],
+story:[
+'Read and imagine|Look|Read|Retell|Look for the main idea in the passage.|Follow what happens in this part.|Retell the idea in your own words.',
+'पढ़ें और सोचें|देखें|पढ़ें|बताएँ|इस अंश का मुख्य विचार खोजें।|देखें कि इस भाग में क्या होता है।|विचार को अपने शब्दों में बताएँ।',
+'ಓದಿ ಕಲ್ಪಿಸಿ|ನೋಡಿ|ಓದಿ|ಹೇಳಿ|ಈ ಭಾಗದ ಮುಖ್ಯ ವಿಚಾರ ಹುಡುಕಿ.|ಈ ಭಾಗದಲ್ಲಿ ಏನಾಗುತ್ತದೆ ಎಂದು ಗಮನಿಸಿ.|ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ವಿಚಾರವನ್ನು ಹೇಳಿ.',
+'படித்துக் கற்பனை செய்|பார்|படி|சொல்|பகுதியின் முக்கியக் கருத்தைக் கண்டுபிடியுங்கள்.|இந்தப் பகுதியில் என்ன நடக்கிறது என்று பாருங்கள்.|கருத்தை உங்கள் சொற்களில் சொல்லுங்கள்.'],
+space:[
+'Solar system|Sun|Earth|Moon|The Sun gives Earth light and warmth.|Earth travels around the Sun.|The Moon travels around Earth.',
+'सौर मंडल|सूरज|धरती|चाँद|सूरज धरती को रोशनी और गर्मी देता है।|धरती सूरज का चक्कर लगाती है।|चाँद धरती का चक्कर लगाता है।',
+'ಸೌರಮಂಡಲ|ಸೂರ್ಯ|ಭೂಮಿ|ಚಂದ್ರ|ಸೂರ್ಯ ಭೂಮಿಗೆ ಬೆಳಕು ಮತ್ತು ಶಾಖ ಕೊಡುತ್ತಾನೆ.|ಭೂಮಿ ಸೂರ್ಯನ ಸುತ್ತ ತಿರುಗುತ್ತದೆ.|ಚಂದ್ರ ಭೂಮಿಯ ಸುತ್ತ ತಿರುಗುತ್ತಾನೆ.',
+'சூரியக் குடும்பம்|சூரியன்|பூமி|நிலவு|சூரியன் பூமிக்கு ஒளியும் வெப்பமும் தருகிறது.|பூமி சூரியனைச் சுற்றுகிறது.|நிலவு பூமியைச் சுற்றுகிறது.']
+};
+const routes=[
+ ['water',/water12|water cycle|evaporat|condensat|rainfall|precipitation|जल चक्र|ಜಲಚಕ್ರ|நீர்ச் சுழற்சி/i],
+ ['chain',/food (chain|web)|predator|खाद्य (?:शृंखला|श्रृंखला)|ಆಹಾರ ಸರಪಳಿ|உணவுச் சங்கிலி/i],
+ ['digestion',/digest|stomach|intestin|पाचन|ಜೀರ್ಣ|செரிமான/i],
+ ['ph',/\bpH\b|पीएच/i],['reaction',/reaction|reactants?|अभिक्रिया|ರಾಸಾಯನಿಕ ಕ್ರಿಯೆ|வேதிவினை/i],
+ ['acid',/acid|\bbases?\b|alkali|अम्ल|ಕ್ಷಾರ|ಆಮ್ಲ|அமில/i],
+ ['circuit',/circuit|electri(?:city|c current)|विद्युत|ವಿದ್ಯುತ್|மின்சுற்று/i],
+ ['plant',/plant|photo.?synth|seed|roots?\b|leaves|leaf|mystery of food|पौध|पत्त|बीज|ಸಸ್ಯ|ಬೀಜ|ಎಲೆ|தாவர|இலை|விதை/i],
+ ['fraction',/fraction|equal parts|half|quarter|\d+\s*\/\s*\d+|भिन्न|ಭಿನ್ನರಾಶಿ|பின்னம்/i],
+ ['power',/squares?|cubes?|power play|\bpowers?\b|exponent|[²³^]|वर्ग|घात|ಘಾತ|ವರ್ಗ|சதுரம்|அடுக்குகள்/i],
+ ['yoga',/yoga|asanas?|योग|आसन|ಯೋಗ|ಆಸನ|யோக|ஆசன/i],
+ ['space',/solar|orbit10|planet|moon|सौर|ಸೌರ|சூரியக் குடும்ப/i],
+ ['number',/number line|integers?|addition|subtract|counting|\d+\s*[+−-]\s*\d+|संख्या|ಸಂಖ್ಯೆ|எண் கோடு/i]
+];
+const classify=s=>routes.find(([,re])=>re.test(s))?.[0];
+const native=s=>[/[a-z]{2}/i,/[\u0900-\u097f]/,/[\u0c80-\u0cff]/,/[\u0b80-\u0bff]/][lang].test(s);
+const short=s=>s.split(/\s+/).length<=12&&s.length<=112;
+function action(s){
+ if(/\b(run|runs|ran|running|walk\w*|went|goes|jump\w*)\b|दौड़|चलना|ಓಡ|நடந்|ஓட/i.test(s))return 'move';
+ if(/\b(wave\w*|hello|greet\w*)\b/i.test(s))return 'wave';
+ if(/throw|catch|ball|खेल|ಚೆಂಡು|பந்து/i.test(s))return 'ball';
+ return 'read'
+}
+window.planMovie=(title,lines,key,lesson)=>{
+ const easy=schoolMode()===1,beats=teachingBeats(lines,easy),body=lines.join(' ');
+ const forced={ph:'ph',food:'plant',carbon:'carbon'}[lesson?.kind];
+ const topic=forced||classify(title)||classify(body)||classify(key)||'story';
+ const dedicated=!lang&&!lesson&&/^(circle8\||bits\||kings$|trade$|net$|sky$|percent$)/.test(key);
+ const model=topic==='carbon'||dedicated;
+ const pack=k=>packs[k]?.[lang].split('|');
+ const primary=pack(topic)||pack('story');
+ if(!beats.length&&topic==='story'&&!dedicated)return {heading:primary[0],frames:[]};
+ const frames=[];
+ function append(kind,step,text,source){
+  const data=pack(kind)||primary,labels=data.slice(1,4);
+  const motion=action(source);
+  if(kind==='story'&&motion!=='read')labels[step]={
+   move:tr('Move','चलना','ಚಲನೆ','நகர்வு'),wave:tr('Wave','हाथ हिलाना','ಕೈ ಬೀಸು','கையசை'),ball:tr('Play','खेलना','ಆಡು','விளையாடு')
+  }[motion];
+  const phrase=kind==='story'&&native(source)&&source===text?
+   (text.match(/\b(?:ran|walked|running|walks?|runs?|jumped|waved|threw|read|caught|playing)\b/i)?.[0]||text.split(/\s+/).filter(w=>w.length>3).slice(0,2).join(' ')):null;
+  frames.push({kind,step,labels,text,source,motion,phrase,heading:data[0],examples:data.slice(4)})
+ }
+ const usable=beats.filter(native);
+ const example=topic==='story'&&action(body);
+ const localAction={
+  move:tr('Watch how the character moves.','देखें कि पात्र कैसे चलता है।','ಪಾತ್ರ ಹೇಗೆ ಚಲಿಸುತ್ತದೆ ಎಂದು ನೋಡಿ.','கதாபாத்திரம் எப்படி நகர்கிறது என்று பாருங்கள்.'),
+  wave:tr('The character waves a hand.','पात्र हाथ हिलाता है।','ಪಾತ್ರವು ಕೈ ಬೀಸುತ್ತದೆ.','கதாபாத்திரம் கையை அசைக்கிறது.'),
+  ball:tr('Watch the ball move through the air.','हवा में गेंद की चाल देखें।','ಗಾಳಿಯಲ್ಲಿ ಚೆಂಡಿನ ಚಲನೆಯನ್ನು ನೋಡಿ.','பந்து காற்றில் நகர்வதைப் பாருங்கள்.')
+ };
+ const focus=(kind,s,index)=>{
+  const groups={
+   plant:[/root|जड़|ಬೇರು|வேர்/i,/seed|बीज|ಬೀಜ|விதை/i,/leaf|leaves|sunlight|पत्त|ಎಲೆ|இலை/i],
+   water:[/evaporat|sunlight/i,/condens|cloud/i,/rain|precipitation/i],
+   ph:[/below|less than|acidic/i,/neutral/i,/above|basic|alkaline/i],
+   acid:[/acid|lemon/i,/water|neutral/i,/alkali|base|soap/i],
+   circuit:[/cell|battery/i,/switch/i,/bulb|lamp/i],
+   fraction:[/whole/i,/equal/i,/shaded|numerator/i],
+   power:[/side|length/i,/square/i,/cube/i],
+   digestion:[/teeth|mouth/i,/stomach/i,/intestine/i]
+  };
+  const matched=groups[kind]?.findIndex(re=>re.test(s))??-1;
+  return matched<0?index:matched
+ };
+ // Explain isolated prompts and foreign-language examples using a localized sequence.
+ // A ready passage or a validated generated lesson keeps its own teaching order.
+ const sequence=!model&&topic!=='story'&&(!usable.length||(!lesson?.generated&&
+   (beats.length<2||(easy||['chain','reaction','yoga','power','fraction','ph'].includes(topic))&&key!=='page')));
+ if(sequence){
+  for(let j=0;j<3;j++)append(topic,j,primary[4+j],body)
+ }else{
+  for(let i=0;i<usable.length;i++){
+   const sentence=usable[i],kind=forced||classify(sentence)||topic;
+   const step=focus(kind,sentence,Math.min(2,Math.floor(i*3/usable.length)));
+   const data=pack(kind)||primary;
+   let text=sentence;
+   if((easy&&!short(text))||text.length>230){
+    const clause=sentence.split(/[,;:–—]|\s+(?:because|while|which|but|and then)\s+/i)[0].trim();
+    text=short(clause)&&clause.split(' ').length>=4?clause+'.':data[4+step]
+   }
+   if(easy&&text.split(' ').length<2&&lang===0)text=data[4+step];
+   append(kind,step,text,sentence)
+  }
+  if(!frames.length&&localAction[example])append('story',1,localAction[example],body);
+  if(!frames.length)for(let j=0;j<3;j++)append('story',j,primary[4+j],'')
+ }
+ const heading=(model||topic==='story')&&native(title)&&meaningful(title)&&title.length<50?title:primary[0];
+ const quiz=sequence&&['chain','digestion','water','reaction','circuit','yoga'].includes(topic)?
+  [tr('Which step came first?','सबसे पहले कौन सा चरण था?','ಮೊದಲ ಹಂತ ಯಾವುದು?','முதல் படி எது?'),primary[1],primary[3]]:null;
+ return {heading,frames,model,quiz,hint:primary[4]}
+};
+})();
+
+;
+// Frames depend only on lesson time and user input so pause, replay and video export agree.
+window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
+ const {kind,step:k,labels:L,source}=frame;
+ const ink='#133451',teal='#087b70',mint='#41c6aa',blue='#387fe1',yellow='#ffbd48',coral='#eb654e',white='#ffffff',tau=Math.PI*2;
+ const ease=n=>{n=Math.min(1,Math.max(n,0));return n*n*(3-2*n)};
+ const u=control==null?ease(t*1.45):1,wave=Math.sin(t*tau),bob=wave*6;
+ const label=(s,x,y,size=26,color=ink,max=260)=>txt(s,x,y,size,color,max);
+ function path(points,fill,stroke,width=5){
+  c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  if(fill){c.closePath();c.fillStyle=fill;c.fill()}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke()}
+ }
+ function oval(x,y,w,h,color,r=0){c.beginPath();c.ellipse(x,y,w,h,r,0,tau);c.fillStyle=color;c.fill()}
+ function glow(x,y,r,color='#ffca47'){
+  const g=c.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color+'dc');g.addColorStop(1,color+'00');dot(x,y,r,g)
+ }
+ function arrow(x,y,X,Y,p=1){
+  const a=Math.atan2(Y-y,X-x),dx=(X-x)*p,dy=(Y-y)*p;
+  line(x,y,X,Y,'#a8d4d2',6);line(x,y,x+dx,y+dy,teal,6);
+  c.save();c.translate(x+dx,y+dy);c.rotate(a);path([[-13,-11],[6,0],[-13,11]],teal);c.restore()
+ }
+ function icon(s,x,y,size){
+  c.font=size+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.fillStyle=ink;c.fillText(s,x,y+size*.34)
+ }
+ function tag(j,x,y,selected=k){
+  const active=j===selected;label(L[j],x,y,active?29:25,active?teal:ink);
+  if(active)line(x-40,y+12,x+40,y+12,mint,5)
+ }
+ c.save();c.lineCap='round';c.lineJoin='round';
+ c.beginPath();c.rect(0,63,960,287);c.clip();
+ c.translate(0,10*(1-u));c.globalAlpha=.72+.28*ease(t*4);
+ const focus=control??k;
+ const icons={water:['🌞','☁️','🌧️'],chain:['🌿','🐇','🦊'],digestion:['🦷','🍲','🧬'],acid:['🍋','💧','🧼']};
+ if(icons[kind]||kind==='reaction'){
+  const active=focus;
+  for(let j=0;j<3;j++){
+   const x=174+j*306,y=184,hot=j===active;
+   if(hot)glow(x,y,125+bob);
+   dot(x,y,86,hot?'#ffedbb':'#ffffff');
+   if(j<2&&kind!=='acid')arrow(x+100,y,x+200,y,ease((t*3-j)*1.15));
+   if(kind==='reaction'){
+    // Two hydrogen pairs plus an oxygen pair regroup as two water molecules.
+    for(const side of [-1,1]){
+     const d=j===1?ease(t):j/2;
+     const ox=x+side*(18+20*d);
+     for(let h of [-1,1]){
+      const hx=x+h*10+(side*38+h*14)*d,hy=y+side*(55-31*d);
+      if(d>.65)line(ox,y,hx,hy,ink,4);
+      dot(hx,hy,11,blue);label('H',hx,hy+5,13,white)
+     }
+     dot(ox,y,18,coral);label('O',ox,y+6,17,white)
+    }
+   }else if(kind==='digestion'&&j>0){
+    if(j===1){
+     line(x-17,y-55,x-17,y-9,coral,18);oval(x+6,y+6,40,51,'#fa9079',.65);
+     for(let a=0;a<6;a++)dot(x+8+23*Math.cos(a+t*9),y+9+17*Math.sin(a+t*9),5,'#ac4736')
+    }else{
+     for(let a=0;a<5;a++){
+      line(x-39,y-41+a*20,x+39,y-41+a*20,'#ec9274',15);
+      if(a<4)line(x+(a%2?-39:39),y-41+a*20,x+(a%2?-39:39),y-21+a*20,'#ec9274',15)
+     }
+     for(let a=-1;a<=1;a++)dot(x+a*27,y-45-24*u,6,teal)
+    }
+   }else icon(icons[kind][j],x,y+(hot?bob:0),hot?102:81);
+   if(kind==='water'){
+    for(let n=0;n<4;n++){
+     const px=x-45+n*30,py=(t*2+n*.23)%1;
+     if(j===0){line(px,248,px+20,248,blue,6);dot(px,236-50*py,5,blue)}
+     if(j===2)line(px,205+48*py,px-3,212+48*py,blue,4)
+    }
+   }
+   tag(j,x,318,active)
+  }
+ }else if(kind==='plant'){
+  const p=[[423,272],[531,105],[405,150]],a=control??k;
+  oval(470,265,186,46,'#dfbf90');oval(470,247,186,28,'#b88a57');
+  for(let j=-2;j<=2;j++)path([[469,233],[467+j*19,260],[472+j*31,294+5*Math.cos(j)]],null,'#fff1c9',7);
+  path([[470,243],[465,165],[479,113],[520,103]],null,teal,10);
+  for(let j of [-1,1]){
+   const x=469+j*65,y=j===1?186:147;
+   oval(x,y,75,29,j===1?'#20a674':'#68c35e',-j*.38+wave*.035);
+   line(468,y+25,x+j*55,y-21,'#117658',3)
+  }
+  for(let j=0;j<9;j++)oval(527+26*Math.cos(j*tau/9),105+25*Math.sin(j*tau/9),13,20,yellow,j*tau/9);
+  dot(527,105,23,'#754831');
+  for(let j=0;j<9;j++)dot(527+(j%3-1)*11,105+(Math.floor(j/3)-1)*11,4,'#ffdb85');
+  p.forEach(([x,y],j)=>{
+   const right=j===1,tx=right?783:167;
+   if(j===a)glow(x,y,62+bob);
+   const start=tx+(right?-87:87);
+   line(start,y,start+(x-start)*(j===a?.34+.66*u:1),y,j===a?teal:'#8bafad',4);
+   dot(x,y,8,white);dot(x,y,5,teal);tag(j,tx,y+8,a)
+  });
+  for(let j=0;j<4;j++)dot(469,247-92*((t+j*.25)%1),4,'#86e4ff')
+ }else if(kind==='circuit'){
+  const on=k===2||k===1&&t>.33;
+  const pts=[[221,112],[221,256],[727,256],[727,112],[568,112]];
+  path(pts,null,ink,8);line(221,112,399,112,ink,8);
+  line(399,112,568,112-(k===1?41*(1-ease(t*3)):on?0:41),teal,9);
+  [399,568].forEach(x=>dot(x,112,10,ink));
+  boxy(187,138,68,92,teal);boxy(187,138,68,27,yellow);label('+',221,159,23);label('−',221,214,26,white);
+  if(on){glow(727,178,107+bob);for(let a=0;a<10;a++)dot(270+420*((t+a*.1)%1),256,5,yellow)}
+  dot(727,173,48,on?'#ffcb4c':'#ccdae6');path([[707,204],[718,165],[735,194],[747,167]],null,ink,4);boxy(706,211,42,19,ink);
+  [221,480,727].forEach((x,j)=>tag(j,x,316))
+ }else if(kind==='ph'){
+  const value=control??[2,7,12][k],x=95+55*value;
+  for(let j=0;j<=14;j++){
+   const a=95+j*55;
+   boxy(a-25,156,50,65,'hsl('+(j*19)+' 68% 53%)');
+   label(j,a,254,24)
+  }
+  const dx=control==null?480+(x-480)*u:x;
+  glow(dx,129,55);dot(dx,110,27,ink);label(value,dx,119,25,white);
+  path([[dx-10,139],[dx+10,139],[dx,153]],ink);
+  [216,480,744].forEach((x,j)=>tag(j,x,310,value===7?1:value<7?0:2))
+ }else if(kind==='fraction'){
+  const m=source.match(/(\d+)\s*\/\s*(\d+)/);
+  const den=m&&+m[2]<=16&&+m[2]>0&&+m[1]<=+m[2]?+m[2]:/half/i.test(source)?2:4;
+  const num=control??(m&&+m[2]===den?+m[1]:1);
+  const split=k===0&&control==null?1:den;
+  for(let j=0;j<split;j++){
+   c.beginPath();c.moveTo(333,200);c.arc(333,200,123,j*tau/split-tau/4,(j+1)*tau/split-tau/4);c.closePath();
+   c.fillStyle=split===1?mint:j<num&&(control!=null||k===2&&j<=u*num)?blue:'#c6dfe9';c.fill();c.strokeStyle=white;c.lineWidth=5;c.stroke()
+  }
+  label(split===1?1:k===1&&control==null?den:num+' / '+den,656,204,66);tag(control==null?k:2,656,264)
+ }else if(kind==='power'){
+  const n=Number(source.match(/\b([2-5])\s*(?:[²³^]|to the power)/)?.[1]||3);
+  const dim=control??k,w=135/n,h=w*.43,H=118/n;
+  c.save();c.translate(355,dim===2?196:165);c.scale(.95+.05*Math.cos(angle),1);
+  for(let z=0;z<(dim===2?n:1);z++)for(let j=0;j<(dim?n:1);j++)for(let i=0;i<n;i++){
+   const x=(i-j)*w,y=(i+j)*h-z*H+(1-u)*z*19;
+   const top=z===n-1||dim!==2;
+   path([[x-w,y],[x,y+h],[x,y+h+H],[x-w,y+H]],'#17867f',white,2);
+   path([[x+w,y],[x,y+h],[x,y+h+H],[x+w,y+H]],'#235d98',white,2);
+   path([[x-w,y],[x,y-h],[x+w,y],[x,y+h]],top?'#7ddbc7':mint,white,2)
+  }
+  c.restore();label([n,n+'² = '+n*n,n+'³ = '+n**3][dim],712,209,54);tag(dim,712,264,dim)
+ }else if(kind==='number'){
+  const m=source.match(/(-?\d+)\s*([+−-])\s*(\d+)/);
+  const a=m?+m[1]:0,b=m?(m[2]==='+'?1:-1)*+m[3]:3;
+  const min=Math.min(a,a+b)-1,span=Math.abs(b)+2,X=v=>106+748*(v-min)/span;
+  line(88,218,872,218,ink);
+  for(let j=0;j<=span;j+=Math.max(1,Math.ceil(span/10))){
+   const x=X(min+j);line(x,205,x,230,ink,3);label(min+j,x,265,23,ink,65)
+  }
+  arrow(X(a),165,X(a+b),165,u);dot(X(a+b*u),218,12,coral);
+  label(a+(b<0?' − ':' + ')+Math.abs(b)+' = '+(a+b),480,116,36)
+ }else if(kind==='space'){
+  const a=t*tau+angle;glow(230,187,138);dot(230,187,74,yellow);
+  const x=593+42*Math.sin(a*.5),y=186+18*Math.cos(a);
+  c.beginPath();c.ellipse(x,y,148,62,0,0,tau);c.strokeStyle='#9bb5cf';c.lineWidth=3;c.stroke();
+  dot(x,y,48,blue);oval(x-16,y,17,30,mint,.45);oval(x+19,y-14,18,13,mint);
+  dot(x+148*Math.cos(a),y+62*Math.sin(a),19,'#899bb6');
+  [230,573,814].forEach((x,j)=>tag(j,x,317))
+ }else{
+  // Jointed figure. Each action uses the same shoulder and hip anchors.
+  const yoga=kind==='yoga',walk=frame.motion==='move'&&!yoga,read=frame.motion==='read'&&!yoga;
+  const x=walk?210+235*u:340,y=169+(walk?Math.abs(bob):read?bob*.4:0);
+  dot(787,119,38,yellow);oval(794,295,270,62,'#b4dfd1');oval(190,311,330,49,'#90cebc');
+  line(704,166,704,287,'#95643d',17);oval(704,151,52,74,'#3daa87');
+  oval(x,306,108,10,'#6aafa2');
+  if(yoga)line(177,305,505,305,'#7e61ce',13);
+  for(let side of [-1,1]){
+   const foot=x+side*(24+(walk?wave*32:0));
+   path([[x+side*14,y+61],[foot,y+97],[foot,295]],null,ink,17);line(foot,296,foot+12,296,'#f57648',13);
+   const lift=yoga?[0,u,1-u][k]:read?0.63:frame.motion==='wave'&&side===1?0.85+wave*.11:walk?0.24+side*.15*wave:0.45;
+   const a=.25+lift*2.65,ex=x+side*(21+39*Math.sin(a)),ey=y+40*Math.cos(a);
+   const hx=read?x+side*33:ex+side*35*Math.sin(a),hy=read?y+25:ey+35*Math.cos(a);
+   path([[x+side*23,y],[ex,ey],[hx,hy]],null,'#aa6346',13);dot(hx,hy,9,'#c98256')
+  }
+  path([[x-24,y-9],[x+24,y-9],[x+30,y+64],[x-30,y+64]],teal);
+  dot(x,y-46,37,'#473147');dot(x,y-39,32,'#d99062');
+  oval(x-7,y-65,33,14,'#473147',-.19);
+  for(let s of [-1,1])dot(x+s*12,y-40,3,ink);
+  c.beginPath();c.arc(x,y-32,10,.15,Math.PI-.15);c.lineWidth=3;c.strokeStyle=ink;c.stroke();
+  if(read)for(let j of [-1,1])path([[x,y+12],[x+j*48,y],[x+j*48,y+46],[x,y+56]],'#fffaf0',blue,3);
+  if(frame.motion==='ball'&&!yoga)dot(x+95+193*u,250-112*Math.sin(u*Math.PI),23,coral);
+  const phrase=frame.phrase||L[k];
+  const px=walk?623:544;
+  label(phrase,px,164,31,ink,222);line(px-66,182,px-66+132*u,182,yellow,7)
+ }
+ c.restore()
+};
+
+;
 (()=>{
 const add=(p,t,s='',c='')=>{const e=document.createElement(t);e.className=c;e.textContent=s;p.append(e);return e};
 const button=(p,s,f,c='outline')=>{const b=add(p,'button',s,c);b.type='button';b.onclick=f;return b};
 let stop=()=>{};
 window.endMovie=()=>stop();
 $('player').addEventListener('close',()=>stop());
-function parts(lines){
- const out=[];
- for(let line of lines)for(let s of String(line).split(/(?<=[.!?।])\s+|\n+/)){
- let sub='';for(let w of s.trim().split(/\s+/)){if(sub.length+w.length>95&&sub){out.push(sub);sub=''}sub+=(sub?' ':'')+w}if(sub)out.push(sub)
- }return out
-}
 window.filmButton=(el,title,lines,key,lesson)=>{
- const scenes=lesson?lines:parts(lines);if(!scenes.length)return;
- button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,scenes,key,lesson),'primary film6')
+ if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
+ button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson),'primary film6')
 };
-function movie(title,scenes,key,lesson){
+function movie(sourceTitle,lines,key,lesson){
+ const plan=planMovie(sourceTitle,lines,key,lesson);
+ const title=plan.heading,scenes=plan.frames.map(f=>f.text);
+ if(!scenes.length)return;
+ const easy=schoolMode()===1;
+ let control=null;
+
  stop();document.querySelectorAll('#school audio').forEach(a=>a.pause());schoolPlayer(title);const p=$('media'),box=add(p,'div','','cinema6'),cv=add(box,'canvas'),ctx=cv.getContext('2d');
- if(lesson){box.classList.add('chapter13','mode13-'+lesson.mode);box.lang=locale()}
+ box.lang=locale();if(lesson)box.classList.add('chapter13','mode13-'+lesson.mode);
  cv.width=960;cv.height=540;cv.ariaLabel=title;
  const caption=add(box,'p'),bar=add(box,'progress'),tools=add(box,'div','','links'),msg=add(box,'small');
  bar.max=scenes.length;bar.ariaLabel='Video progress';
@@ -1379,23 +1759,14 @@ function movie(title,scenes,key,lesson){
  const dot=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
  const boxy=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
  function draw(t){
- const s=scenes[i],a=reduce?1:Math.min(t*1.6,1),u=1-(1-a)**3;
- const g=ctx.createLinearGradient(0,0,960,540);g.addColorStop(0,'#102948');g.addColorStop(1,'#302659');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
- txt(title,438,51,30,ink,755);txt((i+1)+' / '+scenes.length,892,49,20,green,100);
- if(lesson)window.drawChapter(lesson,i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
- else if(window.concept12?.(key,i,u,{ctx,dot,txt,line,boxy,green,gold,ink,violet})){}
- else if(key==='orbit10'){
- const a=reduce?0:(i+t)*1.72;for(let k=1;k<65;k++)dot(25+(k*123)%910,94+(k*61)%231,k%3*.48+.4,'#98bafa');
- if(i>=scenes.length-7){
- dot(475,201,51,gold);txt('Sun',475,294,24,gold);
- for(let k=1;k<74;k++){let angle=k*2.4+a*.38,r=84+k*3.5;dot(475+r*Math.cos(angle),201+r*.29*Math.sin(angle),2+k%5,'#e6b68f')}
- }else{
- dot(151,200,67,gold);txt('Sun',151,308,24,gold);
- for(let k=-1;k<=1;k++)line(245,205+k*30,471,205+k*30,'#efd189',3);
- const x=658,y=203;dot(x,y,55,'#59b5ff');dot(x+22*Math.cos(a),y-16,17,green);dot(x-14*Math.cos(a),y+21,12,green);
- let mx=x+142*Math.cos(a),my=y+86*Math.sin(a);dot(mx,my,17,ink);txt('Moon',mx,my-24,20,ink);txt('Earth',x,330,24,green)
- }
- }else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
+ const s=caption.textContent,a=reduce?1:Math.min(t*1.6,1),u=1-(1-a)**3;
+ const current=plan.frames[i],modern=!plan.model;
+ box.dataset.scene=current.kind;
+ const g=ctx.createLinearGradient(0,0,0,354);g.addColorStop(0,modern?'#edfaff':'#163559');g.addColorStop(1,modern?'#d3eee9':'#244772');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+ txt(current.kind==='story'||!modern?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
+ if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
+ else if(lesson)window.drawChapter({...lesson,lines:scenes},i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
+ else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
  else if(window.paint7?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet})){}
  else if(key==='trade'){
  line(140,104,140,321,ink,3);line(140,321,840,321,ink,3);line(140,211,835,211,'#8f9bb0',2);
@@ -1407,25 +1778,13 @@ function movie(title,scenes,key,lesson){
  }else if(key==='net'){
  for(let k=0;k<3;k++)for(let h=0;h<3;h++)for(let z=0;z<3;z++)line(166+k*210,125+80*h,376+k*210,125+80*z,'#5a6699',2);
  for(let k=0;k<4;k++)for(let h=0;h<3;h++){dot(166+k*210,125+80*h,21,k<=u*3?green:'#808bb0');dot(166+k*210,125+80*h,10,'#1a3451')}
- }else if(key==='integer'){
- line(100,218,860,218,ink);
- for(let j=-5;j<=5;j++){let x=480+j*71;line(x,208,x,229,ink);txt(j,x,265,26)}
- let x=i===0?622:i===scenes.length-1?267+355*u:622-355*u;dot(x,191,15,gold);txt(i===scenes.length-1?'−3 + 5 = 2':i===0?'2':'2 − 5 = −3',480,121,37,green)
- }else if(key==='adj'&&i<scenes.length-1){
- const x=460+80*u,y=171-10*u,w=i>=Math.ceil(scenes.length*0.6)?44:83;
- ctx.beginPath();ctx.moveTo(x,y-w);ctx.lineTo(x+w*.8,y);ctx.lineTo(x,y+w);ctx.lineTo(x-w*.8,y);ctx.closePath();ctx.fillStyle=i>=Math.floor(scenes.length*0.4)?red:ink;ctx.fill();
- line(x,y-w,x,y+w,'#293055',3);line(x-w*.8,y,x+w*.8,y,'#293055',3);line(x,y+w,x-100,285,ink,3);txt(['kite','red kite','small red kite'][w===44?2:i>=Math.floor(scenes.length*0.4)?1:0],480,331,36,gold)
  }else if(key==='sky'){
  boxy(70,88,820,244,i===3?'#994952':'#287ac4');dot(191,i===3?278:148,42,gold);
  for(let h=0;h<6;h++){line(230,i===3?278:148,490,206,gold,6);line(490,206,490+u*335*Math.cos(h),206+u*100*Math.sin(h),'#91daff',4)}
  }else if(key==='percent'){
  for(let k=0;k<100;k++)boxy(260+(k%10)*24,90+Math.floor(k/10)*24,20,20,k<Math.floor(u*(i?25:100))?green:'#4b547c');txt(i>1?'80 ÷ 4 = 20':i?'25%':'100%',680,213,40,gold)
- }else{
- let words=s.split(/\s+/).filter(w=>w.length>3||/\d/.test(w));if(!words.length)words=s.split(' ');
- const focus=key==='adj'?['bright','star']:words.length<4?words:[words[0],words[Math.floor(words.length/2)],words.at(-1)];
- focus.forEach((w,j)=>{let x=480+(j-(focus.length-1)/2)*286;ctx.globalAlpha=.25+.75*Math.min(1,Math.max(0,u*3-j));boxy(x-128,140,256,122,'#384878');boxy(x-128,140,256,6,[green,gold,violet][j]);txt(w,x,215,34,ink,226);ctx.globalAlpha=1})
  }
- boxy(0,355,960,185,'#0b172e');const lines=[];let row='';ctx.font='bold 31px "DM Sans","DevaEight",sans-serif';
+ boxy(0,351,960,189,'#102e42');const lines=[];let row='';ctx.font='bold 31px "DM Sans","DevaEight",sans-serif';
  for(let w of s.split(' ')){if(row&&ctx.measureText(row+' '+w).width>855){lines.push(row);row=''}row+=(row?' ':'')+w}lines.push(row);
  const h=Math.min(40,139/lines.length);lines.forEach((text,j)=>txt(text,480,452+(j-(lines.length-1)/2)*h,Math.min(31,h*.83)));
  bar.value=i+t;boxy(0,532,960*bar.value/scenes.length,8,green)
@@ -1434,14 +1793,15 @@ function movie(title,scenes,key,lesson){
  let sound=true,source=null,serial=0,waiting=false,dest=null,duration=0,spoken=null;
  const len=()=>duration||Math.max(3200,scenes[i].length*83);
  const audio=()=>lumaAudio();
- const speakFrame=text=>lesson?lumaSpeech(text,locale().slice(0,2)+'+f3'):lumaSpeech(text);
+ const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
- function sync(){if(questionBox)questionBox.hidden=i!==scenes.length-1;caption.textContent=scenes[i];toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
+ function sync(){interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
+ caption.textContent=control==null?scenes[i]:f.examples[picked];cv.ariaLabel=title+' · '+caption.textContent;toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
  async function voiceNow(){
  hush();if(!running||!sound)return;
  const ticket=serial;waiting=true;msg.textContent=tr('Preparing narration…','आवाज़ तैयार हो रही है…','ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…','குரல் தயாராகிறது…');
  try{
- if(lesson&&!rec&&preferredVoice(true))return deviceSpeech(ticket);
+ if(!rec&&preferredVoice(true)){pos=0;return deviceSpeech(ticket)}
  const ctx=audio(),buf=await speakFrame(scenes[i]);
  if(ticket!==serial)return;
  if(ctx.state!=='running')throw Error();
@@ -1458,28 +1818,48 @@ function movie(title,scenes,key,lesson){
  }
  function deviceSpeech(ticket){
  waiting=false;last=performance.now();
- const chosen=lesson?preferredVoice(true):null;
- if(window.speechSynthesis&&(!lesson||chosen)){
+ const chosen=preferredVoice(true);
+ if(window.speechSynthesis&&chosen){
  if(chosen)msg.textContent=chosen.name;
- spoken=new SpeechSynthesisUtterance(scenes[i]);spoken.lang=lesson?locale():lumaLang(scenes[i]);if(chosen){spoken.voice=chosen;spoken.pitch=1.04}spoken.rate=rate*.91;
+ spoken=new SpeechSynthesisUtterance(caption.textContent);spoken.lang=locale();if(chosen){spoken.voice=chosen;spoken.pitch=1.04}spoken.rate=rate*.91;
  spoken.onend=()=>{if(ticket===serial){spoken=null;pos=len()}};
  spoken.onerror=()=>{if(ticket===serial){spoken=null;msg.textContent='Voice unavailable. Captions are on.'}};
  speechSynthesis.speak(spoken)
  }else msg.textContent=tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்')
  }
- function jump(j){i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
- const prev=button(tools,'Previous',()=>jump(i-1)),toggle=button(tools,'Pause',()=>{if(!running&&pos>=len()){running=true;jump(i+1<scenes.length?i+1:0);return}running=!running;last=performance.now();sync();voiceNow()},'primary'),next=button(tools,'Next',()=>jump(i+1));
+ function jump(j){control=null;i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
+ const prev=button(tools,'Previous',()=>jump(i-1)),toggle=button(tools,'Pause',()=>{if(control!=null){control=null;running=true;jump(i);return}if(!running&&pos>=len()){running=true;jump(i+1<scenes.length?i+1:0);return}running=!running;last=performance.now();sync();voiceNow()},'primary'),next=button(tools,'Next',()=>jump(i+1));
  const mute=button(tools,'Mute',()=>{sound=!sound;mute.textContent=toggleNames?toggleNames[sound?4:5]:sound?'Mute':'Unmute';msg.textContent=sound?tr('Narration on','आवाज़ चालू','ಧ್ವನಿ ಆನ್','ஒலி இயங்குகிறது'):tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்');voiceNow()});
  const speed=add(tools,'select');speed.ariaLabel='Playback speed';for(let r of [.5,.75,1,1.25,1.5])speed.add(new Option(r+'×',r,false,r===rate));speed.onchange=()=>{rate=+speed.value;voiceNow()};
  button(tools,'Replay frame',()=>{if(!rec){running=true;jump(i)}});
- if(lesson){
+ {
  const names=tr('Previous|Pause|Play|Next|Mute|Unmute|Replay frame|Replay|Turn model|Listen','पिछला|रोकें|चलाएँ|अगला|आवाज़ बंद|आवाज़ चालू|दोहराएँ|फिर चलाएँ|मॉडल घुमाएँ|सुनें','ಹಿಂದೆ|ನಿಲ್ಲಿಸಿ|ಚಲಿಸಿ|ಮುಂದೆ|ಧ್ವನಿ ನಿಲ್ಲಿಸಿ|ಧ್ವನಿ ಆನ್|ಮರುಪ್ರದರ್ಶನ|ಮತ್ತೆ ಚಲಿಸಿ|ತಿರುಗಿಸಿ|ಕೇಳಿ','முந்தையது|இடைநிறுத்து|இயக்கு|அடுத்து|ஒலி நிறுத்து|ஒலி இயக்கு|மீண்டும் காட்டு|மறுபடி இயக்கு|சுழற்று|கேள்').split('|');
  prev.textContent=names[0];next.textContent=names[3];mute.textContent=names[4];tools.lastElementChild.textContent=names[6];
  toggleNames=names;
- button(tools,names[8],()=>{angle+=Math.PI/3;sync()});
+ if(lesson)button(tools,plan.model?names[8]:tr('Explore','खोजें','ಅನ್ವೇಷಿಸಿ','ஆராயுங்கள்'),()=>{
+  const f=plan.frames[i];
+  if(plan.model){angle+=Math.PI/3;sync();return}
+  if(!['ph','plant','acid','power'].includes(f.kind)){jump((i+1)%scenes.length);return}
+  running=false;hush();
+  control=f.kind==='ph'?((control??[2,7,12][f.step])+5)%15:((control??f.step)+1)%3;
+  sync()
+ });
  button(tools,names[9],()=>{sound=true;mute.textContent=names[4];running=true;jump(i)});
- questionBox=window.chapterQuiz(box,lesson,()=>{running=false;hush();sync()});
+ if(lesson)questionBox=window.chapterQuiz(box,lesson,()=>{running=false;hush();sync()});
  }
+ if(!lesson&&plan.quiz){
+  questionBox=add(box,'details','', 'quiz13');
+  add(questionBox,'summary',tr('Quick check','अपनी समझ जाँचें','ತ್ವರಿತ ಪರೀಕ್ಷೆ','சிறு வினா'));
+  window.chapterQuiz(questionBox,{...plan,mark:()=>{}},()=>{running=false;hush();sync()})
+ }
+ const range=add(box,'input');range.type='range';range.min='0';range.step='1';range.style.width='95%';
+ range.oninput=()=>{running=false;hush();control=Number(range.value);sync()};
+ const interact=()=>{const f=plan.frames[i],ph=f.kind==='ph';
+  range.hidden=!!rec||!['ph','acid','plant','power'].includes(f.kind);
+  range.max=ph?'14':'2';range.ariaLabel=f.heading;
+  range.value=control??(ph?[2,7,12][f.step]:f.step);
+  range.setAttribute('aria-valuetext',ph?range.value:f.labels[+range.value]);
+ };
  if(cv.captureStream&&window.MediaRecorder&&MediaRecorder.isTypeSupported('video/webm')){
  const save=button(tools,'Save video with audio',async()=>{
  if(rec){discard=true;rec.stop();return}
@@ -1499,7 +1879,7 @@ function movie(title,scenes,key,lesson){
  }
  function tick(now){
  if(!$('player').open||!box.isConnected){stop();return}
- if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(lesson?.mode===1&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
+ if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(easy&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
  last=now
  }
  stop=()=>{clearInterval(frame);hush();discard=true;if(rec?.state==='recording')rec.stop();stop=()=>{}};
@@ -1652,11 +2032,6 @@ window.passage7=(q,el)=>{
  output(el,'Read one idea at a time',lines,'From your passage · Short sections with basic English word substitutions');return true
 };
 window.paint7=(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet})=>{
- if(key.startsWith('flow7[')){
- let labels;try{labels=JSON.parse(key.slice(5))}catch{return false}if(!Array.isArray(labels)||labels.length!==3||labels.some(x=>typeof x!=='string'||x.length>35))return false;labels.forEach((l,j)=>{let x=182+j*298;
- if(j){line(x-194,211,x-104,211,violet);dot(x-194+u*90,211,9,gold)}
- boxy(x-108,150,216,122,j===Math.min(i,2)?'#007b70':'#314672');txt(l,x,217,24,ink,202)});return true
- }
  if(key.startsWith('bits|')){
  const bits=key.split('|')[1],len=bits.length;
  if(len>14){txt(bits,480,203,45,green);return true}
@@ -2282,7 +2657,7 @@ window.chapterQuiz=(host,lesson,review)=>{
 };
 function prepare(note,model,mark){
  const [,subject,title,idea,example,q,right,wrong]=note;
- const kind=model?.object||(/^carbon( and its compounds)?$/i.test(title)?'carbon':title.toLowerCase()==='the mystery of food'?'food':title==='The pH scale'?'ph':'map');
+ const kind=model?.object||(/^carbon( and its (compounds|bonds))?$/i.test(title)?'carbon':title.toLowerCase()==='the mystery of food'?'food':title==='The pH scale'?'ph':'map');
  const native=subject==='Hindi'?1:subject==='Kannada'?2:0;
  let values=[title,idea,example,q,right,wrong];
  let labels=tr('Idea|Example|Check','विचार|उदाहरण|जाँच','ವಿಚಾರ|ಉದಾಹರಣೆ|ಪರೀಕ್ಷೆ','கருத்து|உதாரணம்|சோதனை').split('|');
@@ -2292,8 +2667,8 @@ function prepare(note,model,mark){
   labels=local.slice(6);
   if(lang||schoolMode()===1||kind==='carbon')values=local.slice(0,6)
  }else if(native!==lang||!values.slice(1).every(v=>fits(v,lang)))return null;
- const lines=model?.steps||values.slice(1,3).flatMap(v=>v.split(/(?<=[.!?।])\s+/u));
- return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,mode:schoolMode()}
+ const lines=model?.steps||values.slice(1,3);
+ return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,generated:!!model,mode:schoolMode()}
 }
 window.chapterLesson=(host,b,j,n,mark)=>{
  const wrap=add(host,'div','','path13 path13-'+schoolMode());wrap.lang=locale();
