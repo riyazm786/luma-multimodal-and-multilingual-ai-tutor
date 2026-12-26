@@ -33,3 +33,14 @@
 .docRow[data-type=teacher_note] strong{background:#794809}
 .docRow[data-type=figure_caption]{font-style:italic}
 #docBlocks{max-height:48vh;overflow:auto}
+
+.sceneBadge{display:block;width:fit-content;max-width:100%;margin:0 auto .45rem;padding:.3rem .7rem;border-radius:.55rem;background:#e0f4ef;color:#115348;font-size:.84rem;font-weight:700;overflow-wrap:anywhere}
+.sceneCheck{margin:.4rem 0;color:#153856;background:#f0f6ff;padding:.5rem .75rem;border-radius:.65rem}
+.sceneCheck summary{cursor:pointer;font-weight:600}
+.sceneCheck[open] div{margin-top:.4rem;border-left:3px solid #007767;padding:.35rem .6rem}
+
+.cinema6>.sceneBadge{margin-top:0}
+#media .cinema6 canvas{max-height:39vh;width:100%;object-fit:contain}
+#media .cinema6>p{margin:.3rem 0;padding:.35rem .65rem;line-height:1.35}
+#media .cinema6 progress{margin-bottom:.24rem}
+#media .cinema6>.links{gap:.35rem}
