@@ -142,11 +142,6 @@ window.passage7=(q,el)=>{
  output(el,'Read one idea at a time',lines,'From your passage · Short sections with basic English word substitutions');return true
 };
 window.paint7=(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet})=>{
- if(key.startsWith('flow7[')){
- let labels;try{labels=JSON.parse(key.slice(5))}catch{return false}if(!Array.isArray(labels)||labels.length!==3||labels.some(x=>typeof x!=='string'||x.length>35))return false;labels.forEach((l,j)=>{let x=182+j*298;
- if(j){line(x-194,211,x-104,211,violet);dot(x-194+u*90,211,9,gold)}
- boxy(x-108,150,216,122,j===Math.min(i,2)?'#007b70':'#314672');txt(l,x,217,24,ink,202)});return true
- }
  if(key.startsWith('bits|')){
  const bits=key.split('|')[1],len=bits.length;
  if(len>14){txt(bits,480,203,45,green);return true}

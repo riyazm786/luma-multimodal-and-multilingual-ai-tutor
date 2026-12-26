@@ -38,7 +38,7 @@ window.chapterQuiz=(host,lesson,review)=>{
 };
 function prepare(note,model,mark){
  const [,subject,title,idea,example,q,right,wrong]=note;
- const kind=model?.object||(/^carbon( and its compounds)?$/i.test(title)?'carbon':title.toLowerCase()==='the mystery of food'?'food':title==='The pH scale'?'ph':'map');
+ const kind=model?.object||(/^carbon( and its (compounds|bonds))?$/i.test(title)?'carbon':title.toLowerCase()==='the mystery of food'?'food':title==='The pH scale'?'ph':'map');
  const native=subject==='Hindi'?1:subject==='Kannada'?2:0;
  let values=[title,idea,example,q,right,wrong];
  let labels=tr('Idea|Example|Check','विचार|उदाहरण|जाँच','ವಿಚಾರ|ಉದಾಹರಣೆ|ಪರೀಕ್ಷೆ','கருத்து|உதாரணம்|சோதனை').split('|');
@@ -48,8 +48,8 @@ function prepare(note,model,mark){
   labels=local.slice(6);
   if(lang||schoolMode()===1||kind==='carbon')values=local.slice(0,6)
  }else if(native!==lang||!values.slice(1).every(v=>fits(v,lang)))return null;
- const lines=model?.steps||values.slice(1,3).flatMap(v=>v.split(/(?<=[.!?।])\s+/u));
- return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,mode:schoolMode()}
+ const lines=model?.steps||values.slice(1,3);
+ return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,generated:!!model,mode:schoolMode()}
 }
 window.chapterLesson=(host,b,j,n,mark)=>{
  const wrap=add(host,'div','','path13 path13-'+schoolMode());wrap.lang=locale();

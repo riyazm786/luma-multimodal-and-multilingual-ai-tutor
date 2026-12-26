@@ -1,0 +1,79 @@
+const {chromium}=require('playwright-core');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const fs=require('node:fs');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome'});
+ try{
+  const p=await browser.newPage();
+  const base=process.env.LUMA_PUBLIC_URL||'https://example.test/luma/';
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',r=>{
+   const url=new URL(r.request().url());
+   if(!url.href.startsWith(base)||r.request().method()!=='GET')return r.abort();
+   if(process.env.LUMA_PUBLIC_URL)return r.continue();
+   const file=path.join(__dirname,'build','studio',url.pathname.slice(6)||'index.html');
+   return fs.existsSync(file)?r.fulfill({path:file}):r.abort()
+  });
+  await p.goto(base+'?scenes=23');
+  await p.waitForFunction(()=>typeof planMovie==='function');
+  await p.evaluate(()=>{
+   choosePath(1);
+   window.showSample=(name,words)=>{
+    const e=document.createElement('div');filmButton(e,name,words,'page');e.firstChild.click()
+   };
+   const fake={lang:'en-IN',name:'Microsoft Neerja',voiceURI:'female'};
+   Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[fake]});
+   window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
+   speechSynthesis.speak=s=>{window.lastSpeech=[s.lang,s.voice.name,s.rate,s.text]};
+  });
+  const box=p.locator('.cinema6');
+  const close=async()=>{await p.evaluate(()=>$('player').close());await p.waitForTimeout(55)};
+  await p.evaluate(()=>showSample('Read along',['A.','Dr. Rao waved.','B.','1. Anita ran home.']));
+  assert.equal(await box.locator('progress').getAttribute('max'),'2');
+  assert.equal(await box.locator('p').first().textContent(),'Dr. Rao waved.');
+  await box.locator('select').selectOption('1.25');
+  const [language,voice,speed,text]=await p.evaluate(()=>lastSpeech);
+  assert.equal(language,'en-IN');assert.equal(voice,'Microsoft Neerja');assert.ok(speed>1);assert.equal(text,'Dr. Rao waved.');
+  for(const action of ['Pause','Play','Mute','Next','Previous','Replay frame'])await box.getByRole('button',{name:action,exact:true}).click();
+  await close();
+  const samples={water:'Water cycle',digestion:'Digestion',chain:'Food chain',reaction:'Chemical reactions',plant:'Roots seeds and leaves',acid:'Acids vs bases',circuit:'Electric circuit',power:'Squares and cubes',ph:'pH scale',fraction:'Fractions 3/4',number:'Number line 2 + 3',yoga:'Yoga',story:'A child waved hello.',space:'Solar system'};
+  const snapshot=await p.evaluate(async samples=>{
+   const grid=document.createElement('canvas');grid.width=1080;grid.height=180*5;
+   let i=0;
+   for(const [kind,name] of Object.entries(samples)){
+    showSample(name,[name]);
+    const b=document.querySelector('.cinema6');
+    if(b.dataset.scene!==kind)throw Error(kind+' rendered '+b.dataset.scene);
+    const cv=b.querySelector('canvas');
+    const previous=cv.toDataURL();
+    await new Promise(r=>setTimeout(r,220));
+    if(cv.toDataURL()===previous)throw Error(kind+' stationary');
+    b.querySelectorAll('.links button')[2].click();
+    await new Promise(r=>setTimeout(r,320));
+    grid.getContext('2d').drawImage(cv,i%3*360,Math.floor(i/3)*180,360,180);
+    if(kind==='ph'){
+     const slider=b.querySelector('input[type=range]');slider.value=12;slider.dispatchEvent(new Event('input'));
+     if(slider.hidden||slider.value!=='12')throw Error('pH slider');
+    }
+    i++;$('player').close();await new Promise(r=>setTimeout(r,50))
+   }
+   return grid.toDataURL('image/png')
+  },samples);
+  if(process.env.LUMA_CONTACT_SHEET)fs.writeFileSync(process.env.LUMA_CONTACT_SHEET,Buffer.from(snapshot.split(',')[1],'base64'));
+  for(const n of [0,1,2,3]){
+   await p.selectOption('#language',String(n));
+   const problems=await p.evaluate(samples=>{
+    const re=[/[A-Za-z]/,/[\u0900-\u097f]/,/[\u0c80-\u0cff]/,/[\u0b80-\u0bff]/][lang];
+    return Object.values(samples).filter(title=>{
+     const plan=planMovie(title,[title],'page');
+     return !re.test(plan.heading)||plan.frames.some(f=>!re.test(f.text)||f.text.split(/\s+/).length>12||f.labels.some(l=>!re.test(l)))
+    })
+   },samples);
+   assert.deepEqual(problems,[])
+  }
+  assert.deepEqual(errors,[]);
+  console.log('PASS: scene routing, animation, fragments, controls, female speech, pH interaction and four languages')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

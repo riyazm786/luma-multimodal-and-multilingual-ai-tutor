@@ -4,19 +4,19 @@ const button=(p,s,f,c='outline')=>{const b=add(p,'button',s,c);b.type='button';b
 let stop=()=>{};
 window.endMovie=()=>stop();
 $('player').addEventListener('close',()=>stop());
-function parts(lines){
- const out=[];
- for(let line of lines)for(let s of String(line).split(/(?<=[.!?।])\s+|\n+/)){
- let sub='';for(let w of s.trim().split(/\s+/)){if(sub.length+w.length>95&&sub){out.push(sub);sub=''}sub+=(sub?' ':'')+w}if(sub)out.push(sub)
- }return out
-}
 window.filmButton=(el,title,lines,key,lesson)=>{
- const scenes=lesson?lines:parts(lines);if(!scenes.length)return;
- button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,scenes,key,lesson),'primary film6')
+ if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
+ button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson),'primary film6')
 };
-function movie(title,scenes,key,lesson){
+function movie(sourceTitle,lines,key,lesson){
+ const plan=planMovie(sourceTitle,lines,key,lesson);
+ const title=plan.heading,scenes=plan.frames.map(f=>f.text);
+ if(!scenes.length)return;
+ const easy=schoolMode()===1;
+ let control=null;
+
  stop();document.querySelectorAll('#school audio').forEach(a=>a.pause());schoolPlayer(title);const p=$('media'),box=add(p,'div','','cinema6'),cv=add(box,'canvas'),ctx=cv.getContext('2d');
- if(lesson){box.classList.add('chapter13','mode13-'+lesson.mode);box.lang=locale()}
+ box.lang=locale();if(lesson)box.classList.add('chapter13','mode13-'+lesson.mode);
  cv.width=960;cv.height=540;cv.ariaLabel=title;
  const caption=add(box,'p'),bar=add(box,'progress'),tools=add(box,'div','','links'),msg=add(box,'small');
  bar.max=scenes.length;bar.ariaLabel='Video progress';
@@ -28,23 +28,14 @@ function movie(title,scenes,key,lesson){
  const dot=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
  const boxy=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
  function draw(t){
- const s=scenes[i],a=reduce?1:Math.min(t*1.6,1),u=1-(1-a)**3;
- const g=ctx.createLinearGradient(0,0,960,540);g.addColorStop(0,'#102948');g.addColorStop(1,'#302659');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
- txt(title,438,51,30,ink,755);txt((i+1)+' / '+scenes.length,892,49,20,green,100);
- if(lesson)window.drawChapter(lesson,i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
- else if(window.concept12?.(key,i,u,{ctx,dot,txt,line,boxy,green,gold,ink,violet})){}
- else if(key==='orbit10'){
- const a=reduce?0:(i+t)*1.72;for(let k=1;k<65;k++)dot(25+(k*123)%910,94+(k*61)%231,k%3*.48+.4,'#98bafa');
- if(i>=scenes.length-7){
- dot(475,201,51,gold);txt('Sun',475,294,24,gold);
- for(let k=1;k<74;k++){let angle=k*2.4+a*.38,r=84+k*3.5;dot(475+r*Math.cos(angle),201+r*.29*Math.sin(angle),2+k%5,'#e6b68f')}
- }else{
- dot(151,200,67,gold);txt('Sun',151,308,24,gold);
- for(let k=-1;k<=1;k++)line(245,205+k*30,471,205+k*30,'#efd189',3);
- const x=658,y=203;dot(x,y,55,'#59b5ff');dot(x+22*Math.cos(a),y-16,17,green);dot(x-14*Math.cos(a),y+21,12,green);
- let mx=x+142*Math.cos(a),my=y+86*Math.sin(a);dot(mx,my,17,ink);txt('Moon',mx,my-24,20,ink);txt('Earth',x,330,24,green)
- }
- }else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
+ const s=caption.textContent,a=reduce?1:Math.min(t*1.6,1),u=1-(1-a)**3;
+ const current=plan.frames[i],modern=!plan.model;
+ box.dataset.scene=current.kind;
+ const g=ctx.createLinearGradient(0,0,0,354);g.addColorStop(0,modern?'#edfaff':'#163559');g.addColorStop(1,modern?'#d3eee9':'#244772');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+ txt(current.kind==='story'||!modern?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
+ if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
+ else if(lesson)window.drawChapter({...lesson,lines:scenes},i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
+ else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
  else if(window.paint7?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet})){}
  else if(key==='trade'){
  line(140,104,140,321,ink,3);line(140,321,840,321,ink,3);line(140,211,835,211,'#8f9bb0',2);
@@ -56,25 +47,13 @@ function movie(title,scenes,key,lesson){
  }else if(key==='net'){
  for(let k=0;k<3;k++)for(let h=0;h<3;h++)for(let z=0;z<3;z++)line(166+k*210,125+80*h,376+k*210,125+80*z,'#5a6699',2);
  for(let k=0;k<4;k++)for(let h=0;h<3;h++){dot(166+k*210,125+80*h,21,k<=u*3?green:'#808bb0');dot(166+k*210,125+80*h,10,'#1a3451')}
- }else if(key==='integer'){
- line(100,218,860,218,ink);
- for(let j=-5;j<=5;j++){let x=480+j*71;line(x,208,x,229,ink);txt(j,x,265,26)}
- let x=i===0?622:i===scenes.length-1?267+355*u:622-355*u;dot(x,191,15,gold);txt(i===scenes.length-1?'−3 + 5 = 2':i===0?'2':'2 − 5 = −3',480,121,37,green)
- }else if(key==='adj'&&i<scenes.length-1){
- const x=460+80*u,y=171-10*u,w=i>=Math.ceil(scenes.length*0.6)?44:83;
- ctx.beginPath();ctx.moveTo(x,y-w);ctx.lineTo(x+w*.8,y);ctx.lineTo(x,y+w);ctx.lineTo(x-w*.8,y);ctx.closePath();ctx.fillStyle=i>=Math.floor(scenes.length*0.4)?red:ink;ctx.fill();
- line(x,y-w,x,y+w,'#293055',3);line(x-w*.8,y,x+w*.8,y,'#293055',3);line(x,y+w,x-100,285,ink,3);txt(['kite','red kite','small red kite'][w===44?2:i>=Math.floor(scenes.length*0.4)?1:0],480,331,36,gold)
  }else if(key==='sky'){
  boxy(70,88,820,244,i===3?'#994952':'#287ac4');dot(191,i===3?278:148,42,gold);
  for(let h=0;h<6;h++){line(230,i===3?278:148,490,206,gold,6);line(490,206,490+u*335*Math.cos(h),206+u*100*Math.sin(h),'#91daff',4)}
  }else if(key==='percent'){
  for(let k=0;k<100;k++)boxy(260+(k%10)*24,90+Math.floor(k/10)*24,20,20,k<Math.floor(u*(i?25:100))?green:'#4b547c');txt(i>1?'80 ÷ 4 = 20':i?'25%':'100%',680,213,40,gold)
- }else{
- let words=s.split(/\s+/).filter(w=>w.length>3||/\d/.test(w));if(!words.length)words=s.split(' ');
- const focus=key==='adj'?['bright','star']:words.length<4?words:[words[0],words[Math.floor(words.length/2)],words.at(-1)];
- focus.forEach((w,j)=>{let x=480+(j-(focus.length-1)/2)*286;ctx.globalAlpha=.25+.75*Math.min(1,Math.max(0,u*3-j));boxy(x-128,140,256,122,'#384878');boxy(x-128,140,256,6,[green,gold,violet][j]);txt(w,x,215,34,ink,226);ctx.globalAlpha=1})
  }
- boxy(0,355,960,185,'#0b172e');const lines=[];let row='';ctx.font='bold 31px "DM Sans","DevaEight",sans-serif';
+ boxy(0,351,960,189,'#102e42');const lines=[];let row='';ctx.font='bold 31px "DM Sans","DevaEight",sans-serif';
  for(let w of s.split(' ')){if(row&&ctx.measureText(row+' '+w).width>855){lines.push(row);row=''}row+=(row?' ':'')+w}lines.push(row);
  const h=Math.min(40,139/lines.length);lines.forEach((text,j)=>txt(text,480,452+(j-(lines.length-1)/2)*h,Math.min(31,h*.83)));
  bar.value=i+t;boxy(0,532,960*bar.value/scenes.length,8,green)
@@ -83,14 +62,15 @@ function movie(title,scenes,key,lesson){
  let sound=true,source=null,serial=0,waiting=false,dest=null,duration=0,spoken=null;
  const len=()=>duration||Math.max(3200,scenes[i].length*83);
  const audio=()=>lumaAudio();
- const speakFrame=text=>lesson?lumaSpeech(text,locale().slice(0,2)+'+f3'):lumaSpeech(text);
+ const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
- function sync(){if(questionBox)questionBox.hidden=i!==scenes.length-1;caption.textContent=scenes[i];toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
+ function sync(){interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
+ caption.textContent=control==null?scenes[i]:f.examples[picked];cv.ariaLabel=title+' · '+caption.textContent;toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
  async function voiceNow(){
  hush();if(!running||!sound)return;
  const ticket=serial;waiting=true;msg.textContent=tr('Preparing narration…','आवाज़ तैयार हो रही है…','ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…','குரல் தயாராகிறது…');
  try{
- if(lesson&&!rec&&preferredVoice(true))return deviceSpeech(ticket);
+ if(!rec&&preferredVoice(true)){pos=0;return deviceSpeech(ticket)}
  const ctx=audio(),buf=await speakFrame(scenes[i]);
  if(ticket!==serial)return;
  if(ctx.state!=='running')throw Error();
@@ -107,28 +87,48 @@ function movie(title,scenes,key,lesson){
  }
  function deviceSpeech(ticket){
  waiting=false;last=performance.now();
- const chosen=lesson?preferredVoice(true):null;
- if(window.speechSynthesis&&(!lesson||chosen)){
+ const chosen=preferredVoice(true);
+ if(window.speechSynthesis&&chosen){
  if(chosen)msg.textContent=chosen.name;
- spoken=new SpeechSynthesisUtterance(scenes[i]);spoken.lang=lesson?locale():lumaLang(scenes[i]);if(chosen){spoken.voice=chosen;spoken.pitch=1.04}spoken.rate=rate*.91;
+ spoken=new SpeechSynthesisUtterance(caption.textContent);spoken.lang=locale();if(chosen){spoken.voice=chosen;spoken.pitch=1.04}spoken.rate=rate*.91;
  spoken.onend=()=>{if(ticket===serial){spoken=null;pos=len()}};
  spoken.onerror=()=>{if(ticket===serial){spoken=null;msg.textContent='Voice unavailable. Captions are on.'}};
  speechSynthesis.speak(spoken)
  }else msg.textContent=tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்')
  }
- function jump(j){i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
- const prev=button(tools,'Previous',()=>jump(i-1)),toggle=button(tools,'Pause',()=>{if(!running&&pos>=len()){running=true;jump(i+1<scenes.length?i+1:0);return}running=!running;last=performance.now();sync();voiceNow()},'primary'),next=button(tools,'Next',()=>jump(i+1));
+ function jump(j){control=null;i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
+ const prev=button(tools,'Previous',()=>jump(i-1)),toggle=button(tools,'Pause',()=>{if(control!=null){control=null;running=true;jump(i);return}if(!running&&pos>=len()){running=true;jump(i+1<scenes.length?i+1:0);return}running=!running;last=performance.now();sync();voiceNow()},'primary'),next=button(tools,'Next',()=>jump(i+1));
  const mute=button(tools,'Mute',()=>{sound=!sound;mute.textContent=toggleNames?toggleNames[sound?4:5]:sound?'Mute':'Unmute';msg.textContent=sound?tr('Narration on','आवाज़ चालू','ಧ್ವನಿ ಆನ್','ஒலி இயங்குகிறது'):tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்');voiceNow()});
  const speed=add(tools,'select');speed.ariaLabel='Playback speed';for(let r of [.5,.75,1,1.25,1.5])speed.add(new Option(r+'×',r,false,r===rate));speed.onchange=()=>{rate=+speed.value;voiceNow()};
  button(tools,'Replay frame',()=>{if(!rec){running=true;jump(i)}});
- if(lesson){
+ {
  const names=tr('Previous|Pause|Play|Next|Mute|Unmute|Replay frame|Replay|Turn model|Listen','पिछला|रोकें|चलाएँ|अगला|आवाज़ बंद|आवाज़ चालू|दोहराएँ|फिर चलाएँ|मॉडल घुमाएँ|सुनें','ಹಿಂದೆ|ನಿಲ್ಲಿಸಿ|ಚಲಿಸಿ|ಮುಂದೆ|ಧ್ವನಿ ನಿಲ್ಲಿಸಿ|ಧ್ವನಿ ಆನ್|ಮರುಪ್ರದರ್ಶನ|ಮತ್ತೆ ಚಲಿಸಿ|ತಿರುಗಿಸಿ|ಕೇಳಿ','முந்தையது|இடைநிறுத்து|இயக்கு|அடுத்து|ஒலி நிறுத்து|ஒலி இயக்கு|மீண்டும் காட்டு|மறுபடி இயக்கு|சுழற்று|கேள்').split('|');
  prev.textContent=names[0];next.textContent=names[3];mute.textContent=names[4];tools.lastElementChild.textContent=names[6];
  toggleNames=names;
- button(tools,names[8],()=>{angle+=Math.PI/3;sync()});
+ if(lesson)button(tools,plan.model?names[8]:tr('Explore','खोजें','ಅನ್ವೇಷಿಸಿ','ஆராயுங்கள்'),()=>{
+  const f=plan.frames[i];
+  if(plan.model){angle+=Math.PI/3;sync();return}
+  if(!['ph','plant','acid','power'].includes(f.kind)){jump((i+1)%scenes.length);return}
+  running=false;hush();
+  control=f.kind==='ph'?((control??[2,7,12][f.step])+5)%15:((control??f.step)+1)%3;
+  sync()
+ });
  button(tools,names[9],()=>{sound=true;mute.textContent=names[4];running=true;jump(i)});
- questionBox=window.chapterQuiz(box,lesson,()=>{running=false;hush();sync()});
+ if(lesson)questionBox=window.chapterQuiz(box,lesson,()=>{running=false;hush();sync()});
  }
+ if(!lesson&&plan.quiz){
+  questionBox=add(box,'details','', 'quiz13');
+  add(questionBox,'summary',tr('Quick check','अपनी समझ जाँचें','ತ್ವರಿತ ಪರೀಕ್ಷೆ','சிறு வினா'));
+  window.chapterQuiz(questionBox,{...plan,mark:()=>{}},()=>{running=false;hush();sync()})
+ }
+ const range=add(box,'input');range.type='range';range.min='0';range.step='1';range.style.width='95%';
+ range.oninput=()=>{running=false;hush();control=Number(range.value);sync()};
+ const interact=()=>{const f=plan.frames[i],ph=f.kind==='ph';
+  range.hidden=!!rec||!['ph','acid','plant','power'].includes(f.kind);
+  range.max=ph?'14':'2';range.ariaLabel=f.heading;
+  range.value=control??(ph?[2,7,12][f.step]:f.step);
+  range.setAttribute('aria-valuetext',ph?range.value:f.labels[+range.value]);
+ };
  if(cv.captureStream&&window.MediaRecorder&&MediaRecorder.isTypeSupported('video/webm')){
  const save=button(tools,'Save video with audio',async()=>{
  if(rec){discard=true;rec.stop();return}
@@ -148,7 +148,7 @@ function movie(title,scenes,key,lesson){
  }
  function tick(now){
  if(!$('player').open||!box.isConnected){stop();return}
- if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(lesson?.mode===1&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
+ if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(easy&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
  last=now
  }
  stop=()=>{clearInterval(frame);hush();discard=true;if(rec?.state==='recording')rec.stop();stop=()=>{}};
