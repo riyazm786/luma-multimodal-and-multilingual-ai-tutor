@@ -1,3 +1,1540 @@
+const syllabusCatalog={
+  "sources": {
+    "NCERT": "https://ncert.nic.in/textbook.php",
+    "KTBS": "https://textbooks.karnataka.gov.in/"
+  },
+  "books": [
+    {
+      "grade": 1,
+      "subject": "Kannada",
+      "book": "ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-1",
+      "chapters": [
+        {"number": 1, "title": "ವಂದನೆ"},
+        {"number": 2, "title": "ಸಹಕಾರ"},
+        {"number": 3, "title": "ಊಟದ ಆಟ"},
+        {"number": 4, "title": "ಹೂದೋಟ"},
+        {"number": 5, "title": "ರೇಖಾಭ್ಯಾಸ ಪಾಠಗಳು"},
+        {"number": 6, "title": "ಶಾಲೆಗೆ ಹೋಗುವೆ"},
+        {"number": 7, "title": "ಕೋತಿ ಮತ್ತು ಅಳಿಲು"},
+        {"number": 8, "title": "ಪದ ಓದು – ಅಕ್ಷರ ಕಲಿ"},
+        {"number": 9, "title": "ಚಂದಿರನೇತಕೆ ಓಡುವನಮ್ಮ"},
+        {"number": 10, "title": "ಗುಣಿತಾಕ್ಷರಗಳು"},
+        {"number": 11, "title": "ನೆಹರು ಜನ್ಮದಿನ"},
+        {"number": 12, "title": "ಸೋಮನ ಟಾಮಿ"},
+        {"number": 13, "title": "ಒತ್ತಕ್ಷರಗಳು"},
+        {"number": 14, "title": "ಅಬ್ಬಾಸ್ ಹಣ್ಣಿನ ಅಂಗಡಿ"},
+        {"number": 15, "title": "ಮೋಡದ ಮರಿ"},
+        {"number": 16, "title": "ಶಂಕರಪ್ಪನ ಮನೆ"},
+        {"number": 17, "title": "ಕೈ ತೊಳೆಯಬೇಕು"}
+      ]
+    },
+    {
+      "grade": 1,
+      "subject": "Science",
+      "book": "Environmental Studies · Integrated EVS",
+      "board": "KTBS",
+      "code": "ktbs-evs-1",
+      "chapters": [
+        {"number": 1, "title": "Animals around us"},
+        {"number": 2, "title": "Plants around us"},
+        {"number": 3, "title": "Water"},
+        {"number": 4, "title": "Delicious food"},
+        {"number": 5, "title": "Do we need food?"},
+        {"number": 6, "title": "My house"},
+        {"number": 7, "title": "Clean Habits"},
+        {"number": 8, "title": "Safety and Discipline"},
+        {"number": 9, "title": "Transportation"},
+        {"number": 10, "title": "I and my family"},
+        {"number": 11, "title": "Neighbourhood"},
+        {"number": 12, "title": "Play the game"},
+        {"number": 13, "title": "I need these"},
+        {"number": 14, "title": "Heavenly friends"},
+        {"number": 15, "title": "Around us"}
+      ]
+    },
+    {
+      "grade": 1,
+      "subject": "Social Science",
+      "book": "Environmental Studies · Integrated EVS",
+      "board": "KTBS",
+      "code": "ktbs-evs-1",
+      "chapters": [
+        {"number": 1, "title": "Animals around us"},
+        {"number": 2, "title": "Plants around us"},
+        {"number": 3, "title": "Water"},
+        {"number": 4, "title": "Delicious food"},
+        {"number": 5, "title": "Do we need food?"},
+        {"number": 6, "title": "My house"},
+        {"number": 7, "title": "Clean Habits"},
+        {"number": 8, "title": "Safety and Discipline"},
+        {"number": 9, "title": "Transportation"},
+        {"number": 10, "title": "I and my family"},
+        {"number": 11, "title": "Neighbourhood"},
+        {"number": 12, "title": "Play the game"},
+        {"number": 13, "title": "I need these"},
+        {"number": 14, "title": "Heavenly friends"},
+        {"number": 15, "title": "Around us"}
+      ]
+    },
+    {
+      "grade": 1,
+      "subject": "English",
+      "book": "Mridang",
+      "board": "NCERT",
+      "code": "aemr1",
+      "chapters": [
+        {"number": 1, "title": "Two Little Hands"},
+        {"number": 2, "title": "Greetings"},
+        {"number": 3, "title": "Picture Time"},
+        {"number": 4, "title": "The Cap Seller and the Monkeys"},
+        {"number": 5, "title": "A Farm"},
+        {"number": 6, "title": "Fun with Pictures"},
+        {"number": 7, "title": "The Food We Eat"},
+        {"number": 8, "title": "The Four Seasons"},
+        {"number": 9, "title": "Anandi's Rainbow"}
+      ]
+    },
+    {
+      "grade": 1,
+      "subject": "Hindi",
+      "book": "सारंगी",
+      "board": "NCERT",
+      "code": "ahsr1",
+      "chapters": [
+        {"number": 1, "title": "मीना का परिवार"},
+        {"number": 2, "title": "दादा-दादी"},
+        {"number": 3, "title": "रीना का दिन"},
+        {"number": 4, "title": "रानी भी"},
+        {"number": 5, "title": "मिठाई"},
+        {"number": 6, "title": "तीन साथी"},
+        {"number": 7, "title": "वाह मेरे घोड़े!"},
+        {"number": 8, "title": "खतरे में साँप"},
+        {"number": 9, "title": "आलू की सड़क"},
+        {"number": 10, "title": "झूलम-झूली"},
+        {"number": 11, "title": "भुट्टे"},
+        {"number": 12, "title": "फूली रोटी"},
+        {"number": 13, "title": "मेला"},
+        {"number": 14, "title": "बरखा और मेघा"},
+        {"number": 15, "title": "होली"},
+        {"number": 16, "title": "जन्मदिवस पर पेड़ लगाओ"},
+        {"number": 17, "title": "हवा"},
+        {"number": 18, "title": "कितनी प्यारी है ये दुनिया"},
+        {"number": 19, "title": "चाँद का बच्चा"}
+      ]
+    },
+    {
+      "grade": 1,
+      "subject": "Mathematics",
+      "book": "Joyful Mathematics",
+      "board": "NCERT",
+      "code": "aejm1",
+      "chapters": [
+        {"number": 1, "title": "Finding the Furry Cat!"},
+        {"number": 2, "title": "What is Long? What is Round?"},
+        {"number": 3, "title": "Mango Treat"},
+        {"number": 4, "title": "Making 10"},
+        {"number": 5, "title": "How Many?"},
+        {"number": 6, "title": "Vegetable Farm"},
+        {"number": 7, "title": "Lina's Family"},
+        {"number": 8, "title": "Fun with Numbers"},
+        {"number": 9, "title": "Utsav"},
+        {"number": 10, "title": "How do I Spend my Day?"},
+        {"number": 11, "title": "How Many Times?"},
+        {"number": 12, "title": "How Much Can We Spend?"},
+        {"number": 13, "title": "So Many Toys"}
+      ]
+    },
+    {
+      "grade": 2,
+      "subject": "Kannada",
+      "book": "ಸವಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-2",
+      "chapters": [
+        {"number": 1, "title": "ಬಣ್ಣದ ಹಕ್ಕಿ"},
+        {"number": 2, "title": "ಊರಿಗೊಬ್ಬ ರಾಜನಂತೆ"},
+        {"number": 3, "title": "ಗೆಳೆತನ"},
+        {"number": 4, "title": "ಕೆಂಪೇಗೌಡರ ಕನಸು"},
+        {"number": 5, "title": "ಹಳ್ಳಿಯ ದಾರಿಯ ಬದಿಯಲಿ"},
+        {"number": 6, "title": "ಸಂತೆ"},
+        {"number": 7, "title": "ಅರಿವೇ ಗುರು"},
+        {"number": 8, "title": "ನನ್ನ ದೇವರು"},
+        {"number": 9, "title": "ಮೂರು ಕಲ್ಲುಗಳು"},
+        {"number": 10, "title": "ಸತ್ಯವಂತ ಬಾಲಕ"},
+        {"number": 11, "title": "ಮಂಗಗಳ ಉಪವಾಸ"},
+        {"number": 12, "title": "ನೇಗಿಲು"},
+        {"number": 13, "title": "ಸರಳತೆ"},
+        {"number": 14, "title": "ಕಡಲು"},
+        {"number": 15, "title": "ಸಹಬಾಳ್ವೆ"},
+        {"number": 16, "title": "ಕಾವೇರಿ"},
+        {"number": 17, "title": "ತಾಯಿ"}
+      ]
+    },
+    {
+      "grade": 2,
+      "subject": "Science",
+      "book": "Environmental Studies · Integrated EVS",
+      "board": "KTBS",
+      "code": "ktbs-evs-2",
+      "chapters": [
+        {"number": 1, "title": "Introduction of Animals"},
+        {"number": 2, "title": "Animal Rearing"},
+        {"number": 3, "title": "Plant of Backyard"},
+        {"number": 4, "title": "We are for you"},
+        {"number": 5, "title": "Precious Water"},
+        {"number": 6, "title": "Varieties of Food"},
+        {"number": 7, "title": "We Need a House"},
+        {"number": 8, "title": "Organ - Health"},
+        {"number": 9, "title": "My Safety"},
+        {"number": 10, "title": "Our Property"},
+        {"number": 11, "title": "Travel"},
+        {"number": 12, "title": "My Family"},
+        {"number": 13, "title": "Festival"},
+        {"number": 14, "title": "Caring Seniors"},
+        {"number": 15, "title": "Help and Co-operation"},
+        {"number": 16, "title": "Play and Enjoy"},
+        {"number": 17, "title": "We Need these also"},
+        {"number": 18, "title": "In the Sky"},
+        {"number": 19, "title": "My Beautiful Native Land"}
+      ]
+    },
+    {
+      "grade": 2,
+      "subject": "Social Science",
+      "book": "Environmental Studies · Integrated EVS",
+      "board": "KTBS",
+      "code": "ktbs-evs-2",
+      "chapters": [
+        {"number": 1, "title": "Introduction of Animals"},
+        {"number": 2, "title": "Animal Rearing"},
+        {"number": 3, "title": "Plant of Backyard"},
+        {"number": 4, "title": "We are for you"},
+        {"number": 5, "title": "Precious Water"},
+        {"number": 6, "title": "Varieties of Food"},
+        {"number": 7, "title": "We Need a House"},
+        {"number": 8, "title": "Organ - Health"},
+        {"number": 9, "title": "My Safety"},
+        {"number": 10, "title": "Our Property"},
+        {"number": 11, "title": "Travel"},
+        {"number": 12, "title": "My Family"},
+        {"number": 13, "title": "Festival"},
+        {"number": 14, "title": "Caring Seniors"},
+        {"number": 15, "title": "Help and Co-operation"},
+        {"number": 16, "title": "Play and Enjoy"},
+        {"number": 17, "title": "We Need these also"},
+        {"number": 18, "title": "In the Sky"},
+        {"number": 19, "title": "My Beautiful Native Land"}
+      ]
+    },
+    {
+      "grade": 2,
+      "subject": "English",
+      "book": "Mridang",
+      "board": "NCERT",
+      "code": "bemr1",
+      "chapters": [
+        {"number": 1, "title": "My Bicycle"},
+        {"number": 2, "title": "Picture Reading"},
+        {"number": 3, "title": "It is Fun"},
+        {"number": 4, "title": "Seeing without Seeing"},
+        {"number": 5, "title": "Come Back Soon"},
+        {"number": 6, "title": "Between Home and School"},
+        {"number": 7, "title": "This is My Town"},
+        {"number": 8, "title": "A Show of Clouds"},
+        {"number": 9, "title": "My Name"},
+        {"number": 10, "title": "The Crow"},
+        {"number": 11, "title": "The Smart Monkey"},
+        {"number": 12, "title": "Little Drops of Water"},
+        {"number": 13, "title": "We are all Indians"}
+      ]
+    },
+    {
+      "grade": 2,
+      "subject": "Hindi",
+      "book": "सारंगी",
+      "board": "NCERT",
+      "code": "bhsr1",
+      "chapters": [
+        {"number": 1, "title": "नीमा की दादी"},
+        {"number": 2, "title": "घर"},
+        {"number": 3, "title": "माला की चाँदी की पायल"},
+        {"number": 4, "title": "माँ"},
+        {"number": 5, "title": "थाथू और मैं"},
+        {"number": 6, "title": "चींटा"},
+        {"number": 7, "title": "टिल्लू जी"},
+        {"number": 8, "title": "तीन दोस्त"},
+        {"number": 9, "title": "दुनिया रंग-बिरंगी"},
+        {"number": 10, "title": "कौन"},
+        {"number": 11, "title": "बैंगनी जोजो"},
+        {"number": 12, "title": "तोसिया का सपना"},
+        {"number": 13, "title": "तालाब"},
+        {"number": 14, "title": "बीज"},
+        {"number": 15, "title": "किसान"},
+        {"number": 16, "title": "मूली"},
+        {"number": 17, "title": "बरसात और मेंढक"},
+        {"number": 18, "title": "शेर और चूहे की दोस्ती"},
+        {"number": 19, "title": "आउट"},
+        {"number": 20, "title": "छुपन-छुपाई"},
+        {"number": 21, "title": "हाथी साईकिल चला रहा है"},
+        {"number": 22, "title": "चार दिशाएँ"},
+        {"number": 23, "title": "चंदा मामा"},
+        {"number": 24, "title": "गिरे ताल में चंदा मामा"},
+        {"number": 25, "title": "सबसे बड़ा छाता"},
+        {"number": 26, "title": "बादल"}
+      ]
+    },
+    {
+      "grade": 2,
+      "subject": "Mathematics",
+      "book": "Joyful Mathematics",
+      "board": "NCERT",
+      "code": "bejm1",
+      "chapters": [
+        {"number": 1, "title": "A Day at the Beach"},
+        {"number": 2, "title": "Shapes Around Us"},
+        {"number": 3, "title": "Fun with Numbers"},
+        {"number": 4, "title": "Shadow Story (Togalu)"},
+        {"number": 5, "title": "Playing with Lines"},
+        {"number": 6, "title": "Decoration for Festival"},
+        {"number": 7, "title": "Rani’s Gift"},
+        {"number": 8, "title": "Grouping and Sharing"},
+        {"number": 9, "title": "Which Season is it?"},
+        {"number": 10, "title": "Fun at the Fair"},
+        {"number": 11, "title": "Data Handling"}
+      ]
+    },
+    {
+      "grade": 3,
+      "subject": "Kannada",
+      "book": "ಸವಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-3",
+      "chapters": [
+        {"number": 1, "title": "ತುತ್ತೂರಿ"},
+        {"number": 2, "title": "ನನ್ನ ಕನಸು"},
+        {"number": 3, "title": "ಸ್ವಾತಂತ್ರ್ಯ ದಿನಾಚರಣೆ"},
+        {"number": 4, "title": "ಕಂದ"},
+        {"number": 5, "title": "ಚಿಗುರು"},
+        {"number": 6, "title": "ಈಸೂರ ಸ್ವಗತ"},
+        {"number": 7, "title": "ಪ್ರಾಮಾಣಿಕ ಬಾಲಕ"},
+        {"number": 8, "title": "ಸಂಕ್ರಾಂತಿ"},
+        {"number": 9, "title": "ಭಗೀರಥ"},
+        {"number": 10, "title": "ಮೃಗಾಲಯದಲ್ಲಿ ಒಂದು ದಿನ"},
+        {"number": 11, "title": "ಜಾತ್ರೆ (Festival"},
+        {"number": 12, "title": "ಅನಾರೋಗ್ಯದ ಸಿಂಹ"},
+        {"number": 13, "title": "ಹೊಯ್ಸಳ"},
+        {"number": 14, "title": "ರಾಜನ ಸುಪ್ರಭಾತ"},
+        {"number": 15, "title": "ಆಡೋಣ ಬಾ"},
+        {"number": 16, "title": "ಮುಳುಗದ ಸೂರ್ಯ"}
+      ]
+    },
+    {
+      "grade": 3,
+      "subject": "English",
+      "book": "Santoor",
+      "board": "NCERT",
+      "code": "cesa1",
+      "chapters": [
+        {"number": 1, "title": "Colours"},
+        {"number": 2, "title": "Badal and Moti"},
+        {"number": 3, "title": "Best Friends"},
+        {"number": 4, "title": "Out in the Garden"},
+        {"number": 5, "title": "Talking Toys"},
+        {"number": 6, "title": "Paper Boats"},
+        {"number": 7, "title": "The Big Laddoo"},
+        {"number": 8, "title": "Thank God"},
+        {"number": 9, "title": "Madhu’s Wish"},
+        {"number": 10, "title": "Night"},
+        {"number": 11, "title": "Chanda Mama Counts the Stars"},
+        {"number": 12, "title": "Chandrayaan"}
+      ]
+    },
+    {
+      "grade": 3,
+      "subject": "Hindi",
+      "book": "वीणा",
+      "board": "NCERT",
+      "code": "chve1",
+      "chapters": [
+        {"number": 1, "title": "सीखो"},
+        {"number": 2, "title": "चींटी"},
+        {"number": 3, "title": "कितने पैर?"},
+        {"number": 4, "title": "बया हमारी चिड़िया रानी!"},
+        {"number": 5, "title": "आम का पेड़"},
+        {"number": 6, "title": "बीरबल की खिचड़ी"},
+        {"number": 7, "title": "मित्र को पत्र"},
+        {"number": 8, "title": "चतुर गीदड़"},
+        {"number": 9, "title": "प्रकृति पर्व फूलदेई"},
+        {"number": 10, "title": "रस्साकशी"},
+        {"number": 11, "title": "एक जादुई पिटारा"},
+        {"number": 12, "title": "अपना-अपना काम"},
+        {"number": 13, "title": "पेड़ों की अम्मा थिमक्का"},
+        {"number": 14, "title": "किसान की होशियारी"},
+        {"number": 15, "title": "भारत"},
+        {"number": 16, "title": "चंद्रयान"},
+        {"number": 17, "title": "बोलने वाली माँद"},
+        {"number": 18, "title": "हम अनेक, किंतु एक"}
+      ]
+    },
+    {
+      "grade": 3,
+      "subject": "Mathematics",
+      "book": "Maths Mela",
+      "board": "NCERT",
+      "code": "cemm1",
+      "chapters": [
+        {"number": 1, "title": "What’s in a Name?"},
+        {"number": 2, "title": "Toy Joy"},
+        {"number": 3, "title": "Double Century"},
+        {"number": 4, "title": "Vacation with My Nani Maa"},
+        {"number": 5, "title": "Fun with Shapes"},
+        {"number": 6, "title": "House of Hundreds – I"},
+        {"number": 7, "title": "Raksha Bandhan"},
+        {"number": 8, "title": "Fair Share"},
+        {"number": 9, "title": "House of Hundreds – II"},
+        {"number": 10, "title": "Fun at Class Party"},
+        {"number": 11, "title": "Filling and Lifting"},
+        {"number": 12, "title": "Give and Take"},
+        {"number": 13, "title": "Time Goes On"},
+        {"number": 14, "title": "The Surajkund Fair"}
+      ]
+    },
+    {
+      "grade": 3,
+      "subject": "Science",
+      "book": "Our Wondrous World",
+      "board": "NCERT",
+      "code": "ceev1",
+      "chapters": [
+        {"number": 1, "title": "Family and Friends"},
+        {"number": 2, "title": "Going to the Mela"},
+        {"number": 3, "title": "Celebrating Festivals"},
+        {"number": 4, "title": "Getting to Know Plants"},
+        {"number": 5, "title": "Plants and Animals Live Together"},
+        {"number": 6, "title": "Living in Harmony"},
+        {"number": 7, "title": "Water – A Precious Gift"},
+        {"number": 8, "title": "Food We Eat"},
+        {"number": 9, "title": "Staying Healthy and Happy"},
+        {"number": 10, "title": "This World of Things"},
+        {"number": 11, "title": "Making Things"},
+        {"number": 12, "title": "Taking Charge of Waste"}
+      ]
+    },
+    {
+      "grade": 3,
+      "subject": "Social Science",
+      "book": "Our Wondrous World",
+      "board": "NCERT",
+      "code": "ceev1",
+      "chapters": [
+        {"number": 1, "title": "Family and Friends"},
+        {"number": 2, "title": "Going to the Mela"},
+        {"number": 3, "title": "Celebrating Festivals"},
+        {"number": 4, "title": "Getting to Know Plants"},
+        {"number": 5, "title": "Plants and Animals Live Together"},
+        {"number": 6, "title": "Living in Harmony"},
+        {"number": 7, "title": "Water – A Precious Gift"},
+        {"number": 8, "title": "Food We Eat"},
+        {"number": 9, "title": "Staying Healthy and Happy"},
+        {"number": 10, "title": "This World of Things"},
+        {"number": 11, "title": "Making Things"},
+        {"number": 12, "title": "Taking Charge of Waste"}
+      ]
+    },
+    {
+      "grade": 4,
+      "subject": "Kannada",
+      "book": "ಸವಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-4",
+      "chapters": [
+        {"number": 1, "title": "ಕನ್ನಡಮ್ಮನ ಹರಕೆ (ಪದ್ಯ)"},
+        {"number": 2, "title": "ಬುದ್ಧಿವಂತ ರಾಮಕೃಷ್ಣ"},
+        {"number": 3, "title": "ವೀರಮಾತೆ ಜೀಜಾಬಾಯಿ"},
+        {"number": 4, "title": "ಮಳೆ (ಪದ್ಯ)"},
+        {"number": 5, "title": "ಅಜ್ಜಿಯ ತೋಟದಲ್ಲಿ ಒಂದು ದಿನ"},
+        {"number": 6, "title": "ದೊಡ್ಡವರು ಯಾರು?"},
+        {"number": 7, "title": "ಬೀಸೋಕಲ್ಲಿನ ಪದ (ಪದ್ಯ)"},
+        {"number": 8, "title": "ತಾಯಿಗೊಂದು ಪತ್ರ"},
+        {"number": 9, "title": "ಮಹಿಳಾ ದಿನಾಚರಣೆ"},
+        {"number": 10, "title": "ಸರ್ವಜ್ಞನ ತ್ರಿಪದಿಗಳು (ಪದ್ಯ)"},
+        {"number": 11, "title": "ವೀರ ಅಭಿಮನ್ಯು"},
+        {"number": 12, "title": "ಪ್ರವಾಸ ಹೋಗೋಣ"},
+        {"number": 13, "title": "ಬಾವಿಯಲ್ಲಿ ಚಂದ್ರ (ಪದ್ಯ)"},
+        {"number": 14, "title": "ಹುತಾತ್ಮ ಬಾಲಕ"},
+        {"number": 15, "title": "ದುಡಿಮೆಯ ಗರಿಮೆ"},
+        {"number": 16, "title": "ಕನಸುಗಾರ ಕಲಾಂ"},
+        {"number": 17, "title": "ಕಾಡಿನಲ್ಲೊಂದು ಸ್ಪರ್ಧೆ"},
+        {"number": 18, "title": "ನುಡಿ ಆಟಗಳು"}
+      ]
+    },
+    {
+      "grade": 4,
+      "subject": "English",
+      "book": "Santoor",
+      "board": "NCERT",
+      "code": "desa1",
+      "chapters": [
+        {"number": 1, "title": "Together we can"},
+        {"number": 2, "title": "The Tinkling Bells"},
+        {"number": 3, "title": "Be Smart, Be Safe"},
+        {"number": 4, "title": "One Thing at a Time"},
+        {"number": 5, "title": "The Old Stag"},
+        {"number": 6, "title": "Braille"},
+        {"number": 7, "title": "Fit Body,Fit Mind,Fit Nation"},
+        {"number": 8, "title": "The Lagori Championship"},
+        {"number": 9, "title": "Hekko"},
+        {"number": 10, "title": "The Swing"},
+        {"number": 11, "title": "A Journey To The Magical Mountains"},
+        {"number": 12, "title": "Maheshwar"}
+      ]
+    },
+    {
+      "grade": 4,
+      "subject": "Hindi",
+      "book": "वीणा",
+      "board": "NCERT",
+      "code": "dhve1",
+      "chapters": [
+        {"number": 1, "title": "चिड़िया का गीत"},
+        {"number": 2, "title": "बगीचे का घोंघा"},
+        {"number": 3, "title": "नीम"},
+        {"number": 4, "title": "हमारा आहार"},
+        {"number": 5, "title": "आसमान गिरा"},
+        {"number": 6, "title": "जयपुर से पत्र"},
+        {"number": 7, "title": "नकली हीरे"},
+        {"number": 8, "title": "ओणम के रंग"},
+        {"number": 9, "title": "मिठाइयों का सम्मेलन"},
+        {"number": 10, "title": "कैमरा"},
+        {"number": 11, "title": "कविता का कमाल"},
+        {"number": 12, "title": "शतरंज में मात"},
+        {"number": 13, "title": "हमारा आदित्य"}
+      ]
+    },
+    {
+      "grade": 4,
+      "subject": "Mathematics",
+      "book": "Maths Mela",
+      "board": "NCERT",
+      "code": "demm1",
+      "chapters": [
+        {"number": 1, "title": "Shapes Around Us"},
+        {"number": 2, "title": "Hide and Seek"},
+        {"number": 3, "title": "Patterns Around Us"},
+        {"number": 4, "title": "Thousands Around Us"},
+        {"number": 5, "title": "Sharing and Measuring"},
+        {"number": 6, "title": "Measuring Length"},
+        {"number": 7, "title": "The Cleanest Village"},
+        {"number": 8, "title": "Weigh It,Pour It"},
+        {"number": 9, "title": "Equal Groups"},
+        {"number": 10, "title": "Elephants,Tigers and Leopards"},
+        {"number": 11, "title": "Fun with Symmetry"},
+        {"number": 12, "title": "Ticking Clocks and Turning Calendar"},
+        {"number": 13, "title": "The Transport Museum"},
+        {"number": 14, "title": "Data Handling"}
+      ]
+    },
+    {
+      "grade": 4,
+      "subject": "Science",
+      "book": "Our Wondrous World",
+      "board": "NCERT",
+      "code": "deev1",
+      "chapters": [
+        {"number": 1, "title": "Living Together"},
+        {"number": 2, "title": "Exploring Our Neighbourhood"},
+        {"number": 3, "title": "Nature Trail"},
+        {"number": 4, "title": "Growing up with Nature"},
+        {"number": 5, "title": "Food for Health"},
+        {"number": 6, "title": "Happy and Healthy Living"},
+        {"number": 7, "title": "How Things Work"},
+        {"number": 8, "title": "How Things are Made"},
+        {"number": 9, "title": "Different Lands,Different Lives"},
+        {"number": 10, "title": "Our Sky"}
+      ]
+    },
+    {
+      "grade": 4,
+      "subject": "Social Science",
+      "book": "Our Wondrous World",
+      "board": "NCERT",
+      "code": "deev1",
+      "chapters": [
+        {"number": 1, "title": "Living Together"},
+        {"number": 2, "title": "Exploring Our Neighbourhood"},
+        {"number": 3, "title": "Nature Trail"},
+        {"number": 4, "title": "Growing up with Nature"},
+        {"number": 5, "title": "Food for Health"},
+        {"number": 6, "title": "Happy and Healthy Living"},
+        {"number": 7, "title": "How Things Work"},
+        {"number": 8, "title": "How Things are Made"},
+        {"number": 9, "title": "Different Lands,Different Lives"},
+        {"number": 10, "title": "Our Sky"}
+      ]
+    },
+    {
+      "grade": 5,
+      "subject": "Kannada",
+      "book": "ಸವಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-5",
+      "chapters": [
+        {"number": 1, "title": "ಒಟ್ಟಿಗೆ ಬಾಳುವ ಆನಂದ"},
+        {"number": 2, "title": "ನದಿಯ ಅಳಲು"},
+        {"number": 3, "title": "ನಮ್ಮ ಮಾತು ಕೇಳಿ"},
+        {"number": 4, "title": "ಜೀವದ ಮೌಲ್ಯ"},
+        {"number": 5, "title": "ಗಿಡಮರ"},
+        {"number": 6, "title": "ಸ್ವಾತಂತ್ರ್ಯದ ಹಣತೆ"},
+        {"number": 7, "title": "ವಚನಗಳು"},
+        {"number": 8, "title": "ಕನ್ನಡ ಕನ್ನಡ ರ‍್ರಿ ನಮ್ಮ"},
+        {"number": 9, "title": "ಕಾಮನ ಬಿಲ್ಲು"},
+        {"number": 10, "title": "ನಾನು ಮತ್ತು ಹುಂಚಿಮರ"},
+        {"number": 11, "title": "ಪಂಜರ ಶಾಲೆ"},
+        {"number": 12, "title": "ಮಲ್ಲಜ್ಜಿಯ ಮಳಿಗೆ"},
+        {"number": 13, "title": "ಧೀರ ಸೇನಾನಿ"},
+        {"number": 14, "title": "ಸಂಗೊಳ್ಳಿ ರಾಯಣ್ಣ"},
+        {"number": 15, "title": "ಕರಡಿ ಕುಣಿತ"},
+        {"number": 16, "title": "ಮಗುವಿನ ಮೊರೆ"},
+        {"number": 17, "title": "ಮೂಡಲ ಮನೆ"},
+        {"number": 18, "title": "ಭುವನೇಶ್ವರಿ"},
+        {"number": 19, "title": "ನನ್ನ ರಟ್ಟೆಯ ಬಲ"},
+        {"number": 20, "title": "ಮೆಚ್ಚಿನ ಗೊಂಬೆ"},
+        {"number": 21, "title": "ಹಿನ್ನುಡಿ"}
+      ]
+    },
+    {
+      "grade": 5,
+      "subject": "English",
+      "book": "Santoor",
+      "board": "NCERT",
+      "code": "eesa1",
+      "chapters": [
+        {"number": 1, "title": "Papa’s Spectacles"},
+        {"number": 2, "title": "Gone with the Scooter"},
+        {"number": 3, "title": "The Rainbow"},
+        {"number": 4, "title": "The Wise Parrot"},
+        {"number": 5, "title": "The Frog"},
+        {"number": 6, "title": "What a Tank!"},
+        {"number": 7, "title": "Gilli Danda"},
+        {"number": 8, "title": "The Decision of the Panchayat"},
+        {"number": 9, "title": "Vocation"},
+        {"number": 10, "title": "Glass Bangles"}
+      ]
+    },
+    {
+      "grade": 5,
+      "subject": "Hindi",
+      "book": "वीणा",
+      "board": "NCERT",
+      "code": "ehve1",
+      "chapters": [
+        {"number": 1, "title": "किरण"},
+        {"number": 2, "title": "न्याय की कुर्सी"},
+        {"number": 3, "title": "चाँद का कुरता"},
+        {"number": 4, "title": "साड़-केन"},
+        {"number": 5, "title": "सुंदरिया"},
+        {"number": 6, "title": "चतुर चित्रकार"},
+        {"number": 7, "title": "मेरा बचपन"},
+        {"number": 8, "title": "काजीरंगा राष्ट्रीय उद्यान की यात्रा"},
+        {"number": 9, "title": "न्याय"},
+        {"number": 10, "title": "तीन मछलियाँ"},
+        {"number": 11, "title": "हमारे ये कलामंदिर"},
+        {"number": 12, "title": "गंगा की कहानी"}
+      ]
+    },
+    {
+      "grade": 5,
+      "subject": "Mathematics",
+      "book": "Maths Mela",
+      "board": "NCERT",
+      "code": "eemm1",
+      "chapters": [
+        {"number": 1, "title": "We the travellers-I"},
+        {"number": 2, "title": "Fractions"},
+        {"number": 3, "title": "Angles as Turns"},
+        {"number": 4, "title": "We the Travellers-II"},
+        {"number": 5, "title": "Far and Near"},
+        {"number": 6, "title": "The Dairy Farm"},
+        {"number": 7, "title": "Shapes and Patterns"},
+        {"number": 8, "title": "Weight and Capacity"},
+        {"number": 9, "title": "Coconut Farm"},
+        {"number": 10, "title": "Symmetrical Designs"},
+        {"number": 11, "title": "Grandmother’s Quilt"},
+        {"number": 12, "title": "Racing Seconds"},
+        {"number": 13, "title": "Animal Jumps"},
+        {"number": 14, "title": "Maps and Locations"},
+        {"number": 15, "title": "Data Through Pictures"}
+      ]
+    },
+    {
+      "grade": 5,
+      "subject": "Science",
+      "book": "Our Wondrous World",
+      "board": "NCERT",
+      "code": "eeev1",
+      "chapters": [
+        {"number": 1, "title": "Water — The Essence of Life"},
+        {"number": 2, "title": "Journey of a River"},
+        {"number": 3, "title": "The Mystery of Food"},
+        {"number": 4, "title": "Our School — A Happy Place"},
+        {"number": 5, "title": "Our Vibrant Country"},
+        {"number": 6, "title": "Some Unique Places"},
+        {"number": 7, "title": "Energy — How Things Work"},
+        {"number": 8, "title": "Clothes — How Things Are Made"},
+        {"number": 9, "title": "Rhythms of Nature"},
+        {"number": 10, "title": "Earth — Our Shared Home"}
+      ]
+    },
+    {
+      "grade": 5,
+      "subject": "Social Science",
+      "book": "Our Wondrous World",
+      "board": "NCERT",
+      "code": "eeev1",
+      "chapters": [
+        {"number": 1, "title": "Water — The Essence of Life"},
+        {"number": 2, "title": "Journey of a River"},
+        {"number": 3, "title": "The Mystery of Food"},
+        {"number": 4, "title": "Our School — A Happy Place"},
+        {"number": 5, "title": "Our Vibrant Country"},
+        {"number": 6, "title": "Some Unique Places"},
+        {"number": 7, "title": "Energy — How Things Work"},
+        {"number": 8, "title": "Clothes — How Things Are Made"},
+        {"number": 9, "title": "Rhythms of Nature"},
+        {"number": 10, "title": "Earth — Our Shared Home"}
+      ]
+    },
+    {
+      "grade": 6,
+      "subject": "Kannada",
+      "book": "ಸಿರಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-6",
+      "chapters": [
+        {"number": 1, "title": "ದೊಡ್ಡವರ ದಾರಿ"},
+        {"number": 2, "title": "ಗಂಧರ್ವಸೇನ !"},
+        {"number": 3, "title": "ಕೃಷ್ಣ - ಸುಧಾಮ"},
+        {"number": 4, "title": "ಡಾ. ರಾಜಕುಮಾರ್"},
+        {"number": 5, "title": "ಬೇಸಿಗೆ"},
+        {"number": 6, "title": "ಮಂಗಳ ಗ್ರಹದಲ್ಲಿ ಪುಟ್ಟಿ"},
+        {"number": 7, "title": "ನೀ ಹೋದ ಮರುದಿನ"},
+        {"number": 8, "title": "ಮಗು ಮತ್ತು ಹಣ್ಣುಗಳು"},
+        {"number": 9, "title": "ನಾಟ್ಯಕಲಾ ದುರಂಧರ ಮಹಮ್ಮದ್ ಪೀರ್"},
+        {"number": 10, "title": "ಅವ್ವ"},
+        {"number": 11, "title": "ಧನ್ಯವಾದ ಹೇಳಿದ ಕೊಕ್ಕರೆ"},
+        {"number": 12, "title": "ಸಿದ್ಧಾರೂಢರ ಜಾತ್ರೆ"},
+        {"number": 13, "title": "ಯಾಣ ಕುರಿತೊಂದು ಪತ್ರ"},
+        {"number": 14, "title": "ಕರ್ನಾಟಕ ಏಕೀಕರಣ"},
+        {"number": 15, "title": "ನೀ ನನಗಿದ್ದರೆ"},
+        {"number": 16, "title": "ಗಂಗವ್ವ ತಾಯಿ"},
+        {"number": 17, "title": "ಹೃದಯ ವಚನಗಳು"},
+        {"number": 18, "title": "ಕಿತ್ತೂರ ಕೇಸರಿ"},
+        {"number": 19, "title": "ಗಾಢ ಕತ್ತಲು ಮತ್ತು ಗುಮ್ಮಗಳು"},
+        {"number": 20, "title": "ಹುಚ್ಚು ಹುರುಳು"},
+        {"number": 21, "title": "ಇರುವೆಯ ಪಯಣ"}
+      ]
+    },
+    {
+      "grade": 6,
+      "subject": "English",
+      "book": "Poorvi",
+      "board": "NCERT",
+      "code": "fepr1",
+      "chapters": [
+        {"number": 1, "title": "Fables and Folk Tales"},
+        {"number": 2, "title": "Friendship"},
+        {"number": 3, "title": "Nurturing Nature"},
+        {"number": 4, "title": "Sports and Wellness"},
+        {"number": 5, "title": "Culture and Tradition"}
+      ]
+    },
+    {
+      "grade": 6,
+      "subject": "Hindi",
+      "book": "मल्हार",
+      "board": "NCERT",
+      "code": "fhml1",
+      "chapters": [
+        {"number": 1, "title": "मातृभूमि"},
+        {"number": 2, "title": "गोल"},
+        {"number": 3, "title": "पहली बूँद"},
+        {"number": 4, "title": "हार की जीत"},
+        {"number": 5, "title": "रहीम के दोहे"},
+        {"number": 6, "title": "मेरी माँ"},
+        {"number": 7, "title": "जलाते चलो"},
+        {"number": 8, "title": "सत्रिया और बिहू नृत्य"},
+        {"number": 9, "title": "मैया मैं नहिं माखन खायो"},
+        {"number": 10, "title": "परीक्षा"},
+        {"number": 11, "title": "चेतक की वीरता"},
+        {"number": 12, "title": "हिंद महासागर में छोटा-सा हिंदुस्तान"},
+        {"number": 13, "title": "पेड़ की बात"}
+      ]
+    },
+    {
+      "grade": 6,
+      "subject": "Mathematics",
+      "book": "Ganita Prakash",
+      "board": "NCERT",
+      "code": "fegp1",
+      "chapters": [
+        {"number": 1, "title": "Patterns in Mathematics"},
+        {"number": 2, "title": "Lines and Angles"},
+        {"number": 3, "title": "Number Play"},
+        {"number": 4, "title": "Data Handling and Presentation"},
+        {"number": 5, "title": "Prime Time"},
+        {"number": 6, "title": "Perimeter and Area"},
+        {"number": 7, "title": "Fractions"},
+        {"number": 8, "title": "Playing with Constructions"},
+        {"number": 9, "title": "Symmetry"},
+        {"number": 10, "title": "The Other Side of Zero"}
+      ]
+    },
+    {
+      "grade": 6,
+      "subject": "Science",
+      "book": "Curiosity",
+      "board": "NCERT",
+      "code": "fecu1",
+      "chapters": [
+        {"number": 1, "title": "The Wonderful World of Science"},
+        {"number": 2, "title": "Diversity in the Living World"},
+        {"number": 3, "title": "Mindful Eating A Path to a Healthy Body"},
+        {"number": 4, "title": "Exploring Magnets"},
+        {"number": 5, "title": "Measurement of Length and Motion"},
+        {"number": 6, "title": "Materials Around Us"},
+        {"number": 7, "title": "Temperature and its Measurement"},
+        {"number": 8, "title": "A Journey through States of Water"},
+        {"number": 9, "title": "Methods of Separation in EverydayLife"},
+        {"number": 10, "title": "Living Creatures Exploring their Characteristics"},
+        {"number": 11, "title": "Nature’s Treasures"},
+        {"number": 12, "title": "Beyond Earth"}
+      ]
+    },
+    {
+      "grade": 6,
+      "subject": "Social Science",
+      "book": "Exploring Society India and Beyond",
+      "board": "NCERT",
+      "code": "fees1",
+      "chapters": [
+        {"number": 1, "title": "Locating Places on Earth"},
+        {"number": 2, "title": "Oceans and Continents"},
+        {"number": 3, "title": "Landforms and Life"},
+        {"number": 4, "title": "Timeline and Sources of History"},
+        {"number": 5, "title": "India That is Bharat"},
+        {"number": 6, "title": "The Beginnings of Indian Civilisation"},
+        {"number": 7, "title": "India’s Cultural Roots"},
+        {"number": 8, "title": "Unity in Diversity or Many in the One"},
+        {"number": 9, "title": "Family and Community"},
+        {"number": 10, "title": "Grassroots Democracy Part1 Governance"},
+        {"number": 11, "title": "Grassroots Democracy Part2 Local Government in Rural Area"},
+        {"number": 12, "title": "Grassroots Democracy Part3 Local Government in Urban Area"},
+        {"number": 13, "title": "The Value of Work"},
+        {"number": 14, "title": "Economic Activities Around US"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "Kannada",
+      "book": "ಸಿರಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-7",
+      "chapters": [
+        {"number": 1, "title": "ಪುಟ್ಟಜ್ಜಿ ಪುಟ್ಟಜ್ಜಿ ಕತೆ ಹೇಳು"},
+        {"number": 2, "title": "ಸೀನಸೆಟ್ಟರು ನಮ್ಮ ಟೀಚರು"},
+        {"number": 3, "title": "ಹಿಲ್ಟನ್ ಹೆಡ್ ಚಳವಳಿ"},
+        {"number": 4, "title": "ಮೈಲಾರ ಮಹಾದೇವ"},
+        {"number": 5, "title": "ಹುತ್ತರಿ ಹಾಡು"},
+        {"number": 6, "title": "ಸ್ವಾತಂತ್ರ್ಯ ಸ್ವರ್ಗ"},
+        {"number": 7, "title": "ಭಾಗ್ಯದ ಬಳೆಗಾರ"},
+        {"number": 8, "title": "ವಚನಗಳ ಭಾವಸಂಗಮ"},
+        {"number": 9, "title": "ಬಸವಣ್ಣನವರ ಜೀವನ ದರ್ಶನ"},
+        {"number": 10, "title": "ಗೊಂಬೆ ಕಲಿಸುವ ನೀತಿ"},
+        {"number": 11, "title": "ಪರಿಸರ ಸಮತೋಲನ"},
+        {"number": 12, "title": "ಚಗಳಿ ಇರುವೆ"},
+        {"number": 13, "title": "ಬಿಲ್ಲಹಬ್ಬ (ನಾಟಕ)"},
+        {"number": 14, "title": "ಸಂಕ್ರಾAತಿಯAದು ಸುಖ-ದುಃಖ"},
+        {"number": 15, "title": "ಹಚ್ಚೇವು ಕನ್ನಡದ ದೀಪ"},
+        {"number": 16, "title": "ಬಿಡುಗಡೆಯ ಹಾಡು"},
+        {"number": 17, "title": "ತಿರುಕನ ಕನಸು"},
+        {"number": 18, "title": "ಅಭಿಮನ್ಯು ಪರಾಕ್ರಮ"},
+        {"number": 19, "title": "ಸಾವಿತ್ರಿಬಾಯಿ ಫುಲೆ"},
+        {"number": 20, "title": "ರಮ್ಯಸೃಷ್ಟಿ"},
+        {"number": 21, "title": "ನನ್ನ ಬಾಲ್ಯ"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "English",
+      "book": "Poorvi",
+      "board": "NCERT",
+      "code": "gepr1",
+      "chapters": [
+        {"number": 1, "title": "Learning Together"},
+        {"number": 2, "title": "Wit and Humour"},
+        {"number": 3, "title": "Dreams and Discoveries"},
+        {"number": 4, "title": "Travel and Adventure"},
+        {"number": 5, "title": "Bravehearts"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "Hindi",
+      "book": "मल्हार",
+      "board": "NCERT",
+      "code": "ghml1",
+      "chapters": [
+        {"number": 1, "title": "माँ, कह एक कहानी"},
+        {"number": 2, "title": "तीन बुद्धिमान"},
+        {"number": 3, "title": "फूल और काँटे"},
+        {"number": 4, "title": "पानी रे पानी"},
+        {"number": 5, "title": "नहीं होना बीमार"},
+        {"number": 6, "title": "गिरिधर कविराय की कुंडलियाँ"},
+        {"number": 7, "title": "वर्षा बहार"},
+        {"number": 8, "title": "बिरजू महाराज से साक्षात्कार"},
+        {"number": 9, "title": "चिड़िया"},
+        {"number": 10, "title": "मीरा के पद"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "Mathematics",
+      "book": "Ganita Prakash · Part 1",
+      "board": "NCERT",
+      "code": "gegp1",
+      "chapters": [
+        {"number": 1, "title": "Large Numbers Around Us"},
+        {"number": 2, "title": "Arithmetic Expressions"},
+        {"number": 3, "title": "A Peek Beyond the Point"},
+        {"number": 4, "title": "Expressions using Letter Numbers"},
+        {"number": 5, "title": "Parallel and Intersecting Lines"},
+        {"number": 6, "title": "Number Play"},
+        {"number": 7, "title": "A Tale of Three Intersecting Lines"},
+        {"number": 8, "title": "Working with Fractions"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "Mathematics",
+      "book": "Ganita Prakash · Part 2",
+      "board": "NCERT",
+      "code": "gegp2",
+      "chapters": [
+        {"number": 1, "title": "Geometric Twins"},
+        {"number": 2, "title": "Operations with Integers"},
+        {"number": 3, "title": "Finding Common Ground"},
+        {"number": 4, "title": "Another Peek Beyond The Point"},
+        {"number": 5, "title": "Connecting the Dots"},
+        {"number": 6, "title": "Constructions and Tilings"},
+        {"number": 7, "title": "Finding the Unknown"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "Science",
+      "book": "Curiosity",
+      "board": "NCERT",
+      "code": "gecu1",
+      "chapters": [
+        {"number": 1, "title": "The Ever-Evolving World of Science"},
+        {"number": 2, "title": "Exploring Substances Acidic, Basic, and Neutral"},
+        {"number": 3, "title": "Electricity Circuits and their Components"},
+        {"number": 4, "title": "The World of Metals and Non-metals"},
+        {"number": 5, "title": "Changes Around Us Physical and Chemical"},
+        {"number": 6, "title": "Adolescence A Stage of Growth and Change"},
+        {"number": 7, "title": "Heat Transfer in Nature"},
+        {"number": 8, "title": "Measurement of Time and Motion"},
+        {"number": 9, "title": "Life Processes in Animals"},
+        {"number": 10, "title": "Life Processes in Plants"},
+        {"number": 11, "title": "Light Shadows and Reflections"},
+        {"number": 12, "title": "Earth, Moon, and the Sun"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "Social Science",
+      "book": "Exploring Society India and Beyond · Part 1",
+      "board": "NCERT",
+      "code": "gees1",
+      "chapters": [
+        {"number": 1, "title": "Geographical Diversity of India"},
+        {"number": 2, "title": "Understanding the Weather"},
+        {"number": 3, "title": "Climates of India"},
+        {"number": 4, "title": "New Beginnings • Cities and States"},
+        {"number": 5, "title": "The Rise of Empires"},
+        {"number": 6, "title": "The Age of Reorganisation"},
+        {"number": 7, "title": "The Gupta Era An Age of Tireless Creativity"},
+        {"number": 8, "title": "How the Land Becomes Sacred"},
+        {"number": 9, "title": "From the Rulers to the Ruled Types of Governments"},
+        {"number": 10, "title": "The Constitution of India — An Introduction"},
+        {"number": 11, "title": "From Barter to Money"},
+        {"number": 12, "title": "Understanding Markets"}
+      ]
+    },
+    {
+      "grade": 7,
+      "subject": "Social Science",
+      "book": "Exploring Society India and Beyond · Part 2",
+      "board": "NCERT",
+      "code": "gees2",
+      "chapters": [
+        {"number": 13, "title": "The Story of Indian Farming"},
+        {"number": 14, "title": "India and Her Neighbours"},
+        {"number": 15, "title": "Empires and Kingdoms • Sixth to Tenth Centuries"},
+        {"number": 16, "title": "Turning Tides • Eleventh and Twelfth Centuries"},
+        {"number": 17, "title": "India, a Home to Many"},
+        {"number": 18, "title": "The State, the Government, and You"},
+        {"number": 19, "title": "Infrastructure • Engine of India’s Development"},
+        {"number": 20, "title": "Banks and the Magic of Finance"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "Kannada",
+      "book": "ಸಿರಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-8",
+      "chapters": [
+        {"number": 1, "title": "ಮಗ್ಗದ ಸಾಹೇಬ"},
+        {"number": 2, "title": "ನೀರು ಕೊಡದ ನಾಡಿನಲ್ಲಿ"},
+        {"number": 3, "title": "ತಲಕಾಡಿನ ವೈಭವ"},
+        {"number": 4, "title": "ಸಾರ್ಥಕ ಬದುಕಿನ ಸಾಧಕ"},
+        {"number": 5, "title": "ಹೂವಾದ ಹುಡುಗಿ"},
+        {"number": 6, "title": "ಯಶೋಧರೆ"},
+        {"number": 7, "title": "ಅಮ್ಮ"},
+        {"number": 8, "title": "ಕನ್ನಡಿಗರ ತಾಯಿ"},
+        {"number": 9, "title": "ಸಣ್ಣ ಸಂಗತಿ"},
+        {"number": 10, "title": "ಗೆಳೆತನ"},
+        {"number": 11, "title": "ಭರವಸೆ"},
+        {"number": 12, "title": "ವಚನಾಮೃತ"},
+        {"number": 13, "title": "ಸೋಮೇಶ್ವರ ಶತಕ"},
+        {"number": 14, "title": "ಜೀವನ ದರ್ಶನ"},
+        {"number": 15, "title": "ರಾಮಧಾನ್ಯ ಚರಿತೆ"},
+        {"number": 16, "title": "ಕಟ್ಟುವೆವು ನಾವು"},
+        {"number": 17, "title": "ಸಾರ್ಥಕ"},
+        {"number": 18, "title": "ಆಹುತಿ"},
+        {"number": 19, "title": "ಮಗಳಿಗೆ ಬರೆದ ಪತ್ರ"},
+        {"number": 20, "title": "ಆಟೋರಿಕ್ಷಾದ ರಸಪ್ರಸಂಗಗಳು"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "English",
+      "book": "Poorvi",
+      "board": "NCERT",
+      "code": "hepr1",
+      "chapters": [
+        {"number": 1, "title": "Wit and Wisdom"},
+        {"number": 2, "title": "Values and Dispositions"},
+        {"number": 3, "title": "Mystery and Magic"},
+        {"number": 4, "title": "Environment"},
+        {"number": 5, "title": "Science and Curiosity"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "Hindi",
+      "book": "मल्हार",
+      "board": "NCERT",
+      "code": "hhml1",
+      "chapters": [
+        {"number": 1, "title": "स्वदेश"},
+        {"number": 2, "title": "गौरैया"},
+        {"number": 3, "title": "एक आशीर्वाद"},
+        {"number": 4, "title": "हरिद्वार"},
+        {"number": 5, "title": "कबीर के दोहे"},
+        {"number": 6, "title": "एक टोकरी भर मिट्टी"},
+        {"number": 7, "title": "मत बाँधो"},
+        {"number": 8, "title": "नए मेहमान"},
+        {"number": 9, "title": "आदमी का अनुपात"},
+        {"number": 10, "title": "तरुण के स्वप्न"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "Mathematics",
+      "book": "Ganita Prakash · Part 1",
+      "board": "NCERT",
+      "code": "hegp1",
+      "chapters": [
+        {"number": 1, "title": "A Square and a Cube"},
+        {"number": 2, "title": "Power Play"},
+        {"number": 3, "title": "A Story of Numbers"},
+        {"number": 4, "title": "Quadrilaterals"},
+        {"number": 5, "title": "Number Play"},
+        {"number": 6, "title": "We Distribute Yet Things Multiply"},
+        {"number": 7, "title": "Proportional Reasoning 1"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "Mathematics",
+      "book": "Ganita Prakash · Part 2",
+      "board": "NCERT",
+      "code": "hegp2",
+      "chapters": [
+        {"number": 1, "title": "Fractions in Disguise"},
+        {"number": 2, "title": "The Baudhāyana-Pythagoras Theorem"},
+        {"number": 3, "title": "Proportional Reasoning – 2"},
+        {"number": 4, "title": "Exploring Some Geometric Themes"},
+        {"number": 5, "title": "Tales by Dots and Lines"},
+        {"number": 6, "title": "Algebra Play"},
+        {"number": 7, "title": "Area"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "Science",
+      "book": "Curiosity",
+      "board": "NCERT",
+      "code": "hecu1",
+      "chapters": [
+        {"number": 1, "title": "Exploring the Investigative World of Science"},
+        {"number": 2, "title": "The Invisible Living World Beyond Our Naked Eye"},
+        {"number": 3, "title": "Health The Ultimate Treasure"},
+        {"number": 4, "title": "Electricity Magnetic and Heating Effects"},
+        {"number": 5, "title": "Exploring Forces"},
+        {"number": 6, "title": "Pressure Winds Storms and Cyclones"},
+        {"number": 7, "title": "Particulate Nature of Matter"},
+        {"number": 8, "title": "Nature of Matter Elements Compounds and Mixtures"},
+        {"number": 9, "title": "The Amazing World of Solutes Solvents and Solutions"},
+        {"number": 10, "title": "Light Mirrors and Lenses"},
+        {"number": 11, "title": "Keeping Time with the Skies"},
+        {"number": 12, "title": "How Nature Works in Harmony"},
+        {"number": 13, "title": "Our Home Earth a Unique Life Sustaining Planet"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "Social Science",
+      "book": "Exploring Society India and Beyond · Part 1",
+      "board": "NCERT",
+      "code": "hees1",
+      "chapters": [
+        {"number": 1, "title": "Natural Resources and Their Use"},
+        {"number": 2, "title": "Reshaping India’s Political Map"},
+        {"number": 3, "title": "The Rise of Marathas"},
+        {"number": 4, "title": "The Colonial Era in India"},
+        {"number": 5, "title": "Universal Franchise and India’s Electoral System"},
+        {"number": 6, "title": "The Parliamentary System Legislature and Executive"},
+        {"number": 7, "title": "Factors of Production"}
+      ]
+    },
+    {
+      "grade": 8,
+      "subject": "Social Science",
+      "book": "Exploring Society India and Beyond · Part 2",
+      "board": "NCERT",
+      "code": "hees2",
+      "chapters": [
+        {"number": 8, "title": "World Geography: Some Glimpses"},
+        {"number": 9, "title": "India’s Long Road to Independence"},
+        {"number": 10, "title": "A Journey Through Indian Architecture"},
+        {"number": 11, "title": "The Role of the Judiciary in Our Society"},
+        {"number": 12, "title": "Citizenship: Rights and Duties"},
+        {"number": 13, "title": "Dynamics of Population"},
+        {"number": 14, "title": "India’s Urban Landscape"},
+        {"number": 15, "title": "Cultural Currents: 13th to 17th Centuries"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "Kannada",
+      "book": "ಸಿರಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-9",
+      "chapters": [
+        {"number": 1, "title": "ಕನ್ನಡ ಮೌಲ್ವಿ"},
+        {"number": 2, "title": "ಬೆಡಗಿನ ತಾಣ ಜಯಪುರ"},
+        {"number": 3, "title": "ಧರ್ಮ ಸಮದೃಷ್ಟಿ"},
+        {"number": 4, "title": "ಆದರ್ಶ ಶಿಕ್ಷಕ ಸರ್ವಪಲ್ಲಿ ರಾಧಾಕೃಷ್ಣನ್"},
+        {"number": 5, "title": "ಪ್ರಜಾನಿಷ್ಠೆ"},
+        {"number": 6, "title": "ಜನಪದ ಕಲೆಗಳ ವೈಭವ"},
+        {"number": 7, "title": "ಊರುಭಂಗ"},
+        {"number": 8, "title": "ಹರಲೀಲೆ"},
+        {"number": 9, "title": "ಹೊಸ ಹಾಡು"},
+        {"number": 10, "title": "ಪಾರಿವಾಳ"},
+        {"number": 11, "title": "ಸಿರಿಯ ನಿನ್ನೆನ ಬಣ್ಣಿಪೆನು"},
+        {"number": 12, "title": "ನಿಯತಿಯನಾರ್ ಮೀರಿದಪರ್"},
+        {"number": 13, "title": "ಮರಳಿ ಮನೆಗೆ"},
+        {"number": 14, "title": "ತತ್ವ ಪದಗಳು"},
+        {"number": 15, "title": "ನಿನ್ನ ಮುತ್ತಿನ ಸತ್ತಿಗೆಯನ್ನಿಟ್ಟು ಸಲಹು"},
+        {"number": 16, "title": "ಕನ್ನಡ ನಾಡು ನುಡಿ"},
+        {"number": 17, "title": "ಗುಣಸಾಗರಿ ಪಂಡರೀಬಾಯಿ"},
+        {"number": 18, "title": "ರಂಜಾನ್ ಸುರುಕುಂಭ"},
+        {"number": 19, "title": "ನನ್ನಾಸೆ"},
+        {"number": 20, "title": "ಉರಿದ ಬದುಕು"},
+        {"number": 21, "title": "ಪುಟ್ಟ ಹಕ್ಕಿ"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "English",
+      "book": "Kaveri",
+      "board": "NCERT",
+      "code": "iebe1",
+      "chapters": [
+        {"number": 1, "title": "How I Taught My Grandmother to Read"},
+        {"number": 2, "title": "The Pot Maker Gifts of Grace Honouring Our Vocations"},
+        {"number": 3, "title": "Winds of Change Canvas of Soil"},
+        {"number": 4, "title": "VitaminM I Cannot Remember My Mother"},
+        {"number": 5, "title": "The World of Limitless Possibilities Nine Gold Medals"},
+        {"number": 6, "title": "Twin Melodies Friend Music"},
+        {"number": 7, "title": "Carrier of Words Words Words"},
+        {"number": 8, "title": "Appendix"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "Hindi",
+      "book": "गंगा",
+      "board": "NCERT",
+      "code": "ihga1",
+      "chapters": [
+        {"number": 1, "title": "दो बैलों की कथा"},
+        {"number": 2, "title": "क्या लिखूँ?"},
+        {"number": 3, "title": "संवादहीन"},
+        {"number": 4, "title": "ऐसी भी बातें होती हैं"},
+        {"number": 5, "title": "आखिरी चट्टान तक"},
+        {"number": 6, "title": "रीढ़ की हड्डी"},
+        {"number": 7, "title": "मैं और मेरा देश"},
+        {"number": 8, "title": "पद"},
+        {"number": 9, "title": "राम-लक्ष्मण-परशुराम संवाद"},
+        {"number": 10, "title": "भारति, जय, विजयकरे!"},
+        {"number": 11, "title": "झाँसी की रानी"},
+        {"number": 12, "title": "घर की याद"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "Mathematics",
+      "book": "Ganita Manjari · Part 1",
+      "board": "NCERT",
+      "code": "iemh1",
+      "chapters": [
+        {"number": 1, "title": "Orienting Yourself The Use of Coordinates"},
+        {"number": 2, "title": "Introduction to Linear Polynomials"},
+        {"number": 3, "title": "The World of Numbers"},
+        {"number": 4, "title": "Exploring Algebraic Identities"},
+        {"number": 5, "title": "I’m Up and Down and Round and Round"},
+        {"number": 6, "title": "Measuring Space Perimeter and Area"},
+        {"number": 7, "title": "The Mathematics of Maybe Introduction to Probability"},
+        {"number": 8, "title": "Predicting What Comes Next Exploring Sequences and Progressions"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "Mathematics",
+      "book": "Ganita Manjari · Part 2",
+      "board": "NCERT",
+      "code": "iemh2",
+      "chapters": [
+        {"number": 9, "title": "Propositions and their Converses"},
+        {"number": 10, "title": "How Quantities Combine: Understanding Data"},
+        {"number": 11, "title": "The World of Algorithms"},
+        {"number": 12, "title": "Quadrilaterals"},
+        {"number": 13, "title": "Two Variables, One Line"},
+        {"number": 14, "title": "Math of Space: Surface Area and Volume"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "Science",
+      "book": "Exploration",
+      "board": "NCERT",
+      "code": "iesc1",
+      "chapters": [
+        {"number": 1, "title": "Exploration: Entering the World of Secondary Science"},
+        {"number": 2, "title": "Cell: The Building Block of Life"},
+        {"number": 3, "title": "Tissues in Action"},
+        {"number": 4, "title": "Describing Motion Around Us"},
+        {"number": 5, "title": "Exploring Mixtures and their Separation"},
+        {"number": 6, "title": "How Forces Affect Motion"},
+        {"number": 7, "title": "Work, Energy, and Simple Machines"},
+        {"number": 8, "title": "Journey Inside the Atom"},
+        {"number": 9, "title": "Atomic Foundations of Matter"},
+        {"number": 10, "title": "Sound Waves: Characteristics and Applications"},
+        {"number": 11, "title": "Reproduction: How Life Continues"},
+        {"number": 12, "title": "Patterns in Life: Diversity and Classification"},
+        {"number": 13, "title": "Earth as a System: Energy, Matter, and Life"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "Social Science",
+      "book": "Understanding Society India and Beyond · Part 1",
+      "board": "NCERT",
+      "code": "iest1",
+      "chapters": [
+        {"number": 1, "title": "Understanding Social Science"},
+        {"number": 2, "title": "Shaping of the Earth’s Surface"},
+        {"number": 3, "title": "Atmosphere and Climate"},
+        {"number": 4, "title": "Early Humans and Beginning of Civilisation"},
+        {"number": 5, "title": "State and Society up to 1000 CE"},
+        {"number": 6, "title": "Democracy"},
+        {"number": 7, "title": "Elections"},
+        {"number": 8, "title": "Building Blocks in Economics: The Problem of Choice"},
+        {"number": 9, "title": "The Price Puzzle: What Drives the Market"}
+      ]
+    },
+    {
+      "grade": 9,
+      "subject": "Social Science",
+      "book": "Understanding Society India and Beyond · Part 2",
+      "board": "NCERT",
+      "code": "iest2",
+      "chapters": [
+        {"number": 10, "title": "Oceans and Life"},
+        {"number": 11, "title": "Life on Earth"},
+        {"number": 12, "title": "Resistance and Resilience (1000–1700 CE)"},
+        {"number": 13, "title": "Governance and Public Policy"},
+        {"number": 14, "title": "Managing Your Personal Finances"},
+        {"number": 15, "title": "From Ideas to Startups"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Kannada",
+      "book": "ಸಿರಿ ಕನ್ನಡ",
+      "board": "KTBS",
+      "code": "ktbs-kn-10",
+      "chapters": [
+        {"number": 1, "title": "ಯುದ್ಧ"},
+        {"number": 2, "title": "ಶಬರಿ"},
+        {"number": 3, "title": "ಲಂಡನ್ ನಗರ"},
+        {"number": 4, "title": "ಭಾಗ್ಯಶಿಲ್ಪಿಗಳು"},
+        {"number": 5, "title": "ಎದೆಗೆ ಬಿದ್ದ ಅಕ್ಷರ"},
+        {"number": 6, "title": "ವ್ಯಾಘ್ರಗೀತೆ"},
+        {"number": 7, "title": "ವೃಕ್ಷಸಾಕ್ಷಿ"},
+        {"number": 8, "title": "ಸುಕುಮಾರ ಸ್ವಾಮಿಯ ಕಥೆ"},
+        {"number": 9, "title": "ಸಂಕಲ್ಪ ಗೀತೆ"},
+        {"number": 10, "title": "ಹಕ್ಕಿ ಹಾರುತಿದೆ ನೋಡಿದಿರಾ"},
+        {"number": 11, "title": "ಹಲಗಲಿ ಬೇಡರು"},
+        {"number": 12, "title": "ಕೌರವೇಂದ್ರನ ಕೊಂದೆ ನೀನು"},
+        {"number": 13, "title": "ಹಸುರು"},
+        {"number": 14, "title": "ಛಲಮನೆ ಮೆರೆವೆಂ"},
+        {"number": 15, "title": "ವೀರಲವ"},
+        {"number": 16, "title": "ಕೆಮ್ಮನೆ ಮೀಸೆವೊತ್ತನೇ"},
+        {"number": 17, "title": "ಸ್ವಾಮಿ ವಿವೇಕಾನಂದರ ಚಿಂತನೆಗಳು"},
+        {"number": 18, "title": "ವಸಂತ ಮುಖ ತೋರಲಿಲ್ಲ"},
+        {"number": 19, "title": "ಭಗತ್ ಸಿಂಗ್"},
+        {"number": 20, "title": "ಮೃಗ ಮತ್ತು ಸುಂದರಿ"},
+        {"number": 21, "title": "ಜನಪದ ಒಗಟುಗಳು"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "English",
+      "book": "First Flight",
+      "board": "NCERT",
+      "code": "jeff1",
+      "chapters": [
+        {"number": 1, "title": "A Letter to God · Dust of Snow · Fire and Ice"},
+        {"number": 2, "title": "Nelson Mandela · A Tiger in the Zoo"},
+        {"number": 3, "title": "Stories About Flying · How to Tell Wild Animals · The Ball Poem"},
+        {"number": 4, "title": "From the Diary of Anne Frank · Amanda!"},
+        {"number": 5, "title": "Glimpses of India · The Trees"},
+        {"number": 6, "title": "Mijbil the Otter · Fog"},
+        {"number": 7, "title": "Madam Rides the Bus · The Tale of Custard the Dragon"},
+        {"number": 8, "title": "The Sermon at Benares · For Anne Gregory"},
+        {"number": 9, "title": "The Proposal"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "English",
+      "book": "Footprints Without Feet",
+      "board": "NCERT",
+      "code": "jefp1",
+      "chapters": [
+        {"number": 1, "title": "A Triumph of Surgery"},
+        {"number": 2, "title": "The Thief’s Story"},
+        {"number": 3, "title": "The Midnight Visitor"},
+        {"number": 4, "title": "A Question of Trust"},
+        {"number": 5, "title": "Footprints Without Feet"},
+        {"number": 6, "title": "The Making of a Scientist"},
+        {"number": 7, "title": "The Necklace"},
+        {"number": 8, "title": "Bholi"},
+        {"number": 9, "title": "The Book that Saved the Earth"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Hindi",
+      "book": "Kshitij-2",
+      "board": "NCERT",
+      "code": "jhks1",
+      "chapters": [
+        {"number": 1, "title": "सूरदास – पद"},
+        {"number": 2, "title": "राम-लक्ष्मण-परशुराम संवाद"},
+        {"number": 3, "title": "आत्मकथ्य"},
+        {"number": 4, "title": "उत्साह और अट नहीं रही है"},
+        {"number": 5, "title": "यह दंतुरित मुसकान और फसल"},
+        {"number": 6, "title": "संगतकार"},
+        {"number": 7, "title": "नेताजी का चश्मा"},
+        {"number": 8, "title": "बालगोबिन भगत"},
+        {"number": 9, "title": "लखनवी अंदाज़"},
+        {"number": 10, "title": "एक कहानी यह भी"},
+        {"number": 11, "title": "नौबतखाने में इबादत"},
+        {"number": 12, "title": "संस्कृति"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Hindi",
+      "book": "Kritika",
+      "board": "NCERT",
+      "code": "jhkr1",
+      "chapters": [
+        {"number": 1, "title": "माता का अँचल"},
+        {"number": 2, "title": "साना-साना हाथ जोड़ि"},
+        {"number": 3, "title": "मैं क्यों लिखता हूँ?"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Hindi",
+      "book": "Sparsh",
+      "board": "NCERT",
+      "code": "jhsp1",
+      "chapters": [
+        {"number": 1, "title": "कबीर – साखियाँ"},
+        {"number": 2, "title": "मीरा – पद"},
+        {"number": 3, "title": "मनुष्यता"},
+        {"number": 4, "title": "पर्वत प्रदेश में पावस"},
+        {"number": 5, "title": "तोप"},
+        {"number": 6, "title": "कर चले हम फ़िदा"},
+        {"number": 7, "title": "आत्मत्राण"},
+        {"number": 8, "title": "बड़े भाई साहब"},
+        {"number": 9, "title": "डायरी का एक पन्ना"},
+        {"number": 10, "title": "तताँरा-वामीरो कथा"},
+        {"number": 11, "title": "तीसरी कसम के शिल्पकार शैलेंद्र"},
+        {"number": 12, "title": "अब कहाँ दूसरे के दुख से दुखी होने वाले"},
+        {"number": 13, "title": "पतझर में टूटी पत्तियाँ"},
+        {"number": 14, "title": "कारतूस"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Hindi",
+      "book": "Sanchayan Bhag-2",
+      "board": "NCERT",
+      "code": "jhsy1",
+      "chapters": [
+        {"number": 1, "title": "हरिहर काका"},
+        {"number": 2, "title": "सपनों के-से दिन"},
+        {"number": 3, "title": "टोपी शुक्ला"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Mathematics",
+      "book": "Mathematics",
+      "board": "NCERT",
+      "code": "jemh1",
+      "chapters": [
+        {"number": 1, "title": "Real numbers"},
+        {"number": 2, "title": "Polynomials"},
+        {"number": 3, "title": "Pairs of linear equations"},
+        {"number": 4, "title": "Quadratic equations"},
+        {"number": 5, "title": "Arithmetic progressions"},
+        {"number": 6, "title": "Triangles"},
+        {"number": 7, "title": "Coordinate geometry"},
+        {"number": 8, "title": "Introduction to trigonometry"},
+        {"number": 9, "title": "Applications of trigonometry"},
+        {"number": 10, "title": "Circles"},
+        {"number": 11, "title": "Areas related to circles"},
+        {"number": 12, "title": "Surface areas and volumes"},
+        {"number": 13, "title": "Statistics"},
+        {"number": 14, "title": "Probability"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Science",
+      "book": "Science",
+      "board": "NCERT",
+      "code": "jesc1",
+      "chapters": [
+        {"number": 1, "title": "Chemical reactions and equations"},
+        {"number": 2, "title": "Acids, bases and salts"},
+        {"number": 3, "title": "Metals and non-metals"},
+        {"number": 4, "title": "Carbon and its compounds"},
+        {"number": 5, "title": "Life processes"},
+        {"number": 6, "title": "Control and coordination"},
+        {"number": 7, "title": "Reproduction"},
+        {"number": 8, "title": "Heredity"},
+        {"number": 9, "title": "Light – reflection and refraction"},
+        {"number": 10, "title": "Human eye and the colourful world"},
+        {"number": 11, "title": "Electricity"},
+        {"number": 12, "title": "Magnetic effects of electric current"},
+        {"number": 13, "title": "Our environment"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Social Science",
+      "book": "Contemporary India II",
+      "board": "NCERT",
+      "code": "jess1",
+      "chapters": [
+        {"number": 1, "title": "Resources and development"},
+        {"number": 2, "title": "Forests and wildlife"},
+        {"number": 3, "title": "Water resources"},
+        {"number": 4, "title": "Agriculture"},
+        {"number": 5, "title": "Minerals and energy"},
+        {"number": 6, "title": "Manufacturing"},
+        {"number": 7, "title": "National economy"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Social Science",
+      "book": "Understanding Economic Development",
+      "board": "NCERT",
+      "code": "jess2",
+      "chapters": [
+        {"number": 1, "title": "Development"},
+        {"number": 2, "title": "Economic sectors"},
+        {"number": 3, "title": "Money and credit"},
+        {"number": 4, "title": "Globalisation"},
+        {"number": 5, "title": "Consumer rights"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Social Science",
+      "book": "India and the Contemporary World II",
+      "board": "NCERT",
+      "code": "jess3",
+      "chapters": [
+        {"number": 1, "title": "Nationalism in Europe"},
+        {"number": 2, "title": "Nationalism in India"},
+        {"number": 3, "title": "Making of a global world"},
+        {"number": 4, "title": "Industrialisation"},
+        {"number": 5, "title": "Print culture"}
+      ]
+    },
+    {
+      "grade": 10,
+      "subject": "Social Science",
+      "book": "Democratic Politics II",
+      "board": "NCERT",
+      "code": "jess4",
+      "chapters": [
+        {"number": 1, "title": "Power sharing"},
+        {"number": 2, "title": "Federalism"},
+        {"number": 3, "title": "Gender, religion and caste"},
+        {"number": 4, "title": "Political parties"},
+        {"number": 5, "title": "Outcomes of democracy"}
+      ]
+    }
+  ]
+}
+
+;
 // English print is extracted locally. The reviewed text is the only chat input.
 const paper=$('paper'),lens=$('lens'),report=t=>$('scan').textContent=t;
 let lensStream,lensId=0,pdfDoc,pageNum=1,ocrLoader,scanning=false;
@@ -24,7 +1561,7 @@ function paint(src,w,h){
 // Page metadata survives a chapter switch. Only a few full-size raster images stay hot.
 const pdfPaging=(()=>{
  const sessions=new WeakMap(),positions=new Map(),images=new Map(),cache=new Map();
- async function open(file,limit=Infinity){
+ async function open(file,limit=Infinity,scope="",ocr="eng"){
   const pdf=await import('./reader/pdf.min.mjs');
   pdf.GlobalWorkerOptions.workerSrc=new URL('./reader/pdf.worker.min.mjs',document.baseURI).href;
   const data=await file.arrayBuffer();
@@ -34,7 +1571,8 @@ const pdfPaging=(()=>{
   const totalPages=doc.numPages;
   if(totalPages>limit){await doc.destroy();throw Error('Too many pages')}
   const pages=Array.from({length:totalPages},(_,i)=>({pageNumber:i+1,totalPages,rawText:'',structuredBlocks:[],pageImageRef:docHash+':'+i}));
-  sessions.set(doc,{docHash,file,pages,get activePageIndex(){return positions.get(docHash)??0}});
+  const positionKey=scope+"|"+docHash;
+  sessions.set(doc,{docHash,file,pages,scope,ocr,positionKey,get activePageIndex(){return positions.get(positionKey)??0}});
   return doc
  }
  function remember(map,key,value,max){
@@ -44,11 +1582,11 @@ const pdfPaging=(()=>{
  function select(doc,index){
   const state=sessions.get(doc);
   if(!state.pages[index])throw RangeError('Page unavailable');
-  positions.set(state.docHash,index)
+  positions.set(state.positionKey,index)
  }
  async function load(doc,index,progress){
   const state=sessions.get(doc),item=state.pages[index],ref=item.pageImageRef;
-  const key=[ref,lang,schoolMode()].join(':');
+  const key=[ref,state.ocr,state.scope,lang,schoolMode()].join(':');
   let canvas=images.get(ref),entry=cache.get(key);
   if(!canvas||!entry){
    const page=await doc.getPage(index+1);
@@ -61,8 +1599,9 @@ const pdfPaging=(()=>{
     }
     if(!entry){
      let rows=item.rows||documentLesson.pdfRows((await page.getTextContent().catch(()=>({items:[]}))).items,viewport);
-     if(!item.rows&&!rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text))){
-      try{rows=await scanPrint(canvas,progress)}
+     const readable=state.ocr==='kan'?/[\u0c80-\u0cff]/:state.ocr==='hin'?/[\u0900-\u097f]/:null;
+     if(!item.rows&&!(readable?rows.some(r=>readable.test(r.text)):rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text)))){
+      try{const scanned=await scanPrint(canvas,progress,state.ocr);if(scanned.length)rows=scanned}
       catch{progress(window.studioText('Unable to read this scan. The original page is available.'));return {canvas,blocks:[],text:''}}
      }
      item.rows=rows;
@@ -125,14 +1664,14 @@ function preview(){
 async function extract(){
  preview();showDocument(documentLesson.parse(await scanPrint(paper),paper,pageNum),paper)
 }
-async function scanPrint(canvas,progress=report){
+async function scanPrint(canvas,progress=report,ocr="eng"){
  const path=new URL('./reader/',document.baseURI).href;
  if(!ocrLoader)ocrLoader=new Promise((yes,no)=>{const s=document.createElement('script');s.src=path+'tesseract.min.js';s.onload=yes;s.onerror=()=>{ocrLoader=null;no(Error())};document.head.append(s)});
  await ocrLoader;
  let worker;
  const timeout=(fn,ms)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),ms);fn.then(resolve,reject).finally(()=>clearTimeout(timer))});
  try{
- worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress(window.studioText('Print recognition failed. Type the question.'))}),40000);
+ worker=await timeout(Tesseract.createWorker(ocr,1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading '+ocr+' · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress(window.studioText('Print recognition failed. Type the question.'))}),40000);
  const r=await timeout(worker.recognize(canvas,{},{text:true,blocks:true}),75000);return documentLesson.scanRows(r.data,canvas)
  }finally{if(worker)await worker.terminate()}
 }
@@ -153,8 +1692,8 @@ function refreshScan(){
  const index=pdfPaging.state(pdfDoc).activePageIndex;
  if(index!==pageNum-1||currentPage?.variant!==lang+'-'+schoolMode())scan(()=>pdfPage(index+1))
 }
-async function openScan(file,explain=false){
- pdfDoc=await pdfPaging.open(file);explainPages=explain;
+async function openScan(file,explain=false,context){
+ pdfDoc=await pdfPaging.open(file,Infinity,context?.scope,context?.ocr);explainPages=explain;
  return pdfPage(pdfPaging.state(pdfDoc).activePageIndex+1)
 }
 $('earlier').onclick=()=>scan(()=>pdfPage(pageNum-1));$('later').onclick=()=>scan(()=>pdfPage(pageNum+1));
@@ -966,6 +2505,16 @@ function chapterTitle(title){
  return title.replace(/\b(Chapter|Unit|Project)\b/gi,key=>ui(key[0].toUpperCase()+key.slice(1).toLowerCase()))
   .replace(/^((?:[^\d]*\d+[ .·:–—-]*)?)(.*)$/,(_,prefix,name)=>prefix+ui(name))
 }
+// Keep CIET tracks and practice notes available alongside the ordered textbooks.
+const orderedBooks=typeof syllabusCatalog==='undefined'?[]:syllabusCatalog.books.map(item=>{
+ const {grade:g,subject:s,book:t,code:c,board,chapters}=item;
+ const base=books.find(b=>b.g===g&&b.c===c&&!b.strand&&!b.custom);
+ const aligned=base?.rows.length===chapters.length;
+ return {g,s,t,c,board,textbook:board==='NCERT',portal:syllabusCatalog.sources[board],
+  ids:aligned?base.ids:undefined,a:aligned?base.a:undefined,
+  rows:chapters.map(({title},i)=>[title,aligned?base.rows[i][1]:'']),numbers:chapters.map(x=>x.number)}
+});
+const ordered=(g,s)=>orderedBooks.filter(b=>b.g===g&&b.s===s);
 let catalog=[];
 if(typeof backend!=='undefined'&&typeof fetch==='function')window.ncertCatalogReady=fetch(backend?'/api/ncert/catalog':'./ncert_manifest.json',{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(items=>{
  if(!Array.isArray(items))return;
@@ -974,6 +2523,8 @@ if(typeof backend!=='undefined'&&typeof fetch==='function')window.ncertCatalogRe
  return true
 }).catch(()=>{});
 function edition(item){
+ const selected=ordered(item.grade,item.subject).find(b=>b.c===item.code);
+ if(selected)return selected;
  const existing=books.find(b=>b.g===item.grade&&b.c===item.code&&!b.custom&&!b.strand&&b.rows.length===item.chapters);
  if(existing&&existing.rows.every(([title],j)=>Number(title.match(/^chapter[ -]*(\d+)/i)?.[1]||j+1)===j+1))return existing;
  return {g:item.grade,s:item.subject,c:item.code,t:item.title,textbook:true,
@@ -988,6 +2539,7 @@ let pdf9,numbered=false;
 function releasePdf(){numbered=false;pdf9?.destroy();pdf9=null}
 const stopReading=()=>{window.halt10?.();document.querySelectorAll('#school audio').forEach(a=>a.pause());pause()};
 function move(g,s='',b=null,i=-1){
+ if(s&&!b)b=ordered(g,s)[0];
  if(s&&!b){
  const options=books.filter(x=>x.g===g&&x.s===s&&!x.custom&&!x.strand);
  const editions=catalog.filter(x=>x.grade===g&&x.subject===s);
@@ -1026,15 +2578,15 @@ function draw(){window.halt10?.();
  if(!grade&&!backend)window.chapterFolder?.($add(root,'div','','links'),()=>catalog);
  if(!grade){$add(root,'p','Pick a class to open subjects, books and study notes. Or go straight to an interactive lesson.');for(const g of [5,10]){let t=$add(root,'div','','apart');$add(t,'h3','Class '+g+' · Visual lessons');button(t,'All subjects →',()=>move(g));pickGrade(root,g)}return}
  const editions=catalog.filter(x=>x.grade===grade);
- const allBooks=books.filter(x=>x.g===grade);
+ const allBooks=[...orderedBooks,...books].filter(x=>x.g===grade);
  const list=allBooks.filter(x=>!(x.custom&&allBooks.some(y=>y.s===x.s&&!y.custom))&&!(x.actual&&allBooks.some(y=>y.c===x.c&&y.s===x.s&&!y.actual))),subjects=[...new Set([...list.map(x=>x.s),...editions.map(x=>x.subject)])].sort(window.subjectOrder);
  if(!subject){const more=$add(root,'div','','choose5');$add(more,'h3','Select a subject');const flow=$add(more,'div','','sub5');
  for(const s of subjects){
  let subset=list.filter(b=>b.s===s),total=subset.reduce((n,b)=>n+b.rows.length,0);
  const b=button(flow,'',()=>move(grade,s));$add(b,'small',({'Mathematics':'∑','Science':'⚗','English':'Aa','Social Science':'◎','Hindi':'अ','Kannada':'ಕ','Physics':'λ','Biology':'♧','Chemistry':'⚛','Physical Education':'↗','Arts':'✎','Economics':'₹'})[s]||'▤');
- const body=$add(b,'span');$add(body,'strong',s);$add(body,'span',!subset.length?'NCERT':subset.every(x=>x.custom)?'Guided study':'');
+ const body=$add(b,'span');$add(body,'strong',s);$add(body,'span',subset[0]?.board==='KTBS'?'State · KTBS':!subset.length?'NCERT':subset.every(x=>x.custom)?'Guided study':'');
  }
- if(grade===5)$add(root,'p','Science and Social Science organise the chapters of Our Wondrous World by theme. Kannada activities are supplementary.','foot');
+ if(grade===5)$add(root,'p','Science and Social Science share Our Wondrous World.','foot');
  }
  let navs=$add(root,'div','','pad');
  if(subject){
@@ -1052,6 +2604,14 @@ function draw(){window.halt10?.();
  for(const [term,page] of Object.entries(terms))link(items,term+' · p. '+page,url+'#page='+page)
  }
  if(!subject)return
+ const core=ordered(grade,subject);
+ if(core.length){
+  const bar=$add(root,'div','','links');
+  const pick=$add(bar,'select');pick.ariaLabel='Choose book';pick.style.maxWidth='100%';
+  const choices=core.concat(allBooks.filter(b=>b.s===subject&&!b.board&&!b.strand&&!core.some(x=>x.c===b.c&&x.rows.length===b.rows.length)));
+  for(const [i,b] of choices.entries())pick.add(new Option((b.board==='KTBS'?'State · KTBS':b.board||'Extra')+' · '+b.t+' ('+b.rows.length+')',i,false,b===book));
+  pick.onchange=()=>move(grade,subject,choices[+pick.value])
+ }
  const available=editions.filter(x=>x.subject===subject);
  if(available.length){
   const bar=$add(root,'div','','links'),label=$add(bar,'label','NCERT textbook ');
@@ -1070,12 +2630,12 @@ function draw(){window.halt10?.();
  }
  return;
  }else{
- const bar=$add(root,'div','','links');if(list.filter(x=>x.s===subject).length>1)button(bar,'Books',()=>move(grade,subject));$add(bar,'h3',book.t);
- if(!book.custom)link(bar,'NCERT textbook',book.c?portal+'?'+book.c+'=0-'+({jeff1:9,fees1:14,aejm1:13,iemh1:15,iebe1:11}[book.c]||book.rows.length):portal);
- if(grade>=9&&subject!=='Hindi'){const syllabusRow=(cb[grade]||[]).find(([s])=>s===subject||s.startsWith(subject+' '));if(syllabusRow)link(bar,'CBSE syllabus',syllabusRow[1])}
+ const bar=$add(root,'div','','links');if(!core.length&&list.filter(x=>x.s===subject).length>1)button(bar,'Books',()=>move(grade,subject));$add(bar,'h3',book.t);
+ if(!book.custom&&!book.board)link(bar,'NCERT textbook',book.c?portal+'?'+book.c+'=0-'+({jeff1:9,fees1:14,aejm1:13,iemh1:15,iebe1:11}[book.c]||book.rows.length):portal);
+ if(grade>=9&&subject!=='Hindi'&&book.board!=='KTBS'){const syllabusRow=(cb[grade]||[]).find(([s])=>s===subject||s.startsWith(subject+' '));if(syllabusRow)link(bar,'CBSE syllabus',syllabusRow[1])}
  if(book.a&&subject!=='Hindi')link(bar,'CIET audio index','https://ciet.ncert.gov.in/audio-book/'+book.a);
  const shelves=$add(root,'div','','both'),items=$add(shelves,'div','','chapters');
- book.rows.forEach(([t,u],i)=>{let b=button(items,t.match(/^(Chapter|Unit|Project|पाठ|\d)/i)?chapterTitle(t):(i+1)+'. '+chapterTitle(t),()=>move(grade,subject,book,i),i===row);if(i===row)items.scrollTop=b.offsetTop-20});
+ book.rows.forEach(([t,u],i)=>{let b=button(items,book.board?book.numbers[i]+'. '+chapterTitle(t):t.match(/^(Chapter|Unit|Project|पाठ|\d)/i)?chapterTitle(t):(i+1)+'. '+chapterTitle(t),()=>move(grade,subject,book,i),i===row);if(i===row)items.scrollTop=b.offsetTop-20});
  let panel=$add(shelves,'div','','chapterpanel');
  if(row<0){$add(panel,'h3',window.studioText('Pick a chapter, unit or audio track'));$add(panel,'p','Listen to an available recording or add the matching chapter PDF to find passages by page. You can also ask a question in your lesson language.')}
  else chapter(panel);
@@ -1090,25 +2650,63 @@ function chapter(p){
  const [title,url]=book.rows[row];$add(p,'h3',chapterTitle(title));
  const note10=newNotes[book.ids?.[row]];
  const downloads=$add(p,'div','','links chapterDownloads');
+ const board=book.board==='KTBS'?'State · KTBS':'NCERT';
+ const open=link(downloads,board+' · '+tr('Open textbook','पाठ्यपुस्तक खोलें','ಪಠ್ಯಪುಸ್ತಕ ತೆರೆಯಿರಿ','பாடநூலைத் திற'),book.portal||portal);
+ open.className='outline';
+ button(downloads,ui('Scan downloaded PDF'),()=>{file.value='';file.click()});
+ const tools10=$add(p,'div','','links tools10');
+ const ready=$add(p,'small','','sceneBadge');ready.role='status';
+ const directActions=$add(p,'div','','links');
+ const simple=$add(p,'section','','example5');simple.hidden=true;
  const slot=$add(p,'div','','slot10');
  const reader=schoolMode()===0;
+ let queueKey='',activeText='',activePage=0,activeResult,signs=reader;
  const show10=(list,source)=>{
  window.halt10?.();slot.replaceChildren();
- if(reader)window.follow10(slot,chapterTitle(title),list,source);
+ window.follow10(slot,chapterTitle(title),list,source,0,queueKey);
  };
  if(reader&&note10)show10([note10.slice(3,5).join('\n\n')],'Luma study guide');
- if(reader&&!note10)show10([chapterTitle(title)],ui('Add full chapter PDF'));
- const tools10=$add(p,'div','','links tools10');
+
  if(reader&&book.c==='gecu1'&&row===11){
  button(tools10,'Watch six signs',()=>{schoolPlayer('Space · ISL vocabulary');const v=$add($('media'),'video');v.controls=true;v.playsInline=true;v.src='./sign-reel10.mp4';v.play().catch(()=>{});link($('media'),'Download practice video','./sign-reel10.mp4').download='Luma-Sign-and-Read.mp4'},true);
  button(tools10,'Practise Earth · Sun · Moon',()=>{show10(['Earth. Sun. Moon. Star. Day. Night.'],'Key signs');slot.querySelector('button').click()});
  }
  if(reader&&note10)button(tools10,'Read study guide',()=>{show10([note10.slice(3,5).join('\n\n')],'Luma study guide');slot.scrollIntoView({block:'start',behavior:'instant'})});
- const upload10=button(tools10,ui('Add full chapter PDF'),()=>file.click(),!note10);
+ button(downloads,ui('Add full chapter PDF'),()=>{file.value='';file.click()},!note10);
+ const guide=note10?.slice(3,5).join(' ')||'';
+ function updateActions(index,text,result){
+  activePage=index;activeText=text||'';activeResult=result;
+  simple.hidden=true;simple.replaceChildren();
+  ready.textContent=text===null?ui('Reading chapter…'):pages.length?
+   (text?'✓ '+tr('Ready','तैयार','ಸಿದ್ಧ','தயார்')+' · '+(index+1)+' / '+pages.length:ui('No readable text on this page.')):
+   tr('Download PDF → Scan to generate animation & ISL','PDF डाउनलोड करें → एनिमेशन और ISL के लिए स्कैन करें','PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ → ಅನಿಮೇಷನ್ ಮತ್ತು ISL ಗಾಗಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ','PDF பதிவிறக்கி அனிமேஷன் மற்றும் ISL பெற ஸ்கேன் செய்யவும்');
+  for(const b of directActions.children)b.disabled=text===null
+ }
+ const action=(name,run)=>button(directActions,name,()=>{
+  if(!activeText){file.value='';file.click();return}
+  pause();window.halt10?.();run()
+ });
+ action(tr('Simplified text','सरल पाठ','ಸರಳ ಪಠ್ಯ','எளிய உரை'),()=>{
+  simple.hidden=false;simple.replaceChildren();
+  const bullets=activeResult?.blocks.filter(b=>b.type!=='teacher_note'&&b.type!=='heading').flatMap(b=>b.narration_bullets);
+  const lines=window.shortNarration(bullets?.length?bullets:[activeText],12);
+  for(const line of (lines.length?lines:[activeText]).slice(0,8))$add(simple,'p',line);
+  simple.scrollIntoView({block:'nearest'})
+ });
+ action(tr('Animated explanation','एनिमेशन से समझें','ಅನಿಮೇಷನ್ ವಿವರಣೆ','அசைவூட்ட விளக்கம்'),()=>{
+  const first=activeResult?.blocks.find(b=>b.type!=='teacher_note'&&b.type!=='heading'&&b.narration_bullets.length);
+  if(first)return playDocument(documentLesson.plan(activeResult.blocks,first,activeResult.canvas,true));
+  if(teachingBeats([activeText]).length)window.playChapterText(chapterTitle(title),activeText);else ready.textContent=ui('No readable text on this page.')
+ });
+ action(tr('Sign & read (ISL)','संकेत और पठन (ISL)','ಸಂಕೇತ ಮತ್ತು ಓದು (ISL)','சைகையுடன் படி (ISL)'),()=>{
+  signs=true;
+  if(!slot.querySelector('.follow10'))show10([activeText],pages.length?'Page '+(activePage+1)+' of '+pages.length:'Luma study guide');
+  slot.scrollIntoView({block:'center'});slot.querySelector('.control10 button')?.click()
+ });
+ updateActions(0,guide);
  const loading10=$add(p,'small','');loading10.role='status';
  const deck=$add(p,'div','','book13');
- const originalFirst=()=>{slot.before(loading10,deck);tools10.hidden=true;field.hidden=true;file.hidden=true;
-  if(!p.querySelector('.changeSource'))button(p,ui('Use a different chapter file'),()=>{tools10.hidden=false;field.hidden=false;file.hidden=false}).classList.add('changeSource')};
+ const originalFirst=()=>{slot.before(loading10,deck);field.hidden=true;file.hidden=true;};
  if((book.c==='gecu1'&&row===9)||(book.c==='jesc1'&&row===4))button(tools10,'Photosynthesis lab',()=>plant11(),true);
  window.depthPane(p,book,row);
  const known=book.ids?.[row]!=null;
@@ -1138,7 +2736,9 @@ function chapter(p){
  const recording=p.querySelector('.audio9');if(recording){recording.style.position='sticky';recording.style.top='74px';recording.style.zIndex='2'}
  function renderPages(){
   const cards=document.createElement('div');
-  window.pages7?.(deck,pages,pdf9,numbered,(index,text)=>{
+  window.pages7?.(deck,pages,pdf9,numbered,(index,text,result)=>{
+   queueKey=pdf9?pdfPaging.state(pdf9).positionKey+":"+index:"";
+   updateActions(index,text,result);
    cards.replaceChildren();
    if(text===null){
     stopReading();slot.replaceChildren();
@@ -1146,7 +2746,7 @@ function chapter(p){
     if(reply){reply.pending?.abort();reply.seq=(reply.seq||0)+1;reply.replaceChildren()}
     return
    }
-   if(reader)show10([text],'Page '+(index+1)+' of '+pages.length);
+   if(signs&&text)show10([text],'Page '+(index+1)+' of '+pages.length);
    if(text)window.studyDeck(cards,[text],true,index)
   });
   deck.append(cards);
@@ -1156,25 +2756,8 @@ function chapter(p){
  let status=$add(p,'small',reading||ui('Processed on this device. PDFs up to 12 MB and 100 pages.'));status.role='status';
  if(recording)recording.after(field,file,status)
  file.onchange=()=>loadChapter(file.files[0],true);
- const showPages=()=>{
- if(reader){
- show10(pages,'Chapter text · '+pages.length+' page(s)');
- if(!pages.some(x=>x.trim()))$add(slot,'p','Image-only PDF. Original pages are below. Paste text to use Sign & read.');
- }
- };
- if(pages.length&&!pdf9)showPages();
  const initial=revision;
  const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10,()=>catalog);
- const ref=library?.ref||'',chapterNo=Number(ref.slice(-2));
- const entry=catalog.find(x=>x.code===ref.slice(0,-2)&&x.grade===grade);
- const mapped=/^[a-l][a-z0-9]{2,20}\d{2}$/.test(ref)&&chapterNo>0&&
-  (entry?chapterNo<=entry.chapters:!catalog.length&&!!book.c&&!book.custom);
- if(mapped){
-  const pdf=link(downloads,ui('Download chapter PDF'), 'https://ncert.nic.in/textbook/pdf/'+ref+'.pdf');
-  pdf.className='outline';pdf.title=ui('Download chapter PDF')+' · '+ref+'.pdf';
- }else link(downloads,ui('Find textbook on NCERT'),portal);
- button(downloads,ui('Scan downloaded PDF'),()=>{nav('book');$('upload').click()});
- $add(downloads,'small',ui(mapped?'Save the PDF and add it here to read it.':'Choose the matching textbook and chapter on NCERT.'));
  if(pages.length){loading10.textContent=reading;originalFirst()}
  if(reader)button(tools10,'Paste chapter text',()=>{
  const box=$add(slot,'div','','paste10'),input=$add(box,'textarea');input.placeholder='Paste text here';input.rows=5;input.maxLength=200000;
@@ -1182,7 +2765,7 @@ function chapter(p){
  });
  async function loadChapter(f,remember=false,libraryCopy=false){
  if(!f||!slot.isConnected)return;
- loading10.textContent=ui('Reading chapter…');let ver=++revision;releasePdf();pages=[];reading='';deck.replaceChildren();let doc;
+ loading10.textContent=ui('Reading chapter…');let ver=++revision;releasePdf();pages=[];reading='';deck.replaceChildren();slot.replaceChildren();updateActions(0,null);let doc;
  try{
  if(f.size>(libraryCopy?50331648:12582912))throw Error();
  let data=[],description=f.name;status.textContent=ui('Reading…');
@@ -1191,15 +2774,15 @@ function chapter(p){
   data=entry.pages;description=entry.title+' · '+entry.source
  }else if(/\.txt$/i.test(f.name))data=window.textSections(await f.text());
  else{
- doc=await pdfPaging.open(f,libraryCopy?500:100);
+ doc=await pdfPaging.open(f,libraryCopy?500:100,library?.id,subject==='Kannada'?'kan':subject==='Hindi'?'hin':'eng');
  data=Array(doc.numPages).fill('');
  }
  if(!doc&&!data.length)throw Error();if(!slot.isConnected)return;if(ver===revision){pdf9=doc;numbered=!!doc||/\.json$/i.test(f.name);doc=null}
  if(ver===revision){pages=data;renderPages();status.textContent=reading=data.length+(numbered?' pages · ':' sections · ')+description;loading10.textContent=reading;
- originalFirst();if(reader&&!pdf9)showPages();
+ originalFirst();
  if(remember)await library?.save(f);
  if(remember&&deck.isConnected)deck.scrollIntoView({block:'start'})}
- }catch{if(ver===revision)loading10.textContent=status.textContent=ui('Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.')}finally{doc?.destroy()}
+ }catch{if(ver===revision)updateActions(0,guide);if(ver===revision)loading10.textContent=status.textContent=ui('Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.')}finally{doc?.destroy()}
  };
  let form=$add(p,'form','','askline'),q=$add(form,'input');q.id='schoolQ';q.placeholder=tr('Ask about this chapter','इस अध्याय से पूछें','ಈ ಪಾಠದ ಬಗ್ಗೆ ಕೇಳಿ','இந்தப் பாடம் பற்றி கேளுங்கள்');q.setAttribute('aria-label',q.placeholder);q.required=true;q.maxLength=600;
  let submit=$add(form,'button',tr('Ask','पूछें','ಕೇಳಿ','கேள்'),'primary');submit.type='submit';
@@ -1286,7 +2869,7 @@ window.goNote=i=>{let b=books.find(b=>b.ids?.includes(i));if(b){nav('catalog');m
 for(let g=1;g<=12;g++)button($('home5').lastElementChild,'Class '+g,()=>{choosePath(2);move(g)});
 window.chapter8=(el,q)=>window.explain8?.(el,q,book,row);
 window.schoolContext=label;
-window.read7=(code,n)=>{const item=catalog.find(x=>x.code===code);let b=books.find(x=>x.c===code&&!x.strand);if(item&&(!b||n>b.rows.length))b=edition(item);if(b&&n>0&&n<=b.rows.length){nav('catalog');move(b.g,b.s,b,n-1)}};
+window.read7=(code,n)=>{const item=catalog.find(x=>x.code===code);let b=orderedBooks.find(x=>x.c===code)||books.find(x=>x.c===code&&!x.strand);if(item&&(!b||n>b.rows.length))b=edition(item);if(b&&n>0&&n<=b.rows.length){nav('catalog');move(b.g,b.s,b,n-1)}};
 
 window.schoolDraw=draw;
 window.pickConcept=()=>{
@@ -1296,7 +2879,7 @@ window.pickConcept=()=>{
  function setGrade(g){
  cols.forEach(c=>c.replaceChildren());
  for(let v=1;v<=12;v++)button(cols[0],'Class '+v,()=>setGrade(v),v===g);
- const list=books.filter(x=>x.g===g),subjects=[...new Set(list.map(x=>x.s))].sort(window.subjectOrder);
+ const list=[...orderedBooks,...books.filter(b=>!ordered(g,b.s).length)].filter(x=>x.g===g),subjects=[...new Set(list.map(x=>x.s))].sort(window.subjectOrder);
  function setSubject(sub){
  cols[1].replaceChildren();cols[2].replaceChildren();
  for(const s of subjects)button(cols[1],s,()=>setSubject(s),sub===s);
@@ -2183,7 +3766,8 @@ function labAction(text){
  if(/dropper|one drop/i.test(text))return ['💧',tr('Watch a drop touch each strip.','हर पट्टी पर एक बूँद गिरती देखें।','ಪ್ರತಿ ಪಟ್ಟಿಯ ಮೇಲೆ ಹನಿ ಬೀಳುವುದನ್ನು ನೋಡಿ.','ஒவ்வொரு தாளிலும் ஒரு துளி விழுவதைப் பாருங்கள்.')];
  if(/record your|table \d/i.test(text))return ['📝',tr('Record which strips changed colour.','किन पट्टियों का रंग बदला? लिखें।','ಯಾವ ಪಟ್ಟಿಗಳ ಬಣ್ಣ ಬದಲಾಯಿತು ಎಂದು ಬರೆಯಿರಿ.','நிறம் மாறிய தாள்களைக் குறிக்கவும்.')];
 }
-function plan(blocks,start,canvas){
+const framePositions=new WeakMap();
+function plan(blocks,start,canvas,resume=false){
  const frames=[];
  const artTop=blocks.find(b=>/^[A-E]$/.test(b.marker))?.top;
  for(const block of blocks){
@@ -2229,7 +3813,8 @@ function plan(blocks,start,canvas){
   bullets.forEach((line,step)=>frames.push({...s,provider:step>=local.length?'Gemini':'Fallback',narration_bullets:bullets,kind:s.scene_3d_preset,heading,
    text:prefix+line,labels:labels(),step,source:block.text}))
  }
- return {frames,heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:Math.max(0,frames.findIndex(f=>f.block===start))}
+ const saved=resume?framePositions.get(blocks):undefined;
+ return {frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
 }
 function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
  const {top,bottom}=f.source_image_ref||{},ink='#143657',blue='#2666cd',green='#087866';
@@ -2349,6 +3934,7 @@ window.filmButton=(el,title,lines,key,lesson)=>{
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
  button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson,null,provider),'primary film6')
 };
+window.playChapterText=(title,text)=>movie(title,[text],"page");
 window.playDocument=plan=>movie(null,null,null,null,plan);
 function movie(sourceTitle,lines,key,lesson,documentPlan,origin){
  const plan=documentPlan||planMovie(sourceTitle,lines,key,lesson);
@@ -2427,7 +4013,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin){
  const audio=()=>lumaAudio();
  const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
- function sync(){if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
+ function sync(){plan.onFrame?.(i);if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
  caption.textContent=control==null?scenes[i]:f.examples[picked];cv.ariaLabel=title+' · '+caption.textContent;toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
  async function voiceNow(){
  hush();if(!running||!sound)return;
@@ -2571,7 +4157,7 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
    canvas.getContext('2d').drawImage(result.canvas,0,0);
    canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
    active=result;pg[j]=result.text;found.textContent='';indexSections(pg[j],j);
-   onPage?.(j,result.text);
+   onPage?.(j,result.text,result);
    if(!result.blocks.length){view.textContent=window.studioText('No readable text on this page.');return}
    view.replaceChildren();actions.replaceChildren();pageActions()
   }catch{if(id===ticket)paper.textContent=window.studioText('Could not render this page. Try the text below.')}
@@ -2622,7 +4208,7 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
   onPage?.(j,null)
  }
  found.textContent='';zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pdf?'Reading page…':pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
- if(!pdf&&pg[n])pageActions()}
+ if(!pdf){onPage?.(j,pg[n]);if(pg[n])pageActions()}}
  function pageActions(){
  if(active){
   documentLesson.show(view,active.blocks,active.canvas);
@@ -2630,10 +4216,10 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
  }
  else window.paragraphs13(view,actions,pg[n]);
  const student=active?active.blocks.filter(b=>b.type!=='teacher_note').map(b=>b.text):[pg[n]];
- if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{resetDoc();nav('book');if(active)return scan(()=>openScan(state.file,true));putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
+ if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{resetDoc();nav('book');if(active)return scan(()=>openScan(state.file,true,state));putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
  if(active){
   const first=active.blocks.find(b=>!['teacher_note','heading'].includes(b.type));
-  if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas)),true)
+  if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas,true)),true)
  }else filmButton(actions,unit+(n+1),[pg[n]],'page')}
  show(state?.activePageIndex??0)
 };
@@ -2851,7 +4437,8 @@ document.addEventListener('play',e=>{if(e.target.matches('audio,video:not(.signC
 document.addEventListener('click',e=>{if(active&&e.target.closest('button,a,summary')&&!e.target.closest('.follow10'))window.halt10()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.halt10()});
 $('player').addEventListener('close',()=>window.halt10());
-window.follow10=(host,title,pages,source='Luma study guide',start=0)=>{
+const queuePositions=new Map();
+window.follow10=(host,title,pages,source='Luma study guide',start=0,queueKey='')=>{
  if(!pages.some(x=>x?.trim()))return;
  const root=create(host,'section','','follow10');
  root.setAttribute('aria-label','Sign and read');
@@ -2904,6 +4491,7 @@ window.follow10=(host,title,pages,source='Luma study guide',start=0)=>{
  text.querySelector('.now10')?.classList.remove('now10');t.el.classList.add('now10');
  const dy=t.el.getBoundingClientRect().top-text.getBoundingClientRect().top;
  if(dy<5||dy>text.clientHeight-42)text.scrollTop+=dy-text.clientHeight/3;
+ if(queueKey)queuePositions.set(queueKey,i);
  word.textContent=t.raw;progress.textContent=(i+1)+' / '+tokens.length;
  status.textContent='';v.hidden=true;pic.hidden=letter.hidden=true;
  if(t.key){
@@ -2963,7 +4551,7 @@ window.follow10=(host,title,pages,source='Luma study guide',start=0)=>{
  const draw=()=>{if(!valid())return;if(j===chars.length){finish();return}showLetter(chars,j++);timer=setTimeout(draw,475/rate)};draw()
  }else timer=setTimeout(finish,1050/rate)
  }
- page(start);
+ const resume=queuePositions.get(queueKey);page(start);if(resume&&tokens.length){i=Math.min(tokens.length-1,resume);view()}
  return root
 };
 window.answerSigns10=(el,title,lines)=>{
@@ -3441,6 +5029,7 @@ async function store(mode,key){
  })}finally{db.close()}
 }
 const code=(b,j)=>{
+ if(b.board==='KTBS')return 'local-'+b.g+'-'+b.s+'-'+b.c+'-'+(j+1);
  const num=b.actual?.[j]||Number(b.rows[j][0].match(/^chapter[ -]*(\d+)/i)?.[1])||j+1;
  if(b.textbook)return b.c+String(j+1).padStart(2,'0');
  if(b.c&&!b.custom&&/^[a-z]{4}\d$/.test(b.c))return b.c+String(num).padStart(2,'0');
@@ -3486,14 +5075,15 @@ window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
 };
 const sessionFiles=new Map();
 window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
- const ref=code(b,j),id=learnerKey+'|'+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
+ const ref=code(b,j),local=ref.startsWith('local-'),shared=b.board&&/eev1$/.test(b.c);
+ const id=learnerKey+'|'+(shared?b.s+'|':'')+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
  const label=add(bar,'label',''),remember=add(label,'input');remember.type='checkbox';remember.style.width='auto';
  label.append(' '+window.studioText('Remember my next chapter file on this device'));
  const forget=button(bar,window.studioText('Forget saved copy'),async()=>{
   try{sessionFiles.delete(id);await store('delete',id);forget.hidden=true;status.textContent='Saved copy removed. Leave this chapter to close the current view.'}
   catch{status.textContent=window.studioText('Check browser storage and retry.')}
  });forget.hidden=true;
- if(ref){
+ if(!local){
   window.chapterFolder(bar,getCatalog,ref,file=>{forget.hidden=false;return load(file,false,true)});
   const picker=add(bar,'input');picker.hidden=true;picker.type='file';picker.multiple=true;picker.accept='.pdf,.txt,.json';
   const names=new Map();
@@ -3517,8 +5107,8 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
    }catch{status.textContent=window.studioText('Check browser storage and retry.')}
   }
  }
- const missing=()=>window.studioText('Full text unavailable here. Add your authorized PDF, TXT or JSON.')+(ref?' · '+ref+'.pdf':'');
- const failed=()=>window.studioText('Cannot read this chapter. Add your own file.')+(ref?' · '+ref+'.pdf':'');
+ const missing=()=>window.studioText('Full text unavailable here. Add your authorized PDF, TXT or JSON.')+(local?'':' · '+ref+'.pdf');
+ const failed=()=>window.studioText('Cannot read this chapter. Add your own file.')+(local?'':' · '+ref+'.pdf');
  async function localPDF(valid){
   status.textContent=window.studioText('Loading full chapter')+' · '+ref+'…';
   const url=await window.ncertCatalogReady?'/api/ncert/chapter?code='+encodeURIComponent(ref)+'&local_only=true':'/api/ncert/pdf/'+ref;
@@ -3539,14 +5129,14 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   catch{status.textContent=failed()}
   finally{retry.disabled=false}
  });
- retry.hidden=!backend;
+ retry.hidden=!backend||local;
  status.textContent=missing();
- store('get',id).catch(()=>{remember.disabled=true}).then(async entry=>{
+ store('get',id).then(entry=>entry||shared&&store('get',learnerKey+'|'+ref)).catch(()=>{remember.disabled=true}).then(async entry=>{
   if(!bar.isConnected)return;
   if(entry)forget.hidden=false;
   const file=sessionFiles.get(id)||entry?.file;
   if(file){if(current())load(file,false,true);return}
-  if(!backend||!current())return;
+  if(local||!backend||!current())return;
   try{if(await localPDF(current))return}
   catch{if(current())status.textContent=failed()}
   if(!/^[hij][a-z]{3}\d{3}$/.test(ref)||!(await window.schoolStatus12)?.chapters||!current())return;
@@ -3557,8 +5147,8 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
    const blob=await res.blob();if(current())await load(new File([blob],ref+'.json'))
   }catch{if(current())status.textContent=failed()}
  });
- return {ref,async save(file){
-  if(/\.pdf$/i.test(file.name))sessionFiles.set(id,file);else sessionFiles.delete(id);
+ return {ref,id,async save(file){
+  sessionFiles.set(id,file);
   if(!remember.checked)return;
   try{await store('put',{id,grade:b.g,subject:b.s,book:b.t,title:b.rows[j][0],file});forget.hidden=false}
   catch{status.textContent=window.studioText('Check browser storage and retry.')}

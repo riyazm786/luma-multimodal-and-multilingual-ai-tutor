@@ -24,7 +24,7 @@ function paint(src,w,h){
 // Page metadata survives a chapter switch. Only a few full-size raster images stay hot.
 const pdfPaging=(()=>{
  const sessions=new WeakMap(),positions=new Map(),images=new Map(),cache=new Map();
- async function open(file,limit=Infinity){
+ async function open(file,limit=Infinity,scope="",ocr="eng"){
   const pdf=await import('./reader/pdf.min.mjs');
   pdf.GlobalWorkerOptions.workerSrc=new URL('./reader/pdf.worker.min.mjs',document.baseURI).href;
   const data=await file.arrayBuffer();
@@ -34,7 +34,8 @@ const pdfPaging=(()=>{
   const totalPages=doc.numPages;
   if(totalPages>limit){await doc.destroy();throw Error('Too many pages')}
   const pages=Array.from({length:totalPages},(_,i)=>({pageNumber:i+1,totalPages,rawText:'',structuredBlocks:[],pageImageRef:docHash+':'+i}));
-  sessions.set(doc,{docHash,file,pages,get activePageIndex(){return positions.get(docHash)??0}});
+  const positionKey=scope+"|"+docHash;
+  sessions.set(doc,{docHash,file,pages,scope,ocr,positionKey,get activePageIndex(){return positions.get(positionKey)??0}});
   return doc
  }
  function remember(map,key,value,max){
@@ -44,11 +45,11 @@ const pdfPaging=(()=>{
  function select(doc,index){
   const state=sessions.get(doc);
   if(!state.pages[index])throw RangeError('Page unavailable');
-  positions.set(state.docHash,index)
+  positions.set(state.positionKey,index)
  }
  async function load(doc,index,progress){
   const state=sessions.get(doc),item=state.pages[index],ref=item.pageImageRef;
-  const key=[ref,lang,schoolMode()].join(':');
+  const key=[ref,state.ocr,state.scope,lang,schoolMode()].join(':');
   let canvas=images.get(ref),entry=cache.get(key);
   if(!canvas||!entry){
    const page=await doc.getPage(index+1);
@@ -61,8 +62,9 @@ const pdfPaging=(()=>{
     }
     if(!entry){
      let rows=item.rows||documentLesson.pdfRows((await page.getTextContent().catch(()=>({items:[]}))).items,viewport);
-     if(!item.rows&&!rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text))){
-      try{rows=await scanPrint(canvas,progress)}
+     const readable=state.ocr==='kan'?/[\u0c80-\u0cff]/:state.ocr==='hin'?/[\u0900-\u097f]/:null;
+     if(!item.rows&&!(readable?rows.some(r=>readable.test(r.text)):rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text)))){
+      try{const scanned=await scanPrint(canvas,progress,state.ocr);if(scanned.length)rows=scanned}
       catch{progress(window.studioText('Unable to read this scan. The original page is available.'));return {canvas,blocks:[],text:''}}
      }
      item.rows=rows;
@@ -125,14 +127,14 @@ function preview(){
 async function extract(){
  preview();showDocument(documentLesson.parse(await scanPrint(paper),paper,pageNum),paper)
 }
-async function scanPrint(canvas,progress=report){
+async function scanPrint(canvas,progress=report,ocr="eng"){
  const path=new URL('./reader/',document.baseURI).href;
  if(!ocrLoader)ocrLoader=new Promise((yes,no)=>{const s=document.createElement('script');s.src=path+'tesseract.min.js';s.onload=yes;s.onerror=()=>{ocrLoader=null;no(Error())};document.head.append(s)});
  await ocrLoader;
  let worker;
  const timeout=(fn,ms)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),ms);fn.then(resolve,reject).finally(()=>clearTimeout(timer))});
  try{
- worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress(window.studioText('Print recognition failed. Type the question.'))}),40000);
+ worker=await timeout(Tesseract.createWorker(ocr,1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading '+ocr+' · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress(window.studioText('Print recognition failed. Type the question.'))}),40000);
  const r=await timeout(worker.recognize(canvas,{},{text:true,blocks:true}),75000);return documentLesson.scanRows(r.data,canvas)
  }finally{if(worker)await worker.terminate()}
 }
@@ -153,8 +155,8 @@ function refreshScan(){
  const index=pdfPaging.state(pdfDoc).activePageIndex;
  if(index!==pageNum-1||currentPage?.variant!==lang+'-'+schoolMode())scan(()=>pdfPage(index+1))
 }
-async function openScan(file,explain=false){
- pdfDoc=await pdfPaging.open(file);explainPages=explain;
+async function openScan(file,explain=false,context){
+ pdfDoc=await pdfPaging.open(file,Infinity,context?.scope,context?.ocr);explainPages=explain;
  return pdfPage(pdfPaging.state(pdfDoc).activePageIndex+1)
 }
 $('earlier').onclick=()=>scan(()=>pdfPage(pageNum-1));$('later').onclick=()=>scan(()=>pdfPage(pageNum+1));

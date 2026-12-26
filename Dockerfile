@@ -12,6 +12,7 @@ COPY frontend/build.js ./
 COPY frontend/public ./public
 COPY frontend/src ./src
 
+COPY data/syllabus_catalog_1_10.json data/ncert_manifest.json /app/data/
 COPY frontend/bundle-studio.py ./
 RUN apk add --no-cache python3 && python3 bundle-studio.py && node build.js
 

@@ -87,6 +87,16 @@ function chapterTitle(title){
  return title.replace(/\b(Chapter|Unit|Project)\b/gi,key=>ui(key[0].toUpperCase()+key.slice(1).toLowerCase()))
   .replace(/^((?:[^\d]*\d+[ .·:–—-]*)?)(.*)$/,(_,prefix,name)=>prefix+ui(name))
 }
+// Keep CIET tracks and practice notes available alongside the ordered textbooks.
+const orderedBooks=typeof syllabusCatalog==='undefined'?[]:syllabusCatalog.books.map(item=>{
+ const {grade:g,subject:s,book:t,code:c,board,chapters}=item;
+ const base=books.find(b=>b.g===g&&b.c===c&&!b.strand&&!b.custom);
+ const aligned=base?.rows.length===chapters.length;
+ return {g,s,t,c,board,textbook:board==='NCERT',portal:syllabusCatalog.sources[board],
+  ids:aligned?base.ids:undefined,a:aligned?base.a:undefined,
+  rows:chapters.map(({title},i)=>[title,aligned?base.rows[i][1]:'']),numbers:chapters.map(x=>x.number)}
+});
+const ordered=(g,s)=>orderedBooks.filter(b=>b.g===g&&b.s===s);
 let catalog=[];
 if(typeof backend!=='undefined'&&typeof fetch==='function')window.ncertCatalogReady=fetch(backend?'/api/ncert/catalog':'./ncert_manifest.json',{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(items=>{
  if(!Array.isArray(items))return;
@@ -95,6 +105,8 @@ if(typeof backend!=='undefined'&&typeof fetch==='function')window.ncertCatalogRe
  return true
 }).catch(()=>{});
 function edition(item){
+ const selected=ordered(item.grade,item.subject).find(b=>b.c===item.code);
+ if(selected)return selected;
  const existing=books.find(b=>b.g===item.grade&&b.c===item.code&&!b.custom&&!b.strand&&b.rows.length===item.chapters);
  if(existing&&existing.rows.every(([title],j)=>Number(title.match(/^chapter[ -]*(\d+)/i)?.[1]||j+1)===j+1))return existing;
  return {g:item.grade,s:item.subject,c:item.code,t:item.title,textbook:true,
@@ -109,6 +121,7 @@ let pdf9,numbered=false;
 function releasePdf(){numbered=false;pdf9?.destroy();pdf9=null}
 const stopReading=()=>{window.halt10?.();document.querySelectorAll('#school audio').forEach(a=>a.pause());pause()};
 function move(g,s='',b=null,i=-1){
+ if(s&&!b)b=ordered(g,s)[0];
  if(s&&!b){
  const options=books.filter(x=>x.g===g&&x.s===s&&!x.custom&&!x.strand);
  const editions=catalog.filter(x=>x.grade===g&&x.subject===s);
@@ -147,15 +160,15 @@ function draw(){window.halt10?.();
  if(!grade&&!backend)window.chapterFolder?.($add(root,'div','','links'),()=>catalog);
  if(!grade){$add(root,'p','Pick a class to open subjects, books and study notes. Or go straight to an interactive lesson.');for(const g of [5,10]){let t=$add(root,'div','','apart');$add(t,'h3','Class '+g+' · Visual lessons');button(t,'All subjects →',()=>move(g));pickGrade(root,g)}return}
  const editions=catalog.filter(x=>x.grade===grade);
- const allBooks=books.filter(x=>x.g===grade);
+ const allBooks=[...orderedBooks,...books].filter(x=>x.g===grade);
  const list=allBooks.filter(x=>!(x.custom&&allBooks.some(y=>y.s===x.s&&!y.custom))&&!(x.actual&&allBooks.some(y=>y.c===x.c&&y.s===x.s&&!y.actual))),subjects=[...new Set([...list.map(x=>x.s),...editions.map(x=>x.subject)])].sort(window.subjectOrder);
  if(!subject){const more=$add(root,'div','','choose5');$add(more,'h3','Select a subject');const flow=$add(more,'div','','sub5');
  for(const s of subjects){
  let subset=list.filter(b=>b.s===s),total=subset.reduce((n,b)=>n+b.rows.length,0);
  const b=button(flow,'',()=>move(grade,s));$add(b,'small',({'Mathematics':'∑','Science':'⚗','English':'Aa','Social Science':'◎','Hindi':'अ','Kannada':'ಕ','Physics':'λ','Biology':'♧','Chemistry':'⚛','Physical Education':'↗','Arts':'✎','Economics':'₹'})[s]||'▤');
- const body=$add(b,'span');$add(body,'strong',s);$add(body,'span',!subset.length?'NCERT':subset.every(x=>x.custom)?'Guided study':'');
+ const body=$add(b,'span');$add(body,'strong',s);$add(body,'span',subset[0]?.board==='KTBS'?'State · KTBS':!subset.length?'NCERT':subset.every(x=>x.custom)?'Guided study':'');
  }
- if(grade===5)$add(root,'p','Science and Social Science organise the chapters of Our Wondrous World by theme. Kannada activities are supplementary.','foot');
+ if(grade===5)$add(root,'p','Science and Social Science share Our Wondrous World.','foot');
  }
  let navs=$add(root,'div','','pad');
  if(subject){
@@ -173,6 +186,14 @@ function draw(){window.halt10?.();
  for(const [term,page] of Object.entries(terms))link(items,term+' · p. '+page,url+'#page='+page)
  }
  if(!subject)return
+ const core=ordered(grade,subject);
+ if(core.length){
+  const bar=$add(root,'div','','links');
+  const pick=$add(bar,'select');pick.ariaLabel='Choose book';pick.style.maxWidth='100%';
+  const choices=core.concat(allBooks.filter(b=>b.s===subject&&!b.board&&!b.strand&&!core.some(x=>x.c===b.c&&x.rows.length===b.rows.length)));
+  for(const [i,b] of choices.entries())pick.add(new Option((b.board==='KTBS'?'State · KTBS':b.board||'Extra')+' · '+b.t+' ('+b.rows.length+')',i,false,b===book));
+  pick.onchange=()=>move(grade,subject,choices[+pick.value])
+ }
  const available=editions.filter(x=>x.subject===subject);
  if(available.length){
   const bar=$add(root,'div','','links'),label=$add(bar,'label','NCERT textbook ');
@@ -191,12 +212,12 @@ function draw(){window.halt10?.();
  }
  return;
  }else{
- const bar=$add(root,'div','','links');if(list.filter(x=>x.s===subject).length>1)button(bar,'Books',()=>move(grade,subject));$add(bar,'h3',book.t);
- if(!book.custom)link(bar,'NCERT textbook',book.c?portal+'?'+book.c+'=0-'+({jeff1:9,fees1:14,aejm1:13,iemh1:15,iebe1:11}[book.c]||book.rows.length):portal);
- if(grade>=9&&subject!=='Hindi'){const syllabusRow=(cb[grade]||[]).find(([s])=>s===subject||s.startsWith(subject+' '));if(syllabusRow)link(bar,'CBSE syllabus',syllabusRow[1])}
+ const bar=$add(root,'div','','links');if(!core.length&&list.filter(x=>x.s===subject).length>1)button(bar,'Books',()=>move(grade,subject));$add(bar,'h3',book.t);
+ if(!book.custom&&!book.board)link(bar,'NCERT textbook',book.c?portal+'?'+book.c+'=0-'+({jeff1:9,fees1:14,aejm1:13,iemh1:15,iebe1:11}[book.c]||book.rows.length):portal);
+ if(grade>=9&&subject!=='Hindi'&&book.board!=='KTBS'){const syllabusRow=(cb[grade]||[]).find(([s])=>s===subject||s.startsWith(subject+' '));if(syllabusRow)link(bar,'CBSE syllabus',syllabusRow[1])}
  if(book.a&&subject!=='Hindi')link(bar,'CIET audio index','https://ciet.ncert.gov.in/audio-book/'+book.a);
  const shelves=$add(root,'div','','both'),items=$add(shelves,'div','','chapters');
- book.rows.forEach(([t,u],i)=>{let b=button(items,t.match(/^(Chapter|Unit|Project|पाठ|\d)/i)?chapterTitle(t):(i+1)+'. '+chapterTitle(t),()=>move(grade,subject,book,i),i===row);if(i===row)items.scrollTop=b.offsetTop-20});
+ book.rows.forEach(([t,u],i)=>{let b=button(items,book.board?book.numbers[i]+'. '+chapterTitle(t):t.match(/^(Chapter|Unit|Project|पाठ|\d)/i)?chapterTitle(t):(i+1)+'. '+chapterTitle(t),()=>move(grade,subject,book,i),i===row);if(i===row)items.scrollTop=b.offsetTop-20});
  let panel=$add(shelves,'div','','chapterpanel');
  if(row<0){$add(panel,'h3',window.studioText('Pick a chapter, unit or audio track'));$add(panel,'p','Listen to an available recording or add the matching chapter PDF to find passages by page. You can also ask a question in your lesson language.')}
  else chapter(panel);
@@ -211,25 +232,63 @@ function chapter(p){
  const [title,url]=book.rows[row];$add(p,'h3',chapterTitle(title));
  const note10=newNotes[book.ids?.[row]];
  const downloads=$add(p,'div','','links chapterDownloads');
+ const board=book.board==='KTBS'?'State · KTBS':'NCERT';
+ const open=link(downloads,board+' · '+tr('Open textbook','पाठ्यपुस्तक खोलें','ಪಠ್ಯಪುಸ್ತಕ ತೆರೆಯಿರಿ','பாடநூலைத் திற'),book.portal||portal);
+ open.className='outline';
+ button(downloads,ui('Scan downloaded PDF'),()=>{file.value='';file.click()});
+ const tools10=$add(p,'div','','links tools10');
+ const ready=$add(p,'small','','sceneBadge');ready.role='status';
+ const directActions=$add(p,'div','','links');
+ const simple=$add(p,'section','','example5');simple.hidden=true;
  const slot=$add(p,'div','','slot10');
  const reader=schoolMode()===0;
+ let queueKey='',activeText='',activePage=0,activeResult,signs=reader;
  const show10=(list,source)=>{
  window.halt10?.();slot.replaceChildren();
- if(reader)window.follow10(slot,chapterTitle(title),list,source);
+ window.follow10(slot,chapterTitle(title),list,source,0,queueKey);
  };
  if(reader&&note10)show10([note10.slice(3,5).join('\n\n')],'Luma study guide');
- if(reader&&!note10)show10([chapterTitle(title)],ui('Add full chapter PDF'));
- const tools10=$add(p,'div','','links tools10');
+
  if(reader&&book.c==='gecu1'&&row===11){
  button(tools10,'Watch six signs',()=>{schoolPlayer('Space · ISL vocabulary');const v=$add($('media'),'video');v.controls=true;v.playsInline=true;v.src='./sign-reel10.mp4';v.play().catch(()=>{});link($('media'),'Download practice video','./sign-reel10.mp4').download='Luma-Sign-and-Read.mp4'},true);
  button(tools10,'Practise Earth · Sun · Moon',()=>{show10(['Earth. Sun. Moon. Star. Day. Night.'],'Key signs');slot.querySelector('button').click()});
  }
  if(reader&&note10)button(tools10,'Read study guide',()=>{show10([note10.slice(3,5).join('\n\n')],'Luma study guide');slot.scrollIntoView({block:'start',behavior:'instant'})});
- const upload10=button(tools10,ui('Add full chapter PDF'),()=>file.click(),!note10);
+ button(downloads,ui('Add full chapter PDF'),()=>{file.value='';file.click()},!note10);
+ const guide=note10?.slice(3,5).join(' ')||'';
+ function updateActions(index,text,result){
+  activePage=index;activeText=text||'';activeResult=result;
+  simple.hidden=true;simple.replaceChildren();
+  ready.textContent=text===null?ui('Reading chapter…'):pages.length?
+   (text?'✓ '+tr('Ready','तैयार','ಸಿದ್ಧ','தயார்')+' · '+(index+1)+' / '+pages.length:ui('No readable text on this page.')):
+   tr('Download PDF → Scan to generate animation & ISL','PDF डाउनलोड करें → एनिमेशन और ISL के लिए स्कैन करें','PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ → ಅನಿಮೇಷನ್ ಮತ್ತು ISL ಗಾಗಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ','PDF பதிவிறக்கி அனிமேஷன் மற்றும் ISL பெற ஸ்கேன் செய்யவும்');
+  for(const b of directActions.children)b.disabled=text===null
+ }
+ const action=(name,run)=>button(directActions,name,()=>{
+  if(!activeText){file.value='';file.click();return}
+  pause();window.halt10?.();run()
+ });
+ action(tr('Simplified text','सरल पाठ','ಸರಳ ಪಠ್ಯ','எளிய உரை'),()=>{
+  simple.hidden=false;simple.replaceChildren();
+  const bullets=activeResult?.blocks.filter(b=>b.type!=='teacher_note'&&b.type!=='heading').flatMap(b=>b.narration_bullets);
+  const lines=window.shortNarration(bullets?.length?bullets:[activeText],12);
+  for(const line of (lines.length?lines:[activeText]).slice(0,8))$add(simple,'p',line);
+  simple.scrollIntoView({block:'nearest'})
+ });
+ action(tr('Animated explanation','एनिमेशन से समझें','ಅನಿಮೇಷನ್ ವಿವರಣೆ','அசைவூட்ட விளக்கம்'),()=>{
+  const first=activeResult?.blocks.find(b=>b.type!=='teacher_note'&&b.type!=='heading'&&b.narration_bullets.length);
+  if(first)return playDocument(documentLesson.plan(activeResult.blocks,first,activeResult.canvas,true));
+  if(teachingBeats([activeText]).length)window.playChapterText(chapterTitle(title),activeText);else ready.textContent=ui('No readable text on this page.')
+ });
+ action(tr('Sign & read (ISL)','संकेत और पठन (ISL)','ಸಂಕೇತ ಮತ್ತು ಓದು (ISL)','சைகையுடன் படி (ISL)'),()=>{
+  signs=true;
+  if(!slot.querySelector('.follow10'))show10([activeText],pages.length?'Page '+(activePage+1)+' of '+pages.length:'Luma study guide');
+  slot.scrollIntoView({block:'center'});slot.querySelector('.control10 button')?.click()
+ });
+ updateActions(0,guide);
  const loading10=$add(p,'small','');loading10.role='status';
  const deck=$add(p,'div','','book13');
- const originalFirst=()=>{slot.before(loading10,deck);tools10.hidden=true;field.hidden=true;file.hidden=true;
-  if(!p.querySelector('.changeSource'))button(p,ui('Use a different chapter file'),()=>{tools10.hidden=false;field.hidden=false;file.hidden=false}).classList.add('changeSource')};
+ const originalFirst=()=>{slot.before(loading10,deck);field.hidden=true;file.hidden=true;};
  if((book.c==='gecu1'&&row===9)||(book.c==='jesc1'&&row===4))button(tools10,'Photosynthesis lab',()=>plant11(),true);
  window.depthPane(p,book,row);
  const known=book.ids?.[row]!=null;
@@ -259,7 +318,9 @@ function chapter(p){
  const recording=p.querySelector('.audio9');if(recording){recording.style.position='sticky';recording.style.top='74px';recording.style.zIndex='2'}
  function renderPages(){
   const cards=document.createElement('div');
-  window.pages7?.(deck,pages,pdf9,numbered,(index,text)=>{
+  window.pages7?.(deck,pages,pdf9,numbered,(index,text,result)=>{
+   queueKey=pdf9?pdfPaging.state(pdf9).positionKey+":"+index:"";
+   updateActions(index,text,result);
    cards.replaceChildren();
    if(text===null){
     stopReading();slot.replaceChildren();
@@ -267,7 +328,7 @@ function chapter(p){
     if(reply){reply.pending?.abort();reply.seq=(reply.seq||0)+1;reply.replaceChildren()}
     return
    }
-   if(reader)show10([text],'Page '+(index+1)+' of '+pages.length);
+   if(signs&&text)show10([text],'Page '+(index+1)+' of '+pages.length);
    if(text)window.studyDeck(cards,[text],true,index)
   });
   deck.append(cards);
@@ -277,25 +338,8 @@ function chapter(p){
  let status=$add(p,'small',reading||ui('Processed on this device. PDFs up to 12 MB and 100 pages.'));status.role='status';
  if(recording)recording.after(field,file,status)
  file.onchange=()=>loadChapter(file.files[0],true);
- const showPages=()=>{
- if(reader){
- show10(pages,'Chapter text · '+pages.length+' page(s)');
- if(!pages.some(x=>x.trim()))$add(slot,'p','Image-only PDF. Original pages are below. Paste text to use Sign & read.');
- }
- };
- if(pages.length&&!pdf9)showPages();
  const initial=revision;
  const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10,()=>catalog);
- const ref=library?.ref||'',chapterNo=Number(ref.slice(-2));
- const entry=catalog.find(x=>x.code===ref.slice(0,-2)&&x.grade===grade);
- const mapped=/^[a-l][a-z0-9]{2,20}\d{2}$/.test(ref)&&chapterNo>0&&
-  (entry?chapterNo<=entry.chapters:!catalog.length&&!!book.c&&!book.custom);
- if(mapped){
-  const pdf=link(downloads,ui('Download chapter PDF'), 'https://ncert.nic.in/textbook/pdf/'+ref+'.pdf');
-  pdf.className='outline';pdf.title=ui('Download chapter PDF')+' · '+ref+'.pdf';
- }else link(downloads,ui('Find textbook on NCERT'),portal);
- button(downloads,ui('Scan downloaded PDF'),()=>{nav('book');$('upload').click()});
- $add(downloads,'small',ui(mapped?'Save the PDF and add it here to read it.':'Choose the matching textbook and chapter on NCERT.'));
  if(pages.length){loading10.textContent=reading;originalFirst()}
  if(reader)button(tools10,'Paste chapter text',()=>{
  const box=$add(slot,'div','','paste10'),input=$add(box,'textarea');input.placeholder='Paste text here';input.rows=5;input.maxLength=200000;
@@ -303,7 +347,7 @@ function chapter(p){
  });
  async function loadChapter(f,remember=false,libraryCopy=false){
  if(!f||!slot.isConnected)return;
- loading10.textContent=ui('Reading chapter…');let ver=++revision;releasePdf();pages=[];reading='';deck.replaceChildren();let doc;
+ loading10.textContent=ui('Reading chapter…');let ver=++revision;releasePdf();pages=[];reading='';deck.replaceChildren();slot.replaceChildren();updateActions(0,null);let doc;
  try{
  if(f.size>(libraryCopy?50331648:12582912))throw Error();
  let data=[],description=f.name;status.textContent=ui('Reading…');
@@ -312,15 +356,15 @@ function chapter(p){
   data=entry.pages;description=entry.title+' · '+entry.source
  }else if(/\.txt$/i.test(f.name))data=window.textSections(await f.text());
  else{
- doc=await pdfPaging.open(f,libraryCopy?500:100);
+ doc=await pdfPaging.open(f,libraryCopy?500:100,library?.id,subject==='Kannada'?'kan':subject==='Hindi'?'hin':'eng');
  data=Array(doc.numPages).fill('');
  }
  if(!doc&&!data.length)throw Error();if(!slot.isConnected)return;if(ver===revision){pdf9=doc;numbered=!!doc||/\.json$/i.test(f.name);doc=null}
  if(ver===revision){pages=data;renderPages();status.textContent=reading=data.length+(numbered?' pages · ':' sections · ')+description;loading10.textContent=reading;
- originalFirst();if(reader&&!pdf9)showPages();
+ originalFirst();
  if(remember)await library?.save(f);
  if(remember&&deck.isConnected)deck.scrollIntoView({block:'start'})}
- }catch{if(ver===revision)loading10.textContent=status.textContent=ui('Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.')}finally{doc?.destroy()}
+ }catch{if(ver===revision)updateActions(0,guide);if(ver===revision)loading10.textContent=status.textContent=ui('Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.')}finally{doc?.destroy()}
  };
  let form=$add(p,'form','','askline'),q=$add(form,'input');q.id='schoolQ';q.placeholder=tr('Ask about this chapter','इस अध्याय से पूछें','ಈ ಪಾಠದ ಬಗ್ಗೆ ಕೇಳಿ','இந்தப் பாடம் பற்றி கேளுங்கள்');q.setAttribute('aria-label',q.placeholder);q.required=true;q.maxLength=600;
  let submit=$add(form,'button',tr('Ask','पूछें','ಕೇಳಿ','கேள்'),'primary');submit.type='submit';
@@ -407,7 +451,7 @@ window.goNote=i=>{let b=books.find(b=>b.ids?.includes(i));if(b){nav('catalog');m
 for(let g=1;g<=12;g++)button($('home5').lastElementChild,'Class '+g,()=>{choosePath(2);move(g)});
 window.chapter8=(el,q)=>window.explain8?.(el,q,book,row);
 window.schoolContext=label;
-window.read7=(code,n)=>{const item=catalog.find(x=>x.code===code);let b=books.find(x=>x.c===code&&!x.strand);if(item&&(!b||n>b.rows.length))b=edition(item);if(b&&n>0&&n<=b.rows.length){nav('catalog');move(b.g,b.s,b,n-1)}};
+window.read7=(code,n)=>{const item=catalog.find(x=>x.code===code);let b=orderedBooks.find(x=>x.c===code)||books.find(x=>x.c===code&&!x.strand);if(item&&(!b||n>b.rows.length))b=edition(item);if(b&&n>0&&n<=b.rows.length){nav('catalog');move(b.g,b.s,b,n-1)}};
 
 window.schoolDraw=draw;
 window.pickConcept=()=>{
@@ -417,7 +461,7 @@ window.pickConcept=()=>{
  function setGrade(g){
  cols.forEach(c=>c.replaceChildren());
  for(let v=1;v<=12;v++)button(cols[0],'Class '+v,()=>setGrade(v),v===g);
- const list=books.filter(x=>x.g===g),subjects=[...new Set(list.map(x=>x.s))].sort(window.subjectOrder);
+ const list=[...orderedBooks,...books.filter(b=>!ordered(g,b.s).length)].filter(x=>x.g===g),subjects=[...new Set(list.map(x=>x.s))].sort(window.subjectOrder);
  function setSubject(sub){
  cols[1].replaceChildren();cols[2].replaceChildren();
  for(const s of subjects)button(cols[1],s,()=>setSubject(s),sub===s);

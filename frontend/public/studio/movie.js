@@ -9,6 +9,7 @@ window.filmButton=(el,title,lines,key,lesson)=>{
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
  button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson,null,provider),'primary film6')
 };
+window.playChapterText=(title,text)=>movie(title,[text],"page");
 window.playDocument=plan=>movie(null,null,null,null,plan);
 function movie(sourceTitle,lines,key,lesson,documentPlan,origin){
  const plan=documentPlan||planMovie(sourceTitle,lines,key,lesson);
@@ -87,7 +88,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin){
  const audio=()=>lumaAudio();
  const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
- function sync(){if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
+ function sync(){plan.onFrame?.(i);if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
  caption.textContent=control==null?scenes[i]:f.examples[picked];cv.ariaLabel=title+' · '+caption.textContent;toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
  async function voiceNow(){
  hush();if(!running||!sound)return;

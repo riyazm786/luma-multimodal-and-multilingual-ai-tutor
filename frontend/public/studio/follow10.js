@@ -13,7 +13,8 @@ document.addEventListener('play',e=>{if(e.target.matches('audio,video:not(.signC
 document.addEventListener('click',e=>{if(active&&e.target.closest('button,a,summary')&&!e.target.closest('.follow10'))window.halt10()},true);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)window.halt10()});
 $('player').addEventListener('close',()=>window.halt10());
-window.follow10=(host,title,pages,source='Luma study guide',start=0)=>{
+const queuePositions=new Map();
+window.follow10=(host,title,pages,source='Luma study guide',start=0,queueKey='')=>{
  if(!pages.some(x=>x?.trim()))return;
  const root=create(host,'section','','follow10');
  root.setAttribute('aria-label','Sign and read');
@@ -66,6 +67,7 @@ window.follow10=(host,title,pages,source='Luma study guide',start=0)=>{
  text.querySelector('.now10')?.classList.remove('now10');t.el.classList.add('now10');
  const dy=t.el.getBoundingClientRect().top-text.getBoundingClientRect().top;
  if(dy<5||dy>text.clientHeight-42)text.scrollTop+=dy-text.clientHeight/3;
+ if(queueKey)queuePositions.set(queueKey,i);
  word.textContent=t.raw;progress.textContent=(i+1)+' / '+tokens.length;
  status.textContent='';v.hidden=true;pic.hidden=letter.hidden=true;
  if(t.key){
@@ -125,7 +127,7 @@ window.follow10=(host,title,pages,source='Luma study guide',start=0)=>{
  const draw=()=>{if(!valid())return;if(j===chars.length){finish();return}showLetter(chars,j++);timer=setTimeout(draw,475/rate)};draw()
  }else timer=setTimeout(finish,1050/rate)
  }
- page(start);
+ const resume=queuePositions.get(queueKey);page(start);if(resume&&tokens.length){i=Math.min(tokens.length-1,resume);view()}
  return root
 };
 window.answerSigns10=(el,title,lines)=>{

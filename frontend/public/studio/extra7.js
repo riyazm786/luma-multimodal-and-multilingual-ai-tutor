@@ -49,7 +49,7 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
    canvas.getContext('2d').drawImage(result.canvas,0,0);
    canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
    active=result;pg[j]=result.text;found.textContent='';indexSections(pg[j],j);
-   onPage?.(j,result.text);
+   onPage?.(j,result.text,result);
    if(!result.blocks.length){view.textContent=window.studioText('No readable text on this page.');return}
    view.replaceChildren();actions.replaceChildren();pageActions()
   }catch{if(id===ticket)paper.textContent=window.studioText('Could not render this page. Try the text below.')}
@@ -100,7 +100,7 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
   onPage?.(j,null)
  }
  found.textContent='';zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pdf?'Reading page…':pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
- if(!pdf&&pg[n])pageActions()}
+ if(!pdf){onPage?.(j,pg[n]);if(pg[n])pageActions()}}
  function pageActions(){
  if(active){
   documentLesson.show(view,active.blocks,active.canvas);
@@ -108,10 +108,10 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
  }
  else window.paragraphs13(view,actions,pg[n]);
  const student=active?active.blocks.filter(b=>b.type!=='teacher_note').map(b=>b.text):[pg[n]];
- if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{resetDoc();nav('book');if(active)return scan(()=>openScan(state.file,true));putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
+ if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{resetDoc();nav('book');if(active)return scan(()=>openScan(state.file,true,state));putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
  if(active){
   const first=active.blocks.find(b=>!['teacher_note','heading'].includes(b.type));
-  if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas)),true)
+  if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas,true)),true)
  }else filmButton(actions,unit+(n+1),[pg[n]],'page')}
  show(state?.activePageIndex??0)
 };

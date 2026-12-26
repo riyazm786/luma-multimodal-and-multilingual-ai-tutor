@@ -137,6 +137,7 @@ async function store(mode,key){
  })}finally{db.close()}
 }
 const code=(b,j)=>{
+ if(b.board==='KTBS')return 'local-'+b.g+'-'+b.s+'-'+b.c+'-'+(j+1);
  const num=b.actual?.[j]||Number(b.rows[j][0].match(/^chapter[ -]*(\d+)/i)?.[1])||j+1;
  if(b.textbook)return b.c+String(j+1).padStart(2,'0');
  if(b.c&&!b.custom&&/^[a-z]{4}\d$/.test(b.c))return b.c+String(num).padStart(2,'0');
@@ -182,14 +183,15 @@ window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
 };
 const sessionFiles=new Map();
 window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
- const ref=code(b,j),id=learnerKey+'|'+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
+ const ref=code(b,j),local=ref.startsWith('local-'),shared=b.board&&/eev1$/.test(b.c);
+ const id=learnerKey+'|'+(shared?b.s+'|':'')+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
  const label=add(bar,'label',''),remember=add(label,'input');remember.type='checkbox';remember.style.width='auto';
  label.append(' '+window.studioText('Remember my next chapter file on this device'));
  const forget=button(bar,window.studioText('Forget saved copy'),async()=>{
   try{sessionFiles.delete(id);await store('delete',id);forget.hidden=true;status.textContent='Saved copy removed. Leave this chapter to close the current view.'}
   catch{status.textContent=window.studioText('Check browser storage and retry.')}
  });forget.hidden=true;
- if(ref){
+ if(!local){
   window.chapterFolder(bar,getCatalog,ref,file=>{forget.hidden=false;return load(file,false,true)});
   const picker=add(bar,'input');picker.hidden=true;picker.type='file';picker.multiple=true;picker.accept='.pdf,.txt,.json';
   const names=new Map();
@@ -213,8 +215,8 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
    }catch{status.textContent=window.studioText('Check browser storage and retry.')}
   }
  }
- const missing=()=>window.studioText('Full text unavailable here. Add your authorized PDF, TXT or JSON.')+(ref?' · '+ref+'.pdf':'');
- const failed=()=>window.studioText('Cannot read this chapter. Add your own file.')+(ref?' · '+ref+'.pdf':'');
+ const missing=()=>window.studioText('Full text unavailable here. Add your authorized PDF, TXT or JSON.')+(local?'':' · '+ref+'.pdf');
+ const failed=()=>window.studioText('Cannot read this chapter. Add your own file.')+(local?'':' · '+ref+'.pdf');
  async function localPDF(valid){
   status.textContent=window.studioText('Loading full chapter')+' · '+ref+'…';
   const url=await window.ncertCatalogReady?'/api/ncert/chapter?code='+encodeURIComponent(ref)+'&local_only=true':'/api/ncert/pdf/'+ref;
@@ -235,14 +237,14 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   catch{status.textContent=failed()}
   finally{retry.disabled=false}
  });
- retry.hidden=!backend;
+ retry.hidden=!backend||local;
  status.textContent=missing();
- store('get',id).catch(()=>{remember.disabled=true}).then(async entry=>{
+ store('get',id).then(entry=>entry||shared&&store('get',learnerKey+'|'+ref)).catch(()=>{remember.disabled=true}).then(async entry=>{
   if(!bar.isConnected)return;
   if(entry)forget.hidden=false;
   const file=sessionFiles.get(id)||entry?.file;
   if(file){if(current())load(file,false,true);return}
-  if(!backend||!current())return;
+  if(local||!backend||!current())return;
   try{if(await localPDF(current))return}
   catch{if(current())status.textContent=failed()}
   if(!/^[hij][a-z]{3}\d{3}$/.test(ref)||!(await window.schoolStatus12)?.chapters||!current())return;
@@ -253,8 +255,8 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
    const blob=await res.blob();if(current())await load(new File([blob],ref+'.json'))
   }catch{if(current())status.textContent=failed()}
  });
- return {ref,async save(file){
-  if(/\.pdf$/i.test(file.name))sessionFiles.set(id,file);else sessionFiles.delete(id);
+ return {ref,id,async save(file){
+  sessionFiles.set(id,file);
   if(!remember.checked)return;
   try{await store('put',{id,grade:b.g,subject:b.s,book:b.t,title:b.rows[j][0],file});forget.hidden=false}
   catch{status.textContent=window.studioText('Check browser storage and retry.')}

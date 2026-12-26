@@ -104,7 +104,8 @@ function labAction(text){
  if(/dropper|one drop/i.test(text))return ['💧',tr('Watch a drop touch each strip.','हर पट्टी पर एक बूँद गिरती देखें।','ಪ್ರತಿ ಪಟ್ಟಿಯ ಮೇಲೆ ಹನಿ ಬೀಳುವುದನ್ನು ನೋಡಿ.','ஒவ்வொரு தாளிலும் ஒரு துளி விழுவதைப் பாருங்கள்.')];
  if(/record your|table \d/i.test(text))return ['📝',tr('Record which strips changed colour.','किन पट्टियों का रंग बदला? लिखें।','ಯಾವ ಪಟ್ಟಿಗಳ ಬಣ್ಣ ಬದಲಾಯಿತು ಎಂದು ಬರೆಯಿರಿ.','நிறம் மாறிய தாள்களைக் குறிக்கவும்.')];
 }
-function plan(blocks,start,canvas){
+const framePositions=new WeakMap();
+function plan(blocks,start,canvas,resume=false){
  const frames=[];
  const artTop=blocks.find(b=>/^[A-E]$/.test(b.marker))?.top;
  for(const block of blocks){
@@ -150,7 +151,8 @@ function plan(blocks,start,canvas){
   bullets.forEach((line,step)=>frames.push({...s,provider:step>=local.length?'Gemini':'Fallback',narration_bullets:bullets,kind:s.scene_3d_preset,heading,
    text:prefix+line,labels:labels(),step,source:block.text}))
  }
- return {frames,heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:Math.max(0,frames.findIndex(f=>f.block===start))}
+ const saved=resume?framePositions.get(blocks):undefined;
+ return {frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
 }
 function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
  const {top,bottom}=f.source_image_ref||{},ink='#143657',blue='#2666cd',green='#087866';
