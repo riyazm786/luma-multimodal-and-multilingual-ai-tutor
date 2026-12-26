@@ -5,11 +5,12 @@ let stop=()=>{};
 window.endMovie=()=>stop();
 $('player').addEventListener('close',()=>stop());
 window.filmButton=(el,title,lines,key,lesson)=>{
+ const provider=el.dataset?.lessonProvider;
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
- button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson),'primary film6')
+ button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson,null,provider),'primary film6')
 };
 window.playDocument=plan=>movie(null,null,null,null,plan);
-function movie(sourceTitle,lines,key,lesson,documentPlan){
+function movie(sourceTitle,lines,key,lesson,documentPlan,origin){
  const plan=documentPlan||planMovie(sourceTitle,lines,key,lesson);
  const title=plan.heading,scenes=plan.frames.map(f=>f.text);
  if(!scenes.length)return;
@@ -21,6 +22,26 @@ function movie(sourceTitle,lines,key,lesson,documentPlan){
  cv.width=960;cv.height=540;cv.ariaLabel=title;
  const caption=add(box,'p'),bar=add(box,'progress'),tools=add(box,'div','','links'),msg=add(box,'small');
  bar.max=scenes.length;bar.ariaLabel='Video progress';
+ const badge=add(box,'small','','sceneBadge'),check=add(box,'details','','sceneCheck');
+ box.prepend(badge);tools.after(check);
+ const prompt=add(check,'summary',tr('Quick check · tap to reveal','जाँचें · उत्तर देखें','ಪರೀಕ್ಷೆ · ಉತ್ತರ ನೋಡಿ','சோதனை · விடையைக் காண்க'));
+ const answer=add(check,'div');
+ function quizFromModel(){return lesson?.generated&&lesson?.quiz}
+ function describe(f){
+  const ref=f.source_image_ref;
+  const type=check.open?'quiz_check':sceneType(f.kind);
+  const provider=check.open&&!quizFromModel()?'Fallback':f.provider||lesson?.provider||origin;
+  const source=['gemini','vertex','Gemini'].includes(provider)?'Gemini':provider==='local'?'Ollama':'Fallback';
+  badge.textContent=tr('Scene','दृश्य','ದೃಶ್ಯ','காட்சி')+': '+type+' · '+tr('Source','स्रोत','ಮೂಲ','ஆதாரம்')+': '+source+' · '+tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+(ref?.page||1)+'/'+(ref?.totalPages||1);
+  badge.dataset.type=type;badge.dataset.source=source;box.dataset.sceneType=type;
+  const quiz=lesson?.quiz||plan.quiz;
+  const litmus=f.kind==='indicator';
+  const question=litmus?tr('What happens to blue litmus in acid?','अम्ल में नीले लिटमस का क्या होता है?','ಆಮ್ಲದಲ್ಲಿ ನೀಲಿ ಲಿಟ್ಮಸ್ ಏನಾಗುತ್ತದೆ?','அமிலத்தில் நீல லிட்மஸ் என்ன ஆகும்?'):quiz?.[0]||tr('What did you notice?','आपने क्या देखा?','ನೀವು ಏನು ಗಮನಿಸಿದಿರಿ?','என்ன கவனித்தீர்கள்?');
+  prompt.textContent=question+' · '+tr('Reveal','उत्तर देखें','ಉತ್ತರ ನೋಡಿ','விடை');
+  answer.textContent=litmus?f.examples[0]:quiz?.[1]||f.examples?.[f.step]||f.text;
+  check.hidden=!!rec
+ }
+ check.ontoggle=()=>{if(check.open){running=false;hush();sync()}else describe(plan.frames[i])};
  const reduce=$('still').checked||matchMedia('(prefers-reduced-motion: reduce)').matches;
  let frame,i=plan.start||0,pos=0,last=performance.now(),running=!reduce,rate=schoolMode()===1?.75:1,rec,stream,discard=false;
  const ink='#e8f1ff',green='#73ead7',gold='#ffd582',red='#ff919f',violet='#ad9dff';
@@ -66,14 +87,14 @@ function movie(sourceTitle,lines,key,lesson,documentPlan){
  const audio=()=>lumaAudio();
  const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
- function sync(){interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
+ function sync(){if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
  caption.textContent=control==null?scenes[i]:f.examples[picked];cv.ariaLabel=title+' · '+caption.textContent;toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
  async function voiceNow(){
  hush();if(!running||!sound)return;
  const ticket=serial;waiting=true;msg.textContent=tr('Preparing narration…','आवाज़ तैयार हो रही है…','ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…','குரல் தயாராகிறது…');
  try{
  if(!rec&&preferredVoice(true)){pos=0;return deviceSpeech(ticket)}
- const ctx=audio(),buf=await speakFrame(scenes[i]);
+ const ctx=audio(),buf=await speakFrame(caption.textContent);
  if(ticket!==serial)return;
  if(ctx.state!=='running')throw Error();
  duration=Math.max(2200,buf.duration*1000+270);source=ctx.createBufferSource();source.buffer=buf;
@@ -98,7 +119,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan){
  speechSynthesis.speak(spoken)
  }else msg.textContent=tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்')
  }
- function jump(j){control=null;i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
+ function jump(j){check.open=false;control=null;i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
  const prev=button(tools,'Previous',()=>jump(i-1)),toggle=button(tools,'Pause',()=>{if(control!=null){control=null;running=true;jump(i);return}if(!running&&pos>=len()){running=true;jump(i+1<scenes.length?i+1:0);return}running=!running;last=performance.now();sync();voiceNow()},'primary'),next=button(tools,'Next',()=>jump(i+1));
  const mute=button(tools,'Mute',()=>{sound=!sound;mute.textContent=toggleNames?toggleNames[sound?4:5]:sound?'Mute':'Unmute';msg.textContent=sound?tr('Narration on','आवाज़ चालू','ಧ್ವನಿ ಆನ್','ஒலி இயங்குகிறது'):tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்');voiceNow()});
  const speed=add(tools,'select');speed.ariaLabel='Playback speed';for(let r of [.5,.75,1,1.25,1.5])speed.add(new Option(r+'×',r,false,r===rate));speed.onchange=()=>{rate=+speed.value;voiceNow()};

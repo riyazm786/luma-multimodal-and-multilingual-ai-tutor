@@ -144,11 +144,12 @@ def test_inline_pdf_and_manifest(site, monkeypatch, tmp_path):
 
 def test_scene_disk_cache(site, monkeypatch):
     educator(site, monkeypatch)
-    story = {"steps":["One","Two","Three"], "labels":["A","B","C"],
+    story = {"scene_types":["chemistry_indicator","math","unknown"], "steps":["One","Two","Three"], "labels":["A","B","C"],
              "quiz":{"options":["Yes","No"],"correct_index":0,"question":"Ready?","hint":"Look"}}
     monkeypatch.setattr(school, "google_infer", lambda p: story)
     result = ask(site,lesson=True).json()
     assert result["scenes"][0]["narration_female"]=="One"
+    assert [s["scene_type"] for s in result["scenes"]] == ["chemistry_indicator", "math", None]
     assert result["scenes"][-1]["quiz_mcq"]==story["quiz"]
     assert result["language"]=="English"
     school._cache.clear()

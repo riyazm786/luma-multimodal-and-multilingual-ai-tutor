@@ -5,7 +5,7 @@ const link=(p,s,url)=>{let a=add(p,'a',s);a.href=url;a.target='_blank';a.rel='no
 btn($('demo7'),'Class 7 · The Gupta Era',()=>read7('gees1',7));
 btn($('demo7'),'All animations',()=>nav('learn'));
 let worker,ready=false,job=0,pending=null;
-const opt=add($('askExamples'),'details');add(opt,'summary','Optional offline AI · for supervised experiments');
+const opt=add($('askExamples'),'details');opt.hidden=typeof backend!=='undefined'&&!backend;add(opt,'summary','Optional offline AI · for supervised experiments');
 add(opt,'p','Download a small Qwen model from Hugging Face and the runtime from jsDelivr. Several hundred MB, best on a laptop with Wi-Fi. Questions run locally. The model may give wrong answers, especially in translation. Use only with adult supervision.');
 let note=add(opt,'p',''),load=btn(opt,'Load local model',()=>{
  if(worker){reset('Stopped.');return}

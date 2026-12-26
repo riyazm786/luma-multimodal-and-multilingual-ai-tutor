@@ -49,7 +49,7 @@ function prepare(note,model,mark){
   if(lang||schoolMode()===1||kind==='carbon')values=local.slice(0,6)
  }else if(native!==lang||!values.slice(1).every(v=>fits(v,lang)))return null;
  const lines=model?.steps||values.slice(1,3);
- return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,generated:!!model,mode:schoolMode()}
+ return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,generated:!!model,provider:model?.provider,scenes:model?.scenes,mode:schoolMode()}
 }
 window.chapterLesson=(host,b,j,n,mark)=>{
  const wrap=add(host,'div','','path13 path13-'+schoolMode());wrap.lang=locale();
@@ -92,7 +92,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
    const check=valid?[quiz.question,quiz.options[quiz.correct_index],quiz.options[1-quiz.correct_index]]:fallback?.quiz;
    if(!check)throw Error();
    if(!host.isConnected||lang!==selected||profile!==schoolMode())return;
-   pause();show({steps,labels,object,values:[data.title||fallback?.title||labels[0],steps.slice(0,-1).join(' '),steps.at(-1),...check],hint:valid?quiz.hint:fallback.hint});
+   pause();show({steps,labels,object,provider:data.provider,scenes,values:[data.title||fallback?.title||labels[0],steps.slice(0,-1).join(' '),steps.at(-1),...check],hint:valid?quiz.hint:fallback.hint});
    status.textContent=(data.cached?'Cached · ':'')+(lab||gemini?'Gemini':'Ollama')+' · '+tr('Generated lesson · Verify with a teacher','शिक्षक से जाँचें','ಶಿಕ್ಷಕರೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ','ஆசிரியரிடம் சரிபார்க்கவும்')+(valid?'':' · Prepared quiz');
   }catch{status.textContent=controller.signal.aborted?window.providerError(504):tr('Generation unavailable. Check model or quota. Existing material is unchanged.','पाठ नहीं बन सका। मूल सामग्री उपलब्ध है।','ಪಾಠ ರಚಿಸಲಾಗಿಲ್ಲ. ಮೂಲ ವಿಷಯ ಲಭ್ಯವಿದೆ.','பாடம் உருவாகவில்லை. பழைய பாடம் மாறவில்லை.')}
   finally{clearTimeout(timeout);generate.disabled=false}

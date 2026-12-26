@@ -8,9 +8,9 @@ window.teachingBeats=(lines,single=false)=>{
  const sentences=[];
  let row='';
  for(const input of lines){
- const words=String(input).trim().replace(/^([A-Z]|\d+)\s+([.)])/, '$1$2').split(/\s+/);
- for(const [wi,word] of words.entries()){
-  if(!row&&marker.test(word)&&!(/^[A-Z]\.$/.test(word)&&/^[A-Z]\.$/.test(words[wi+1])))continue;
+ const words=String(input).replace(/\(?\b(?:fig(?:ure)?|eq|table)\.?\s*\d+(?:\.\d+)*(?:\([a-z]\))?\)?(?=\s|[.,:;)]|$)/gi,'').replace(/^\s*[:;,.)\s]+/,'').trim().replace(/^([A-Z]|\d+)\s+([.)])/, '$1$2').split(/\s+/);
+ for(const word of words){
+  if(marker.test(word)&&(!row||!meaningful(row)))continue;
   row+=(row?' ':'')+word;
   if(/[.!?।]["”’)]?$/.test(word)&&!initials.test(word)&&meaningful(row)){
    sentences.push(row);row=''
@@ -30,6 +30,26 @@ window.teachingBeats=(lines,single=false)=>{
  },[])
 };
 const packs={
+indicator:[
+'Litmus test|Acid|Neutral|Base|Acid turns blue litmus red.|In neutral water, both strips keep their colours.|A base turns red litmus blue.',
+'लिटमस परीक्षण|अम्ल|उदासीन|क्षार|अम्ल नीले लिटमस को लाल करता है।|उदासीन पानी में दोनों रंग नहीं बदलते।|क्षार लाल लिटमस को नीला करता है।',
+'ಲಿಟ್ಮಸ್ ಪರೀಕ್ಷೆ|ಆಮ್ಲ|ತಟಸ್ಥ|ಪ್ರತ್ಯಾಮ್ಲ|ಆಮ್ಲ ನೀಲಿ ಲಿಟ್ಮಸ್ ಅನ್ನು ಕೆಂಪಾಗಿಸುತ್ತದೆ.|ತಟಸ್ಥ ನೀರಿನಲ್ಲಿ ಎರಡೂ ಬಣ್ಣಗಳು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ.|ಪ್ರತ್ಯಾಮ್ಲ ಕೆಂಪು ಲಿಟ್ಮಸ್ ಅನ್ನು ನೀಲಿಯಾಗಿಸುತ್ತದೆ.',
+'லிட்மஸ் சோதனை|அமிலம்|நடுநிலை|காரம்|அமிலம் நீல லிட்மஸைச் சிவப்பாக்கும்.|நடுநிலை நீரில் இரு நிறங்களும் மாறாது.|காரம் சிவப்பு லிட்மஸை நீலமாக்கும்.'],
+reveal:[
+'Hidden message|Paper|Spray|Message|The sheet looks blank at first.|A fine spray lands on the sheet.|A colour change reveals the hidden message.',
+'छिपा संदेश|कागज़|फुहार|संदेश|पहले कागज़ खाली दिखता है।|कागज़ पर छोटी बूँदें पड़ती हैं।|रंग बदलने से छिपा संदेश दिखता है।',
+'ಗುಪ್ತ ಸಂದೇಶ|ಕಾಗದ|ಸಿಂಪಡಣೆ|ಸಂದೇಶ|ಮೊದಲು ಕಾಗದ ಖಾಲಿಯಾಗಿ ಕಾಣುತ್ತದೆ.|ಕಾಗದದ ಮೇಲೆ ಸಣ್ಣ ಹನಿಗಳು ಬೀಳುತ್ತವೆ.|ಬಣ್ಣ ಬದಲಾದಾಗ ಗುಪ್ತ ಸಂದೇಶ ಕಾಣುತ್ತದೆ.',
+'மறைந்த செய்தி|காகிதம்|தெளிப்பு|செய்தி|முதலில் காகிதம் வெறுமையாகத் தெரிகிறது.|சிறு துளிகள் காகிதத்தில் விழுகின்றன.|நிறம் மாறும்போது மறைந்த செய்தி தெரிகிறது.'],
+growth:[
+'Germination|Seed|Root|Shoot|A seed takes in water.|A tiny root grows down.|A shoot grows up towards light.',
+'अंकुरण|बीज|जड़|अंकुर|बीज पानी सोखता है।|छोटी जड़ नीचे बढ़ती है।|अंकुर रोशनी की ओर बढ़ता है।',
+'ಮೊಳಕೆ|ಬೀಜ|ಬೇರು|ಚಿಗುರು|ಬೀಜ ನೀರನ್ನು ಹೀರಿಕೊಳ್ಳುತ್ತದೆ.|ಬೇರು ಕೆಳಕ್ಕೆ ಬೆಳೆಯುತ್ತದೆ.|ಚಿಗುರು ಬೆಳಕಿನ ಕಡೆಗೆ ಬೆಳೆಯುತ್ತದೆ.',
+'முளைத்தல்|விதை|வேர்|தளிர்|விதை நீரை உறிஞ்சுகிறது.|சிறிய வேர் கீழே வளர்கிறது.|தளிர் ஒளியை நோக்கி வளர்கிறது.'],
+lines:[
+'Line directions|Horizontal|Vertical|Slanting|A horizontal line runs across.|A vertical line goes up or down.|A slanting line goes diagonally.',
+'रेखाएँ|क्षैतिज|खड़ी|तिरछी|क्षैतिज रेखा आड़ी होती है।|खड़ी रेखा ऊपर या नीचे जाती है।|तिरछी रेखा ढलान बनाती है।',
+'ಗೆರೆಗಳು|ಅಡ್ಡ|ಲಂಬ|ಓರೆ|ಅಡ್ಡ ಗೆರೆ ಬದಿಗೆ ಸಾಗುತ್ತದೆ.|ಲಂಬ ಗೆರೆ ಮೇಲಕ್ಕೆ ಅಥವಾ ಕೆಳಕ್ಕೆ ಸಾಗುತ್ತದೆ.|ಓರೆ ಗೆರೆ ಕರ್ಣವಾಗಿ ಸಾಗುತ್ತದೆ.',
+'கோடுகள்|கிடைமட்டம்|செங்குத்து|சாய்வு|கிடைமட்டக் கோடு குறுக்கே செல்கிறது.|செங்குத்துக் கோடு மேலே அல்லது கீழே செல்கிறது.|சாய்வுக் கோடு சாய்ந்து செல்கிறது.'],
 water:[
 'Water cycle|Evaporation|Condensation|Rain|Sunlight warms water and turns it into vapour.|Cooling vapour forms tiny droplets in clouds.|Heavy droplets fall back to Earth as rain.',
 'जल चक्र|वाष्पीकरण|संघनन|वर्षा|सूरज की गर्मी पानी को भाप बनाती है।|ठंडी भाप से बादलों में छोटी बूँदें बनती हैं।|भारी बूँदें बारिश बनकर धरती पर गिरती हैं।',
@@ -91,10 +111,10 @@ yoga:[
 'ತಾಡಾಸನ|ನಿಲ್ಲಿ|ಮೇಲೆತ್ತಿ|ವಿಶ್ರಾಂತಿ|ಮಗು ಎರಡೂ ಪಾದಗಳ ಮೇಲೆ ನೇರವಾಗಿ ನಿಂತಿದೆ.|ಎರಡೂ ಕೈಗಳು ನಿಧಾನವಾಗಿ ಮೇಲೆ ಏರುತ್ತವೆ.|ಕೈಗಳು ಕೆಳಗಿಳಿದಾಗ ಭುಜಗಳು ಸಡಿಲವಾಗುತ್ತವೆ.',
 'மலை நிலை|நில்|உயர்த்து|ஓய்வு|குழந்தை இரண்டு கால்களிலும் நேராக நிற்கிறது.|இரண்டு கைகளும் மெதுவாக மேலே உயர்கின்றன.|கைகள் கீழே வரும்போது தோள்கள் தளர்கின்றன.'],
 story:[
-'Read and imagine|Look|Read|Retell|Look for the main idea in the passage.|Follow what happens in this part.|Retell the idea in your own words.',
-'पढ़ें और सोचें|देखें|पढ़ें|बताएँ|इस अंश का मुख्य विचार खोजें।|देखें कि इस भाग में क्या होता है।|विचार को अपने शब्दों में बताएँ।',
-'ಓದಿ ಕಲ್ಪಿಸಿ|ನೋಡಿ|ಓದಿ|ಹೇಳಿ|ಈ ಭಾಗದ ಮುಖ್ಯ ವಿಚಾರ ಹುಡುಕಿ.|ಈ ಭಾಗದಲ್ಲಿ ಏನಾಗುತ್ತದೆ ಎಂದು ಗಮನಿಸಿ.|ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ವಿಚಾರವನ್ನು ಹೇಳಿ.',
-'படித்துக் கற்பனை செய்|பார்|படி|சொல்|பகுதியின் முக்கியக் கருத்தைக் கண்டுபிடியுங்கள்.|இந்தப் பகுதியில் என்ன நடக்கிறது என்று பாருங்கள்.|கருத்தை உங்கள் சொற்களில் சொல்லுங்கள்.'],
+'Story actions|Look|Read|Retell|Look for the main idea in the passage.|Follow what happens in this part.|Retell the idea in your own words.',
+'कहानी की क्रियाएँ|देखें|पढ़ें|बताएँ|इस अंश का मुख्य विचार खोजें।|देखें कि इस भाग में क्या होता है।|विचार को अपने शब्दों में बताएँ।',
+'ಕಥೆಯ ಕ್ರಿಯೆಗಳು|ನೋಡಿ|ಓದಿ|ಹೇಳಿ|ಈ ಭಾಗದ ಮುಖ್ಯ ವಿಚಾರ ಹುಡುಕಿ.|ಈ ಭಾಗದಲ್ಲಿ ಏನಾಗುತ್ತದೆ ಎಂದು ಗಮನಿಸಿ.|ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ವಿಚಾರವನ್ನು ಹೇಳಿ.',
+'கதை நிகழ்வுகள்|பார்|படி|சொல்|பகுதியின் முக்கியக் கருத்தைக் கண்டுபிடியுங்கள்.|இந்தப் பகுதியில் என்ன நடக்கிறது என்று பாருங்கள்.|கருத்தை உங்கள் சொற்களில் சொல்லுங்கள்.'],
 space:[
 'Solar system|Sun|Earth|Moon|The Sun gives Earth light and warmth.|Earth travels around the Sun.|The Moon travels around Earth.',
 'सौर मंडल|सूरज|धरती|चाँद|सूरज धरती को रोशनी और गर्मी देता है।|धरती सूरज का चक्कर लगाती है।|चाँद धरती का चक्कर लगाता है।',
@@ -102,6 +122,10 @@ space:[
 'சூரியக் குடும்பம்|சூரியன்|பூமி|நிலவு|சூரியன் பூமிக்கு ஒளியும் வெப்பமும் தருகிறது.|பூமி சூரியனைச் சுற்றுகிறது.|நிலவு பூமியைச் சுற்றுகிறது.']
 };
 const routes=[
+ ['reveal',/spray\w*[^.!?]{0,90}(sheet|paper|liquid)|hidden (?:message|ink)|science fair|invisible ink|white sheet of paper/i],
+ ['indicator',/litmus|acid.base indicator|turmeric indicator|acidic.{0,22}basic.{0,18}neutral|लिटमस|ಲಿಟ್ಮಸ್|லிட்மஸ்/i],
+ ['lines',/\b(?:horizontal|vertical|slanting|diagonal|curved|straight) (?:lines?|threads?|vectors?)|playing with lines|रेखाएँ|ಗೆರೆಗಳು|கோடுகள்/i],
+ ['growth',/germinat|sprout|seedling|अंकुर|ಮೊಳಕೆ|முளை/i],
  ['water',/water12|water cycle|evaporat|condensat|rainfall|precipitation|जल चक्र|ಜಲಚಕ್ರ|நீர்ச் சுழற்சி/i],
  ['chain',/food (chain|web)|predator|खाद्य (?:शृंखला|श्रृंखला)|ಆಹಾರ ಸರಪಳಿ|உணவுச் சங்கிலி/i],
  ['digestion',/digest|stomach|intestin|पाचन|ಜೀರ್ಣ|செரிமான/i],
@@ -116,6 +140,23 @@ const routes=[
  ['number',/number line|integers?|addition|subtract|counting|\d+\s*[+−-]\s*\d+|संख्या|ಸಂಖ್ಯೆ|எண் கோடு/i]
 ];
 const classify=s=>routes.find(([,re])=>re.test(s))?.[0];
+const groups={
+ chemistry_indicator:['indicator','reveal','ph','acid'],chemistry_reaction:['reaction'],
+ geometry_lines:['lines','line_geometry_3d'],math:['fraction','number','power'],
+ biology_process:['growth','chain','digestion','plant','water'],sequence:['circuit','space'],
+ story_passage:['story','yoga','pose_blocks_3d'],comparison:['split_compare_3d']
+};
+window.sceneType=kind=>Object.keys(groups).find(type=>groups[type].includes(kind))||kind;
+window.routeConcept=(text,context='',hint='')=>{
+ const direct=classify(text),nearby=classify(context);
+ const choices=Object.hasOwn(groups,hint)&&groups[hint];
+ if(choices&&hint!=='comparison'){
+  const match=[direct,nearby].find(k=>choices.includes(k));
+  if(match)return match;
+  if(!direct&&['chemistry_indicator','chemistry_reaction','geometry_lines','story_passage'].includes(hint))return choices[0]
+ }
+ return direct||nearby||'story'
+};
 const native=s=>[/[a-z]{2}/i,/[\u0900-\u097f]/,/[\u0c80-\u0cff]/,/[\u0b80-\u0bff]/][lang].test(s);
 const short=s=>s.split(/\s+/).length<=12&&s.length<=112;
 window.shortNarration=(lines,limit=12)=>teachingBeats(lines,true).flatMap(sentence=>{
@@ -136,7 +177,7 @@ function action(s){
 window.planMovie=(title,lines,key,lesson)=>{
  const easy=schoolMode()===1,beats=teachingBeats(lines,easy),body=lines.join(' ');
  const forced={ph:'ph',food:'plant',carbon:'carbon'}[lesson?.kind];
- const topic=forced||classify(title)||classify(body)||classify(key)||'story';
+ const topic=forced||routeConcept(body,title+' '+key,lesson?.scenes?.[0]?.scene_type);
  const dedicated=!lang&&!lesson&&/^(circle8\||bits\||kings$|trade$|net$|sky$|percent$)/.test(key);
  const model=topic==='carbon'||dedicated;
  const pack=k=>packs[k]?.[lang].split('|');
@@ -150,7 +191,7 @@ window.planMovie=(title,lines,key,lesson)=>{
    move:tr('Move','चलना','ಚಲನೆ','நகர்வு'),wave:tr('Wave','हाथ हिलाना','ಕೈ ಬೀಸು','கையசை'),ball:tr('Play','खेलना','ಆಡು','விளையாடு')
   }[motion];
   const phrase=kind==='story'&&native(source)&&source===text?
-   (text.match(/\b(?:ran|walked|running|walks?|runs?|jumped|waved|threw|read|caught|playing)\b/i)?.[0]||text.split(/\s+/).filter(w=>w.length>3).slice(0,2).join(' ')):null;
+   (text.match(/\b(?:ran|walked|running|walks?|runs?|jumped|waved|threw|read|caught|playing)\b/i)?.[0]||null):null;
   frames.push({kind,step,labels,text,source,motion,phrase,heading:data[0],examples:data.slice(4)})
  }
  const usable=beats.filter(native);
@@ -162,6 +203,7 @@ window.planMovie=(title,lines,key,lesson)=>{
  };
  const focus=(kind,s,index)=>{
   const groups={
+   indicator:[/blue litmus|acid/i,/neutral/i,/red litmus|alkali|base/i],
    plant:[/root|जड़|ಬೇರು|வேர்/i,/seed|बीज|ಬೀಜ|விதை/i,/leaf|leaves|sunlight|पत्त|ಎಲೆ|இலை/i],
    water:[/evaporat|sunlight/i,/condens|cloud/i,/rain|precipitation/i],
    ph:[/below|less than|acidic/i,/neutral/i,/above|basic|alkaline/i],
@@ -179,19 +221,23 @@ window.planMovie=(title,lines,key,lesson)=>{
  const sequence=!model&&topic!=='story'&&(!usable.length||(!lesson?.generated&&
    (beats.length<2||(easy||['chain','reaction','yoga','power','fraction','ph'].includes(topic))&&key!=='page')));
  if(sequence){
-  for(let j=0;j<3;j++)append(topic,j,primary[4+j],body)
+  if(topic==='lines'&&/curv/i.test(body)){
+   append(topic,2,tr('A curved line bends smoothly.','वक्र रेखा मुड़ती है।','ಬಾಗಿದ ಗೆರೆ ತಿರುಗುತ್ತದೆ.','வளைந்த கோடு மெதுவாக வளைகிறது.'),body);
+   frames[0].labels[2]=tr('Curved','वक्र','ಬಾಗಿದ','வளைவு')
+  }else for(let j=0;j<3;j++)append(topic,j,primary[4+j],body)
  }else{
   for(let i=0;i<usable.length;i++){
-   const sentence=usable[i],kind=forced||classify(sentence)||topic;
-   const step=focus(kind,sentence,Math.min(2,Math.floor(i*3/usable.length)));
-   const data=pack(kind)||primary;
+   const sentence=usable[i],kind=forced||routeConcept(sentence,topic==='story'?'':title,lesson?.scenes?.[i]?.scene_type);
+   const resolved=kind==='story'?topic:kind;
+   const step=focus(resolved,sentence,Math.min(2,Math.floor(i*3/usable.length)));
+   const data=pack(resolved)||primary;
    let text=sentence;
    if((easy&&!short(text))||text.length>230){
     const clause=sentence.split(/[,;:–—]|\s+(?:because|while|which|but|and then)\s+/i)[0].trim();
     text=short(clause)&&clause.split(' ').length>=4?clause+'.':data[4+step]
    }
    if(easy&&text.split(' ').length<2&&lang===0)text=data[4+step];
-   append(kind,step,text,sentence)
+   append(resolved,step,text,sentence)
   }
   if(!frames.length&&localAction[example])append('story',1,localAction[example],body);
   if(!frames.length)for(let j=0;j<3;j++)append('story',j,primary[4+j],'')

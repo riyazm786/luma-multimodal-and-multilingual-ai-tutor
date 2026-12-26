@@ -32,7 +32,63 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
  c.translate(0,10*(1-u));c.globalAlpha=.72+.28*ease(t*4);
  const focus=control??k;
  const icons={water:['🌞','☁️','🌧️'],chain:['🌿','🐇','🦊'],digestion:['🦷','🍲','🧬'],acid:['🍋','💧','🧼']};
- if(icons[kind]||kind==='reaction'){
+ if(kind==='indicator'){
+  // Two strips per tube: neutral water leaves both strips unchanged.
+  for(let j=0;j<3;j++){
+   const x=206+274*j,dip=ease(t*2.1-j*.09),level=195;
+   if(j===k)glow(x,197,134);
+   if(frame.labIcon)icon(frame.labIcon,x,frame.labIcon==='💧'?74+78*dip:99+bob,43);
+   const glass=c.createLinearGradient(x-59,0,x+59,0);
+   glass.addColorStop(0,'#80b9cc');glass.addColorStop(.27,'#e8ffff');glass.addColorStop(1,'#67afc0');
+   c.fillStyle=glass;c.beginPath();c.roundRect(x-59,142,118,142,[6,6,46,46]);c.fill();
+   c.fillStyle='#85d9ec';c.beginPath();c.roundRect(x-53,level,106,83,[0,0,42,42]);c.fill();
+   oval(x,142,62,11,ink);oval(x,level,53,9,'#a7eaf4');
+   for(const side of [-1,1]){
+    const X=x+side*20,Y=73+dip*63,red='#d82754',blue='#2657df';
+    boxy(X-12,Y,24,105,side<0?blue:red);
+    if(j!==1&&Y+105>level)boxy(X-12,level,24,Y+105-level,j===0?red:blue)
+   }
+   line(x-43,160,x-43,230,'#ffffffb0',6);tag(j,x,320)
+  }
+ }else if(kind==='reveal'){
+  c.shadowColor='#19355530';c.shadowBlur=13;
+  boxy(342,91,419,185,white);if(k===0)line(385,236,385+325*u,236,'#9fbabf',4);c.shadowBlur=0;
+  path([[726,91],[761,126],[726,126]],'#d2dfea');
+  const spray=k===0?0:k===1?u:1;
+  c.save();c.translate(190,166+6*wave);
+  boxy(-36,16,82,88,teal);oval(5,17,41,14,mint);boxy(-14,-26,38,41,blue);
+  boxy(-23,-40,101,22,ink);line(42,-18,61,7,ink,10);c.restore();
+  if(k)for(let j=0;j<36;j++){
+   const p=((j*.618+t*2)%1)*spray;
+   dot(268+p*405,125+p*(65+72*Math.sin(j*2.7)),3+3*p,'#339ddca8')
+  }
+  c.save();c.beginPath();c.rect(344,96,(k===2?1:spray*.5)*418,178);c.clip();
+  label(tr('Welcome!','स्वागत है!','ಸ್ವಾಗತ!','வரவேற்கிறோம்!'),555,200,52,'#71389e',350);c.restore();
+  [210,480,738].forEach((x,j)=>tag(j,x,321))
+ }else if(kind==='lines'){
+  const curve=/curv/i.test(source),p=[[244,185,721,185],[480,266,480,87],[292,254,665,96]][k];
+  for(let x=200;x<=760;x+=40)for(let y=89;y<286;y+=40)dot(x,y,3,'#b4d7d9');
+  if(curve){
+   c.beginPath();c.moveTo(245,130);
+   for(let j=1;j<=80;j++){const r=u*j/80;c.lineTo(245+470*r,130+112*Math.sin(r*Math.PI))}
+   c.lineWidth=10;c.strokeStyle=teal;c.stroke()
+  }else arrow(...p,u);
+  tag(k,480,318)
+ }else if(kind==='growth'){
+  for(let j=0;j<3;j++){
+   const x=190+j*284,p=j<k?1:j===k?u:0;
+   if(j===k)glow(x,180,125);
+   oval(x,229,96,43,'#976239');oval(x,209,96,30,'#be8856');
+   if(j>0)for(let sign of [-1,1])line(x,205,x+sign*34*p,206+44*p,'#fff2cc',6);
+   oval(x,197,24,13,'#fdd479',-.33);
+   if(j===2){
+    line(x,190,x,190-64*p,teal,9);
+    for(let sign of [-1,1])oval(x+sign*29*p,191-68*p,36*p,17*p,mint,-sign*.48)
+   }
+   if(j<2)arrow(x+102,175,x+178,175,k>j?1:u);
+   tag(j,x,311)
+  }
+ }else if(icons[kind]||kind==='reaction'){
   const active=focus;
   for(let j=0;j<3;j++){
    const x=174+j*306,y=184,hot=j===active;
@@ -154,11 +210,42 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
   dot(x+148*Math.cos(a),y+62*Math.sin(a),19,'#899bb6');
   [230,573,814].forEach((x,j)=>tag(j,x,317))
  }else{
+  if(kind==='story'&&frame.motion==='read'){
+   const history=/history|century|empire|kingdom|dynasty|battle|इतिहास|ಇತಿಹಾಸ|வரலாறு/i.test(source);
+   const places=/mountain|map|river|journey|travel|country|नदी|ಪ್ರಯಾಣ|பயணம்/i.test(source);
+   if(history||places){
+    path([[126,110],[332,79],[578,116],[818,81],[818,276],[578,310],[332,271],[126,301]],'#ffe4ae','#cb9951',3);
+    for(const x of [332,578])line(x,x===332?79:116,x,x===332?271:310,'#dda95e',4);
+    const sites=[[224,208],[459,161],[697,219]];
+    sites.forEach(([x,y],j)=>{
+     if(j<2)arrow(x+51,y,sites[j+1][0]-50,sites[j+1][1],u);
+     icon(history?['🏛️','📜','🏰'][j]:['⛰️','🌊','🏠'][j],x,y,54+12*(j===k?u:0))
+    });
+   }else{
+    // An opening book and a moving lens draw attention to successive details.
+    const left=157+105*(1-u);
+    for(const side of [-1,1]){
+     const x=480+side*(480-left);
+     path([[480,122],[x,80],[x,273],[480,316]],white,teal,6);
+     for(let j=0;j<5;j++)line(480+side*32,150+j*29,x-side*34,116+j*29,j===k?'#e39b21':'#abc8d7',9)
+    }
+    const x=252+380*u,y=135+29*k;
+    line(x+42,y+42,x+109,y+107,ink,21);dot(x,y,64,blue);dot(x,y,53,'#ddfaff');
+    icon(['🔍','💡','💬'][k],x,y,58)
+   }
+   label(L[k],480,339,23,ink,465);c.restore();return
+  }
   // Jointed figure. Each action uses the same shoulder and hip anchors.
   const yoga=kind==='yoga',walk=frame.motion==='move'&&!yoga,read=frame.motion==='read'&&!yoga;
   const x=walk?210+235*u:340,y=169+(walk?Math.abs(bob):read?bob*.4:0);
-  dot(787,119,38,yellow);oval(794,295,270,62,'#b4dfd1');oval(190,311,330,49,'#90cebc');
-  line(704,166,704,287,'#95643d',17);oval(704,151,52,74,'#3daa87');
+  if(walk){for(let i=0;i<6;i++)oval(233+i*62,305+i%2*13,20,8,i<=u*6?teal:'#b7dbd2')}
+  else if(frame.motion==='wave'){
+   dot(728,135,38,'#99623f');oval(728,224,58,65,blue);
+   for(const side of [-1,1])dot(728+side*12,135,4,ink);
+   line(680,217,623+wave*19,125,blue,19);dot(623+wave*19,125,13,'#99623f');
+   oval(728,281,87,12,'#89b4bf')
+  }else if(yoga)glow(x,175,172)
+  else{line(765,110,765,289,ink,10);line(721,148,792,148,coral,8)}
   oval(x,306,108,10,'#6aafa2');
   if(yoga)line(177,305,505,305,'#7e61ce',13);
   for(let side of [-1,1]){
@@ -177,7 +264,7 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
   if(read)for(let j of [-1,1])path([[x,y+12],[x+j*48,y],[x+j*48,y+46],[x,y+56]],'#fffaf0',blue,3);
   if(frame.motion==='ball'&&!yoga)dot(x+95+193*u,250-112*Math.sin(u*Math.PI),23,coral);
   const phrase=frame.phrase||L[k];
-  const px=walk?623:544;
+  const px=walk?623:frame.motion==='wave'?490:544;
   label(phrase,px,164,31,ink,222);line(px-66,182,px-66+132*u,182,yellow,7)
  }
  c.restore()

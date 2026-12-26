@@ -288,6 +288,8 @@ def _school_help(q, request):
     if q.lesson:
         system += (
             ". Include a short localized title in the title field. Make three sequential scene captions introducing the idea, showing it and giving an example. "
+            "Return scene_types parallel to steps. Choose each from chemistry_indicator, chemistry_reaction, "
+            "geometry_lines, math, biology_process, sequence, story_passage, comparison. "
             "Use the selected language for every caption, label and quiz. Include an additional JSON field "
             '"quiz":{"question":"...","options":["...","..."],"correct_index":0,"hint":"..."}. '
             "The index is zero-based. Use one helpful hint and a single correct choice.")
@@ -327,8 +329,14 @@ def _school_help(q, request):
                 title = labels[0]
             language = LANGS[q.language]
             obj = "carbon" if "carbon" in q.question.lower() else "food" if "mystery of food" in q.question.lower() else "ph" if "ph scale" in q.question.lower() else "map"
+            types = result.get("scene_types")
+            allowed = ("chemistry_indicator", "chemistry_reaction", "geometry_lines", "math",
+                       "biology_process", "sequence", "story_passage", "comparison")
+            if not isinstance(types, list) or len(types) != len(steps):
+                types = [None] * len(steps)
             scenes = [{"title": labels[min(i, 2)], "narration_female": line,
                        "3d_object": obj, "language": language,
+                       "scene_type": types[i] if types[i] in allowed else None,
                        "quiz_mcq": response["quiz"] if i == len(steps)-1 else None}
                       for i, line in enumerate(steps)]
             response.update(title=title, language=language, scenes=scenes, quiz_mcq=response["quiz"])

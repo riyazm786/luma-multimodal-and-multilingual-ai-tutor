@@ -65,6 +65,7 @@ const fs=require('node:fs'),path=require('node:path');
    assert.deepEqual(Object.keys(sent).sort(),['language','lesson','profile','question']);
    await p.locator('#player').getByText('Next',{exact:true}).click();
    assert.match(await p.locator('#player .cinema6 p').innerText(),/straight vertical/);
+   assert.equal(await p.locator('#player .sceneBadge').getAttribute('data-source'),'Gemini');
    await p.evaluate(()=>{$('player').close();window.schoolStatus12=null});
    console.log('Mock Gemini topic and explanation passed')
   }

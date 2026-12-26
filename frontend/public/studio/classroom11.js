@@ -66,7 +66,7 @@ const pdfPaging=(()=>{
       catch{progress(window.studioText('Unable to read this scan. The original page is available.'));return {canvas,blocks:[],text:''}}
      }
      item.rows=rows;
-     const blocks=documentLesson.parse(rows,canvas,index+1);
+     const blocks=documentLesson.parse(rows,canvas,index+1,doc.numPages);
      entry={blocks,text:documentLesson.studentText(blocks),rawText:rows.map(r=>r.text).join('\n'),rows}
     }
    }finally{page.cleanup()}
@@ -220,7 +220,7 @@ function output(el,title,lines,source,topic=-1){
 }
 async function respond(input,dest){
  const el=$(dest);let q=$(input).value.trim().normalize('NFC').replace(/\.$/,'');pause();
- el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;
+ el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;delete el.dataset.lessonProvider;
  const lab=el.id==='response'&&$('vertex7')?.checked;
  if(!lab&&input==='text'&&currentPage&&currentPage.value===$(input).value&&currentPage.blocks.length){
   explainPages=!!pdfDoc;el.seq=(el.seq||0)+1;
@@ -1264,7 +1264,7 @@ window.schoolLocal=async(q,el,seq,excerpt='')=>{
   el.textContent=el.failure;return true
  }
  if(d.provider!==(cloud?'vertex':gemini?'gemini':'local')||!Array.isArray(d.steps)||!d.steps.length||d.steps.some(x=>typeof x!=='string'||!x.trim()))throw Error();
- el.dataset.cue=d.cue||'';if(d.labels?.length===3)el.dataset.visual='flow7'+JSON.stringify(d.labels);else if(d.cue==='plant')el.dataset.visual='plant12';
+ el.dataset.lessonProvider=d.provider;el.dataset.cue=d.cue||'';if(d.labels?.length===3)el.dataset.visual='flow7'+JSON.stringify(d.labels);else if(d.cue==='plant')el.dataset.visual='plant12';
  delete el.failure;
  output(el,(d.cached?'Cached · ':'')+(cloud?'Google Cloud · Adult lab':gemini?'Gemini':excerpt?'Simplified passage · Ollama':'Ollama'),d.steps,excerpt?'Based on the supplied text · Verify against the original':(d.cached?'Cached answer':'Generated answer')+' · Check with your teacher');return true
  }catch{
@@ -1504,7 +1504,8 @@ const direct=add(pref,'input','');direct.type='checkbox';direct.style.cssText='w
 window.directAI=(q,el,seq)=>{if(!direct.checked||el.id!=='response')return false;beyond(q,el,seq);return true};
 const status=add($('askExamples'),'small','Built-in lessons work offline. Optional AI depends on this device.');
 async function available(){try{return await window.LanguageModel.availability(opts)}catch{return 'unavailable'}}
-available().then(s=>{
+if(typeof backend!=='undefined'&&!backend){pref.hidden=true;status.hidden=true}
+else available().then(s=>{
  if(s==='available')status.textContent='On-device AI ready for additional English questions. Check generated answers.';
  if(s==='downloadable')btn($('askExamples'),'Enable device AI · large download',async()=>{
  try{let model=await window.LanguageModel.create(opts);model.destroy();status.textContent='English on-device AI ready.'}catch{status.textContent='Could not enable device AI.'}
@@ -1561,9 +1562,9 @@ window.teachingBeats=(lines,single=false)=>{
  const sentences=[];
  let row='';
  for(const input of lines){
- const words=String(input).trim().replace(/^([A-Z]|\d+)\s+([.)])/, '$1$2').split(/\s+/);
- for(const [wi,word] of words.entries()){
-  if(!row&&marker.test(word)&&!(/^[A-Z]\.$/.test(word)&&/^[A-Z]\.$/.test(words[wi+1])))continue;
+ const words=String(input).replace(/\(?\b(?:fig(?:ure)?|eq|table)\.?\s*\d+(?:\.\d+)*(?:\([a-z]\))?\)?(?=\s|[.,:;)]|$)/gi,'').replace(/^\s*[:;,.)\s]+/,'').trim().replace(/^([A-Z]|\d+)\s+([.)])/, '$1$2').split(/\s+/);
+ for(const word of words){
+  if(marker.test(word)&&(!row||!meaningful(row)))continue;
   row+=(row?' ':'')+word;
   if(/[.!?।]["”’)]?$/.test(word)&&!initials.test(word)&&meaningful(row)){
    sentences.push(row);row=''
@@ -1583,6 +1584,26 @@ window.teachingBeats=(lines,single=false)=>{
  },[])
 };
 const packs={
+indicator:[
+'Litmus test|Acid|Neutral|Base|Acid turns blue litmus red.|In neutral water, both strips keep their colours.|A base turns red litmus blue.',
+'लिटमस परीक्षण|अम्ल|उदासीन|क्षार|अम्ल नीले लिटमस को लाल करता है।|उदासीन पानी में दोनों रंग नहीं बदलते।|क्षार लाल लिटमस को नीला करता है।',
+'ಲಿಟ್ಮಸ್ ಪರೀಕ್ಷೆ|ಆಮ್ಲ|ತಟಸ್ಥ|ಪ್ರತ್ಯಾಮ್ಲ|ಆಮ್ಲ ನೀಲಿ ಲಿಟ್ಮಸ್ ಅನ್ನು ಕೆಂಪಾಗಿಸುತ್ತದೆ.|ತಟಸ್ಥ ನೀರಿನಲ್ಲಿ ಎರಡೂ ಬಣ್ಣಗಳು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ.|ಪ್ರತ್ಯಾಮ್ಲ ಕೆಂಪು ಲಿಟ್ಮಸ್ ಅನ್ನು ನೀಲಿಯಾಗಿಸುತ್ತದೆ.',
+'லிட்மஸ் சோதனை|அமிலம்|நடுநிலை|காரம்|அமிலம் நீல லிட்மஸைச் சிவப்பாக்கும்.|நடுநிலை நீரில் இரு நிறங்களும் மாறாது.|காரம் சிவப்பு லிட்மஸை நீலமாக்கும்.'],
+reveal:[
+'Hidden message|Paper|Spray|Message|The sheet looks blank at first.|A fine spray lands on the sheet.|A colour change reveals the hidden message.',
+'छिपा संदेश|कागज़|फुहार|संदेश|पहले कागज़ खाली दिखता है।|कागज़ पर छोटी बूँदें पड़ती हैं।|रंग बदलने से छिपा संदेश दिखता है।',
+'ಗುಪ್ತ ಸಂದೇಶ|ಕಾಗದ|ಸಿಂಪಡಣೆ|ಸಂದೇಶ|ಮೊದಲು ಕಾಗದ ಖಾಲಿಯಾಗಿ ಕಾಣುತ್ತದೆ.|ಕಾಗದದ ಮೇಲೆ ಸಣ್ಣ ಹನಿಗಳು ಬೀಳುತ್ತವೆ.|ಬಣ್ಣ ಬದಲಾದಾಗ ಗುಪ್ತ ಸಂದೇಶ ಕಾಣುತ್ತದೆ.',
+'மறைந்த செய்தி|காகிதம்|தெளிப்பு|செய்தி|முதலில் காகிதம் வெறுமையாகத் தெரிகிறது.|சிறு துளிகள் காகிதத்தில் விழுகின்றன.|நிறம் மாறும்போது மறைந்த செய்தி தெரிகிறது.'],
+growth:[
+'Germination|Seed|Root|Shoot|A seed takes in water.|A tiny root grows down.|A shoot grows up towards light.',
+'अंकुरण|बीज|जड़|अंकुर|बीज पानी सोखता है।|छोटी जड़ नीचे बढ़ती है।|अंकुर रोशनी की ओर बढ़ता है।',
+'ಮೊಳಕೆ|ಬೀಜ|ಬೇರು|ಚಿಗುರು|ಬೀಜ ನೀರನ್ನು ಹೀರಿಕೊಳ್ಳುತ್ತದೆ.|ಬೇರು ಕೆಳಕ್ಕೆ ಬೆಳೆಯುತ್ತದೆ.|ಚಿಗುರು ಬೆಳಕಿನ ಕಡೆಗೆ ಬೆಳೆಯುತ್ತದೆ.',
+'முளைத்தல்|விதை|வேர்|தளிர்|விதை நீரை உறிஞ்சுகிறது.|சிறிய வேர் கீழே வளர்கிறது.|தளிர் ஒளியை நோக்கி வளர்கிறது.'],
+lines:[
+'Line directions|Horizontal|Vertical|Slanting|A horizontal line runs across.|A vertical line goes up or down.|A slanting line goes diagonally.',
+'रेखाएँ|क्षैतिज|खड़ी|तिरछी|क्षैतिज रेखा आड़ी होती है।|खड़ी रेखा ऊपर या नीचे जाती है।|तिरछी रेखा ढलान बनाती है।',
+'ಗೆರೆಗಳು|ಅಡ್ಡ|ಲಂಬ|ಓರೆ|ಅಡ್ಡ ಗೆರೆ ಬದಿಗೆ ಸಾಗುತ್ತದೆ.|ಲಂಬ ಗೆರೆ ಮೇಲಕ್ಕೆ ಅಥವಾ ಕೆಳಕ್ಕೆ ಸಾಗುತ್ತದೆ.|ಓರೆ ಗೆರೆ ಕರ್ಣವಾಗಿ ಸಾಗುತ್ತದೆ.',
+'கோடுகள்|கிடைமட்டம்|செங்குத்து|சாய்வு|கிடைமட்டக் கோடு குறுக்கே செல்கிறது.|செங்குத்துக் கோடு மேலே அல்லது கீழே செல்கிறது.|சாய்வுக் கோடு சாய்ந்து செல்கிறது.'],
 water:[
 'Water cycle|Evaporation|Condensation|Rain|Sunlight warms water and turns it into vapour.|Cooling vapour forms tiny droplets in clouds.|Heavy droplets fall back to Earth as rain.',
 'जल चक्र|वाष्पीकरण|संघनन|वर्षा|सूरज की गर्मी पानी को भाप बनाती है।|ठंडी भाप से बादलों में छोटी बूँदें बनती हैं।|भारी बूँदें बारिश बनकर धरती पर गिरती हैं।',
@@ -1644,10 +1665,10 @@ yoga:[
 'ತಾಡಾಸನ|ನಿಲ್ಲಿ|ಮೇಲೆತ್ತಿ|ವಿಶ್ರಾಂತಿ|ಮಗು ಎರಡೂ ಪಾದಗಳ ಮೇಲೆ ನೇರವಾಗಿ ನಿಂತಿದೆ.|ಎರಡೂ ಕೈಗಳು ನಿಧಾನವಾಗಿ ಮೇಲೆ ಏರುತ್ತವೆ.|ಕೈಗಳು ಕೆಳಗಿಳಿದಾಗ ಭುಜಗಳು ಸಡಿಲವಾಗುತ್ತವೆ.',
 'மலை நிலை|நில்|உயர்த்து|ஓய்வு|குழந்தை இரண்டு கால்களிலும் நேராக நிற்கிறது.|இரண்டு கைகளும் மெதுவாக மேலே உயர்கின்றன.|கைகள் கீழே வரும்போது தோள்கள் தளர்கின்றன.'],
 story:[
-'Read and imagine|Look|Read|Retell|Look for the main idea in the passage.|Follow what happens in this part.|Retell the idea in your own words.',
-'पढ़ें और सोचें|देखें|पढ़ें|बताएँ|इस अंश का मुख्य विचार खोजें।|देखें कि इस भाग में क्या होता है।|विचार को अपने शब्दों में बताएँ।',
-'ಓದಿ ಕಲ್ಪಿಸಿ|ನೋಡಿ|ಓದಿ|ಹೇಳಿ|ಈ ಭಾಗದ ಮುಖ್ಯ ವಿಚಾರ ಹುಡುಕಿ.|ಈ ಭಾಗದಲ್ಲಿ ಏನಾಗುತ್ತದೆ ಎಂದು ಗಮನಿಸಿ.|ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ವಿಚಾರವನ್ನು ಹೇಳಿ.',
-'படித்துக் கற்பனை செய்|பார்|படி|சொல்|பகுதியின் முக்கியக் கருத்தைக் கண்டுபிடியுங்கள்.|இந்தப் பகுதியில் என்ன நடக்கிறது என்று பாருங்கள்.|கருத்தை உங்கள் சொற்களில் சொல்லுங்கள்.'],
+'Story actions|Look|Read|Retell|Look for the main idea in the passage.|Follow what happens in this part.|Retell the idea in your own words.',
+'कहानी की क्रियाएँ|देखें|पढ़ें|बताएँ|इस अंश का मुख्य विचार खोजें।|देखें कि इस भाग में क्या होता है।|विचार को अपने शब्दों में बताएँ।',
+'ಕಥೆಯ ಕ್ರಿಯೆಗಳು|ನೋಡಿ|ಓದಿ|ಹೇಳಿ|ಈ ಭಾಗದ ಮುಖ್ಯ ವಿಚಾರ ಹುಡುಕಿ.|ಈ ಭಾಗದಲ್ಲಿ ಏನಾಗುತ್ತದೆ ಎಂದು ಗಮನಿಸಿ.|ನಿಮ್ಮ ಮಾತಿನಲ್ಲಿ ವಿಚಾರವನ್ನು ಹೇಳಿ.',
+'கதை நிகழ்வுகள்|பார்|படி|சொல்|பகுதியின் முக்கியக் கருத்தைக் கண்டுபிடியுங்கள்.|இந்தப் பகுதியில் என்ன நடக்கிறது என்று பாருங்கள்.|கருத்தை உங்கள் சொற்களில் சொல்லுங்கள்.'],
 space:[
 'Solar system|Sun|Earth|Moon|The Sun gives Earth light and warmth.|Earth travels around the Sun.|The Moon travels around Earth.',
 'सौर मंडल|सूरज|धरती|चाँद|सूरज धरती को रोशनी और गर्मी देता है।|धरती सूरज का चक्कर लगाती है।|चाँद धरती का चक्कर लगाता है।',
@@ -1655,6 +1676,10 @@ space:[
 'சூரியக் குடும்பம்|சூரியன்|பூமி|நிலவு|சூரியன் பூமிக்கு ஒளியும் வெப்பமும் தருகிறது.|பூமி சூரியனைச் சுற்றுகிறது.|நிலவு பூமியைச் சுற்றுகிறது.']
 };
 const routes=[
+ ['reveal',/spray\w*[^.!?]{0,90}(sheet|paper|liquid)|hidden (?:message|ink)|science fair|invisible ink|white sheet of paper/i],
+ ['indicator',/litmus|acid.base indicator|turmeric indicator|acidic.{0,22}basic.{0,18}neutral|लिटमस|ಲಿಟ್ಮಸ್|லிட்மஸ்/i],
+ ['lines',/\b(?:horizontal|vertical|slanting|diagonal|curved|straight) (?:lines?|threads?|vectors?)|playing with lines|रेखाएँ|ಗೆರೆಗಳು|கோடுகள்/i],
+ ['growth',/germinat|sprout|seedling|अंकुर|ಮೊಳಕೆ|முளை/i],
  ['water',/water12|water cycle|evaporat|condensat|rainfall|precipitation|जल चक्र|ಜಲಚಕ್ರ|நீர்ச் சுழற்சி/i],
  ['chain',/food (chain|web)|predator|खाद्य (?:शृंखला|श्रृंखला)|ಆಹಾರ ಸರಪಳಿ|உணவுச் சங்கிலி/i],
  ['digestion',/digest|stomach|intestin|पाचन|ಜೀರ್ಣ|செரிமான/i],
@@ -1669,6 +1694,23 @@ const routes=[
  ['number',/number line|integers?|addition|subtract|counting|\d+\s*[+−-]\s*\d+|संख्या|ಸಂಖ್ಯೆ|எண் கோடு/i]
 ];
 const classify=s=>routes.find(([,re])=>re.test(s))?.[0];
+const groups={
+ chemistry_indicator:['indicator','reveal','ph','acid'],chemistry_reaction:['reaction'],
+ geometry_lines:['lines','line_geometry_3d'],math:['fraction','number','power'],
+ biology_process:['growth','chain','digestion','plant','water'],sequence:['circuit','space'],
+ story_passage:['story','yoga','pose_blocks_3d'],comparison:['split_compare_3d']
+};
+window.sceneType=kind=>Object.keys(groups).find(type=>groups[type].includes(kind))||kind;
+window.routeConcept=(text,context='',hint='')=>{
+ const direct=classify(text),nearby=classify(context);
+ const choices=Object.hasOwn(groups,hint)&&groups[hint];
+ if(choices&&hint!=='comparison'){
+  const match=[direct,nearby].find(k=>choices.includes(k));
+  if(match)return match;
+  if(!direct&&['chemistry_indicator','chemistry_reaction','geometry_lines','story_passage'].includes(hint))return choices[0]
+ }
+ return direct||nearby||'story'
+};
 const native=s=>[/[a-z]{2}/i,/[\u0900-\u097f]/,/[\u0c80-\u0cff]/,/[\u0b80-\u0bff]/][lang].test(s);
 const short=s=>s.split(/\s+/).length<=12&&s.length<=112;
 window.shortNarration=(lines,limit=12)=>teachingBeats(lines,true).flatMap(sentence=>{
@@ -1689,7 +1731,7 @@ function action(s){
 window.planMovie=(title,lines,key,lesson)=>{
  const easy=schoolMode()===1,beats=teachingBeats(lines,easy),body=lines.join(' ');
  const forced={ph:'ph',food:'plant',carbon:'carbon'}[lesson?.kind];
- const topic=forced||classify(title)||classify(body)||classify(key)||'story';
+ const topic=forced||routeConcept(body,title+' '+key,lesson?.scenes?.[0]?.scene_type);
  const dedicated=!lang&&!lesson&&/^(circle8\||bits\||kings$|trade$|net$|sky$|percent$)/.test(key);
  const model=topic==='carbon'||dedicated;
  const pack=k=>packs[k]?.[lang].split('|');
@@ -1703,7 +1745,7 @@ window.planMovie=(title,lines,key,lesson)=>{
    move:tr('Move','चलना','ಚಲನೆ','நகர்வு'),wave:tr('Wave','हाथ हिलाना','ಕೈ ಬೀಸು','கையசை'),ball:tr('Play','खेलना','ಆಡು','விளையாடு')
   }[motion];
   const phrase=kind==='story'&&native(source)&&source===text?
-   (text.match(/\b(?:ran|walked|running|walks?|runs?|jumped|waved|threw|read|caught|playing)\b/i)?.[0]||text.split(/\s+/).filter(w=>w.length>3).slice(0,2).join(' ')):null;
+   (text.match(/\b(?:ran|walked|running|walks?|runs?|jumped|waved|threw|read|caught|playing)\b/i)?.[0]||null):null;
   frames.push({kind,step,labels,text,source,motion,phrase,heading:data[0],examples:data.slice(4)})
  }
  const usable=beats.filter(native);
@@ -1715,6 +1757,7 @@ window.planMovie=(title,lines,key,lesson)=>{
  };
  const focus=(kind,s,index)=>{
   const groups={
+   indicator:[/blue litmus|acid/i,/neutral/i,/red litmus|alkali|base/i],
    plant:[/root|जड़|ಬೇರು|வேர்/i,/seed|बीज|ಬೀಜ|விதை/i,/leaf|leaves|sunlight|पत्त|ಎಲೆ|இலை/i],
    water:[/evaporat|sunlight/i,/condens|cloud/i,/rain|precipitation/i],
    ph:[/below|less than|acidic/i,/neutral/i,/above|basic|alkaline/i],
@@ -1732,19 +1775,23 @@ window.planMovie=(title,lines,key,lesson)=>{
  const sequence=!model&&topic!=='story'&&(!usable.length||(!lesson?.generated&&
    (beats.length<2||(easy||['chain','reaction','yoga','power','fraction','ph'].includes(topic))&&key!=='page')));
  if(sequence){
-  for(let j=0;j<3;j++)append(topic,j,primary[4+j],body)
+  if(topic==='lines'&&/curv/i.test(body)){
+   append(topic,2,tr('A curved line bends smoothly.','वक्र रेखा मुड़ती है।','ಬಾಗಿದ ಗೆರೆ ತಿರುಗುತ್ತದೆ.','வளைந்த கோடு மெதுவாக வளைகிறது.'),body);
+   frames[0].labels[2]=tr('Curved','वक्र','ಬಾಗಿದ','வளைவு')
+  }else for(let j=0;j<3;j++)append(topic,j,primary[4+j],body)
  }else{
   for(let i=0;i<usable.length;i++){
-   const sentence=usable[i],kind=forced||classify(sentence)||topic;
-   const step=focus(kind,sentence,Math.min(2,Math.floor(i*3/usable.length)));
-   const data=pack(kind)||primary;
+   const sentence=usable[i],kind=forced||routeConcept(sentence,topic==='story'?'':title,lesson?.scenes?.[i]?.scene_type);
+   const resolved=kind==='story'?topic:kind;
+   const step=focus(resolved,sentence,Math.min(2,Math.floor(i*3/usable.length)));
+   const data=pack(resolved)||primary;
    let text=sentence;
    if((easy&&!short(text))||text.length>230){
     const clause=sentence.split(/[,;:–—]|\s+(?:because|while|which|but|and then)\s+/i)[0].trim();
     text=short(clause)&&clause.split(' ').length>=4?clause+'.':data[4+step]
    }
    if(easy&&text.split(' ').length<2&&lang===0)text=data[4+step];
-   append(kind,step,text,sentence)
+   append(resolved,step,text,sentence)
   }
   if(!frames.length&&localAction[example])append('story',1,localAction[example],body);
   if(!frames.length)for(let j=0;j<3;j++)append('story',j,primary[4+j],'')
@@ -1791,7 +1838,63 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
  c.translate(0,10*(1-u));c.globalAlpha=.72+.28*ease(t*4);
  const focus=control??k;
  const icons={water:['🌞','☁️','🌧️'],chain:['🌿','🐇','🦊'],digestion:['🦷','🍲','🧬'],acid:['🍋','💧','🧼']};
- if(icons[kind]||kind==='reaction'){
+ if(kind==='indicator'){
+  // Two strips per tube: neutral water leaves both strips unchanged.
+  for(let j=0;j<3;j++){
+   const x=206+274*j,dip=ease(t*2.1-j*.09),level=195;
+   if(j===k)glow(x,197,134);
+   if(frame.labIcon)icon(frame.labIcon,x,frame.labIcon==='💧'?74+78*dip:99+bob,43);
+   const glass=c.createLinearGradient(x-59,0,x+59,0);
+   glass.addColorStop(0,'#80b9cc');glass.addColorStop(.27,'#e8ffff');glass.addColorStop(1,'#67afc0');
+   c.fillStyle=glass;c.beginPath();c.roundRect(x-59,142,118,142,[6,6,46,46]);c.fill();
+   c.fillStyle='#85d9ec';c.beginPath();c.roundRect(x-53,level,106,83,[0,0,42,42]);c.fill();
+   oval(x,142,62,11,ink);oval(x,level,53,9,'#a7eaf4');
+   for(const side of [-1,1]){
+    const X=x+side*20,Y=73+dip*63,red='#d82754',blue='#2657df';
+    boxy(X-12,Y,24,105,side<0?blue:red);
+    if(j!==1&&Y+105>level)boxy(X-12,level,24,Y+105-level,j===0?red:blue)
+   }
+   line(x-43,160,x-43,230,'#ffffffb0',6);tag(j,x,320)
+  }
+ }else if(kind==='reveal'){
+  c.shadowColor='#19355530';c.shadowBlur=13;
+  boxy(342,91,419,185,white);if(k===0)line(385,236,385+325*u,236,'#9fbabf',4);c.shadowBlur=0;
+  path([[726,91],[761,126],[726,126]],'#d2dfea');
+  const spray=k===0?0:k===1?u:1;
+  c.save();c.translate(190,166+6*wave);
+  boxy(-36,16,82,88,teal);oval(5,17,41,14,mint);boxy(-14,-26,38,41,blue);
+  boxy(-23,-40,101,22,ink);line(42,-18,61,7,ink,10);c.restore();
+  if(k)for(let j=0;j<36;j++){
+   const p=((j*.618+t*2)%1)*spray;
+   dot(268+p*405,125+p*(65+72*Math.sin(j*2.7)),3+3*p,'#339ddca8')
+  }
+  c.save();c.beginPath();c.rect(344,96,(k===2?1:spray*.5)*418,178);c.clip();
+  label(tr('Welcome!','स्वागत है!','ಸ್ವಾಗತ!','வரவேற்கிறோம்!'),555,200,52,'#71389e',350);c.restore();
+  [210,480,738].forEach((x,j)=>tag(j,x,321))
+ }else if(kind==='lines'){
+  const curve=/curv/i.test(source),p=[[244,185,721,185],[480,266,480,87],[292,254,665,96]][k];
+  for(let x=200;x<=760;x+=40)for(let y=89;y<286;y+=40)dot(x,y,3,'#b4d7d9');
+  if(curve){
+   c.beginPath();c.moveTo(245,130);
+   for(let j=1;j<=80;j++){const r=u*j/80;c.lineTo(245+470*r,130+112*Math.sin(r*Math.PI))}
+   c.lineWidth=10;c.strokeStyle=teal;c.stroke()
+  }else arrow(...p,u);
+  tag(k,480,318)
+ }else if(kind==='growth'){
+  for(let j=0;j<3;j++){
+   const x=190+j*284,p=j<k?1:j===k?u:0;
+   if(j===k)glow(x,180,125);
+   oval(x,229,96,43,'#976239');oval(x,209,96,30,'#be8856');
+   if(j>0)for(let sign of [-1,1])line(x,205,x+sign*34*p,206+44*p,'#fff2cc',6);
+   oval(x,197,24,13,'#fdd479',-.33);
+   if(j===2){
+    line(x,190,x,190-64*p,teal,9);
+    for(let sign of [-1,1])oval(x+sign*29*p,191-68*p,36*p,17*p,mint,-sign*.48)
+   }
+   if(j<2)arrow(x+102,175,x+178,175,k>j?1:u);
+   tag(j,x,311)
+  }
+ }else if(icons[kind]||kind==='reaction'){
   const active=focus;
   for(let j=0;j<3;j++){
    const x=174+j*306,y=184,hot=j===active;
@@ -1913,11 +2016,42 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
   dot(x+148*Math.cos(a),y+62*Math.sin(a),19,'#899bb6');
   [230,573,814].forEach((x,j)=>tag(j,x,317))
  }else{
+  if(kind==='story'&&frame.motion==='read'){
+   const history=/history|century|empire|kingdom|dynasty|battle|इतिहास|ಇತಿಹಾಸ|வரலாறு/i.test(source);
+   const places=/mountain|map|river|journey|travel|country|नदी|ಪ್ರಯಾಣ|பயணம்/i.test(source);
+   if(history||places){
+    path([[126,110],[332,79],[578,116],[818,81],[818,276],[578,310],[332,271],[126,301]],'#ffe4ae','#cb9951',3);
+    for(const x of [332,578])line(x,x===332?79:116,x,x===332?271:310,'#dda95e',4);
+    const sites=[[224,208],[459,161],[697,219]];
+    sites.forEach(([x,y],j)=>{
+     if(j<2)arrow(x+51,y,sites[j+1][0]-50,sites[j+1][1],u);
+     icon(history?['🏛️','📜','🏰'][j]:['⛰️','🌊','🏠'][j],x,y,54+12*(j===k?u:0))
+    });
+   }else{
+    // An opening book and a moving lens draw attention to successive details.
+    const left=157+105*(1-u);
+    for(const side of [-1,1]){
+     const x=480+side*(480-left);
+     path([[480,122],[x,80],[x,273],[480,316]],white,teal,6);
+     for(let j=0;j<5;j++)line(480+side*32,150+j*29,x-side*34,116+j*29,j===k?'#e39b21':'#abc8d7',9)
+    }
+    const x=252+380*u,y=135+29*k;
+    line(x+42,y+42,x+109,y+107,ink,21);dot(x,y,64,blue);dot(x,y,53,'#ddfaff');
+    icon(['🔍','💡','💬'][k],x,y,58)
+   }
+   label(L[k],480,339,23,ink,465);c.restore();return
+  }
   // Jointed figure. Each action uses the same shoulder and hip anchors.
   const yoga=kind==='yoga',walk=frame.motion==='move'&&!yoga,read=frame.motion==='read'&&!yoga;
   const x=walk?210+235*u:340,y=169+(walk?Math.abs(bob):read?bob*.4:0);
-  dot(787,119,38,yellow);oval(794,295,270,62,'#b4dfd1');oval(190,311,330,49,'#90cebc');
-  line(704,166,704,287,'#95643d',17);oval(704,151,52,74,'#3daa87');
+  if(walk){for(let i=0;i<6;i++)oval(233+i*62,305+i%2*13,20,8,i<=u*6?teal:'#b7dbd2')}
+  else if(frame.motion==='wave'){
+   dot(728,135,38,'#99623f');oval(728,224,58,65,blue);
+   for(const side of [-1,1])dot(728+side*12,135,4,ink);
+   line(680,217,623+wave*19,125,blue,19);dot(623+wave*19,125,13,'#99623f');
+   oval(728,281,87,12,'#89b4bf')
+  }else if(yoga)glow(x,175,172)
+  else{line(765,110,765,289,ink,10);line(721,148,792,148,coral,8)}
   oval(x,306,108,10,'#6aafa2');
   if(yoga)line(177,305,505,305,'#7e61ce',13);
   for(let side of [-1,1]){
@@ -1936,7 +2070,7 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
   if(read)for(let j of [-1,1])path([[x,y+12],[x+j*48,y],[x+j*48,y+46],[x,y+56]],'#fffaf0',blue,3);
   if(frame.motion==='ball'&&!yoga)dot(x+95+193*u,250-112*Math.sin(u*Math.PI),23,coral);
   const phrase=frame.phrase||L[k];
-  const px=walk?623:544;
+  const px=walk?623:frame.motion==='wave'?490:544;
   label(phrase,px,164,31,ink,222);line(px-66,182,px-66+132*u,182,yellow,7)
  }
  c.restore()
@@ -1972,7 +2106,7 @@ function scanRows(data,canvas){
   .map(({text,bbox:b})=>({text:text.trim().replace(/^.*?Let us Do$/i,'Let us Do'),
    y:b.y1/canvas.height,h:(b.y1-b.y0)/canvas.height}))
 }
-function parse(rows,canvas,page){
+function parse(rows,canvas,page,totalPages=1){
  const blocks=[],sizes=rows.map(r=>r.h).filter(Boolean).sort((a,b)=>a-b);
  const median=sizes[Math.floor(sizes.length/2)]||0;
  const ctx=canvas?.getContext('2d'),w=canvas?.width;
@@ -1989,13 +2123,13 @@ function parse(rows,canvas,page){
  let prev,blank=true;
  for(const row of rows){
   const {y,h}=row;
-  const text=row.text.replace(/\s+/g,' ').trim().replace(/\b([A-E])\s+([.)])/g,'$1$2');
+  const text=row.text.replace(/^(.*?)(?:\s+\1)+$/,'$1').replace(/\s+/g,' ').trim().replace(/\b([A-E])\s+([.)])/g,'$1$2');
   if(!text){blank=true;continue}
-  if(/^reprint\s+\d{4}/i.test(text)||(/^\d+$/.test(text)&&(y<.1||y>.92)))continue;
+  if(/^Curiosity \||^reprint\s+\d{4}/i.test(text)||(/^\d+$/.test(text)&&(y<.1||y>.92)))continue;
   const gap=blank||y-prev?.y>1.65*Math.max(prev?.h||0,h);
   const tint=shaded(row);
-  for(const piece of text.split(/\s+(?=[A-E][.)](?:\s|$|[A-Z])|Teacher(?:['’]s)? [Nn]ote\b|Facilitate the children\b|Facilitator(?:['’]s)? [Nn]ote\b)/)){
-   const item=piece.match(/^([A-E])[.)]\s*(.*)$/);
+  for(const piece of text.split(/\s+(?=[•❖\uf076]|[A-E][.)](?:\s|$|[A-Z])|Teacher(?:['’]s)? [Nn]ote\b|Facilitate the children\b|Facilitator(?:['’]s)? [Nn]ote\b)/)){
+   const item=piece.match(/^([A-E])[.)]\s*(.*)$/)||piece.match(/^([•❖\uf076])\s*(.*)$/);
    const last=blocks.at(-1);
    let type;
    if(/^(?:note (?:for|to) (?:the )?teacher|teacher(?:['’]s)? (?:note|tip|guide)|facilitator|facilitate the children|ask (?:the )?(?:children|learners|students)|encourage (?:the )?children)\b/i.test(piece))type='teacher_note';
@@ -2003,22 +2137,26 @@ function parse(rows,canvas,page){
    else if(/^(fig(?:ure)?\.?\s*\d|photo\s*\d|illustration\s*\d)/i.test(piece))type='figure_caption';
    else if(tint&&((last?.type==='teacher_note'&&!gap)||/^(?:Guide|Invite|Help|Tell|Remind) (?:the )?(?:class|students|children|learners)\b/i.test(piece)))type='teacher_note';
    else if(/^(let us (?:do|play|try|learn|discuss)|activity\b|project work|chapter \d|section \d|\d+\.\d+\s+\p{L})/iu.test(piece)||h>median*1.18&&piece.length<95)type='heading';
-   else if((tint&&h<=median*1.05&&/\p{L}{3}/u.test(piece))||(last?.type==='teacher_note'&&!gap&&!prev.tint&&h<=prev.h*1.1))type='teacher_note';
+   else if((tint&&(gap||h<median*.9||/^[A-Z]/.test(piece))&&h<=median*1.05&&/\p{L}{3}/u.test(piece))||(last?.type==='teacher_note'&&!gap&&!prev.tint&&h<=prev.h*1.1))type='teacher_note';
    const tail=!item&&last&&((!type&&!gap&&last.type!=='heading'&&last.type!=='teacher_note')||
     (type==='teacher_note'&&last.type===type&&!gap)||(!last.text&&!type));
    if(tail){
     last.text=(last.text+' '+piece).trim();last.bottom=y
-   }else blocks.push({type:type||'body_paragraph',marker:item?.[1]||'',text:item?item[2]:piece,page,top:y-h,bottom:y})
+   }else blocks.push({type:type||'body_paragraph',marker:item?(item[1]==='\uf076'?'•':item[1]):'',text:item?item[2]:piece,page,top:y-h,bottom:y})
   }
   prev={y,h,tint};blank=false
  }
+ const headings=blocks.filter(b=>b.type==='heading').map(b=>b.text).join(' ');
+ const context=headings+' '+blocks.filter(b=>b.type!=='teacher_note').map(b=>b.text).join(' ').slice(0,1600);
+ let section='';
  return blocks.filter(b=>b.text).map((b,id)=>{
+  if(b.type==='heading'&&routeConcept(b.text)!=='story')section=b.text;
   const text=b.text.replace(/^Circle O (?=the )/,'Circle ○ ').replace(/^Tick [ü@] /,'Tick ✓ ').replace(/^Cross @ /,'Cross ✗ ').replace(/^Put a star [^a-z]{1,6} (?=along )/,'Put a star ★ ').replace(/\uf0fb/g,'✗').replace(/\uf0ab/g,'★');
-  const source_image_ref={page,id};
+  const source_image_ref={page,id,totalPages};
   if(Number.isFinite(b.top)&&Number.isFinite(b.bottom)){
    source_image_ref.top=Math.max(0,b.top);source_image_ref.bottom=Math.min(1,b.bottom)
   }
-  return {...b,id,text,source_image_ref,narration_bullets:narration(text)}
+  return {...b,id,text,context:section||context,source_image_ref,narration_bullets:narration(text)}
  })
 }
 const names={heading:'Heading',activity_items:'Activity',teacher_note:'Teacher note',figure_caption:'Figure',body_paragraph:'Paragraph'};
@@ -2032,29 +2170,49 @@ function scene(block){
  const geometry=lines.length||/\b(?:thread|straight lines?|lines? and curves?)\b/i.test(text);
  const compare=/\b(?:compare|versus|vs\.?|difference between|both)\b/i.test(text);
  const preset=pose?'pose_blocks_3d':geometry?'line_geometry_3d':compare?'split_compare_3d':'concept';
- const topic=pose?'lines in yoga poses':geometry?'line shapes using thread':compare?'comparing two pictures':null;
+ const concept=routeConcept(text,block.context);
+ const topic=pose?'lines in yoga poses':geometry?'line shapes using thread':compare?'comparing two pictures':({indicator:'litmus indicators',reveal:'invisible ink and colour change',growth:'seed germination',water:'water cycle',chain:'food chain',digestion:'digestion',ph:'pH scale',reaction:'chemical reactions',fraction:'fractions',power:'squares and cubes',plant:'plant parts'})[concept];
  const action=/^circle\b/i.test(text)?'○':/^tick\b/i.test(text)?'✓':/^cross\b/i.test(text)?'✗':/star/i.test(text)?'★':'';
  return {block,source_image_ref:block.source_image_ref,scene_3d_preset:preset,
   narration_bullets:block.narration_bullets||narration(text),topic,action,lines:lines.length?lines:pose||geometry?directions:[]}
 }
+function labAction(text){
+ if(/collect samples/i.test(text))return ['🧪',tr('Compare lemon juice, water and soap solution.','नींबू के रस, पानी और साबुन के घोल की तुलना करें।','ನಿಂಬೆ ರಸ, ನೀರು ಮತ್ತು ಸೋಪಿನ ದ್ರಾವಣ ಹೋಲಿಸಿ.','எலுமிச்சைச் சாறு, நீர், சோப்புக் கரைசலை ஒப்பிடுங்கள்.')];
+ if(/cut it|take a strip/i.test(text))return ['✂️',tr('Look at the small pieces of blue litmus paper.','नीले लिटमस के छोटे टुकड़े देखें।','ನೀಲಿ ಲಿಟ್ಮಸ್ ಕಾಗದದ ತುಂಡುಗಳನ್ನು ನೋಡಿ.','நீல லிட்மஸ் தாளின் சிறு துண்டுகளைப் பாருங்கள்.')];
+ if(/spread these|tile/i.test(text))return ['▤',tr('Notice the pieces laid out separately.','अलग रखे टुकड़ों को देखें।','ಪ್ರತ್ಯೇಕವಾಗಿ ಜೋಡಿಸಿದ ತುಂಡುಗಳನ್ನು ನೋಡಿ.','தனித்தனியாக வைத்த துண்டுகளைப் பாருங்கள்.')];
+ if(/dropper|one drop/i.test(text))return ['💧',tr('Watch a drop touch each strip.','हर पट्टी पर एक बूँद गिरती देखें।','ಪ್ರತಿ ಪಟ್ಟಿಯ ಮೇಲೆ ಹನಿ ಬೀಳುವುದನ್ನು ನೋಡಿ.','ஒவ்வொரு தாளிலும் ஒரு துளி விழுவதைப் பாருங்கள்.')];
+ if(/record your|table \d/i.test(text))return ['📝',tr('Record which strips changed colour.','किन पट्टियों का रंग बदला? लिखें।','ಯಾವ ಪಟ್ಟಿಗಳ ಬಣ್ಣ ಬದಲಾಯಿತು ಎಂದು ಬರೆಯಿರಿ.','நிறம் மாறிய தாள்களைக் குறிக்கவும்.')];
+}
 function plan(blocks,start,canvas){
  const frames=[];
- const artTop=blocks.find(b=>b.marker)?.top;
+ const artTop=blocks.find(b=>/^[A-E]$/.test(b.marker))?.top;
  for(const block of blocks){
   if(block.type==='teacher_note'||block.type==='heading')continue;
   const s={...scene(block),artTop};
   if(!s.narration_bullets.length)continue;
-  const prefix=block.marker?block.marker+'. ':'';
+  const prefix=/^[A-E]$/.test(block.marker)?block.marker+'. ':'';
   const limit=schoolMode()===1&&prefix?11:12;
   const activity=prefix+tr('Activity','गतिविधि','ಚಟುವಟಿಕೆ','செயல்பாடு');
   const heading=(block.marker?activity:tr('Page','पृष्ठ','ಪುಟ','பக்கம்'))+' · '+block.page;
   // Keep the page artwork, but teach the concept with the same diagrams as typed lessons.
   if(!s.lines.length){
-   const visuals=planMovie('',[block.text],'page').frames;
+   const ai=block.ai?.language===lang?block.ai:null;
+   const concept=routeConcept(block.text,block.context);
+   const sequence=['reveal','indicator','growth'].includes(concept);
+   const visuals=planMovie(block.context||'',ai?ai.lines:sequence?[block.text.replace(/[.!?।]+/g,' ')]:[block.text],'page',ai).frames;
+   if(!ai&&block.type==='figure_caption'&&visuals.length>1)visuals.splice(0,visuals.length-1);
+   if(!ai&&concept==='indicator'&&visuals.length===3){
+    const action=labAction(block.text);
+    if(action){
+     visuals.splice(1);visuals[0].labIcon=action[0];visuals[0].text=action[1]
+    }else if(block.marker&&/repeat/i.test(block.text))visuals.splice(0,2);
+    else if(/blue litmus/i.test(block.text))visuals.splice(1);
+    else if(/red litmus/i.test(block.text))visuals.splice(0,2)
+   }
    if(s.scene_3d_preset!=='split_compare_3d'||visuals.some(v=>v.kind!=='story')){
     for(const v of visuals){
      const lines=shortNarration([v.text],limit);
-     for(const line of lines)frames.push({...s,...v,diagram:true,scene_3d_preset:v.kind,
+     for(const line of lines)frames.push({...s,...v,provider:ai?'Gemini':'Fallback',diagram:true,scene_3d_preset:v.kind,
       heading:prefix+v.heading,text:prefix+line,narration_bullets:lines})
     }
     continue
@@ -2066,8 +2224,9 @@ function plan(blocks,start,canvas){
    const cue={'○':['Circle','गोला लगाएँ','ವೃತ್ತ ಹಾಕಿ','வட்டமிடு'],'✓':['Tick','सही का निशान लगाएँ','ಸರಿ ಗುರುತು ಹಾಕಿ','சரி குறி இடு'],'✗':['Cross','क्रॉस लगाएँ','ಗುಣಾಕಾರ ಚಿಹ್ನೆ ಹಾಕಿ','குறுக்குக் குறி இடு'],'★':['Star','तारा लगाएँ','ನಕ್ಷತ್ರ ಹಾಕಿ','நட்சத்திரம் இடு']}[s.action];
    s.narration_bullets=[(cue?cue[lang]:tr('Find the lines','रेखाएँ खोजें','ಗೆರೆಗಳನ್ನು ಹುಡುಕಿ','கோடுகளைக் கண்டுபிடி'))+' — '+list+'.']
   }
-  const bullets=shortNarration(block.ai?.language===lang?[...s.narration_bullets,...block.ai.lines]:s.narration_bullets,limit);
-  bullets.forEach((line,step)=>frames.push({...s,narration_bullets:bullets,kind:s.scene_3d_preset,heading,
+  const local=shortNarration(s.narration_bullets,limit);
+  const bullets=block.ai?.language===lang?local.concat(shortNarration(block.ai.lines,limit)):local;
+  bullets.forEach((line,step)=>frames.push({...s,provider:step>=local.length?'Gemini':'Fallback',narration_bullets:bullets,kind:s.scene_3d_preset,heading,
    text:prefix+line,labels:labels(),step,source:block.text}))
  }
  return {frames,heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:Math.max(0,frames.findIndex(f=>f.block===start))}
@@ -2076,7 +2235,7 @@ function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
  const {top,bottom}=f.source_image_ref||{},ink='#143657',blue='#2666cd',green='#087866';
  const u=Math.min(1,t*1.55),progress=1-(1-u)**3;
  // Focus on the printed illustration above an exercise or the active paragraph.
- const illustrated=f.block.marker&&f.artTop>.38;
+ const illustrated=/^[A-E]$/.test(f.block.marker)&&f.artTop>.38;
  const cropHeight=illustrated?f.artTop-.07:Math.min(1,.72*image.width/image.height);
  const cropY=illustrated ? .06:Math.max(0,Math.min(1-cropHeight,(top||0)-cropHeight*.32));
  const sh=cropHeight*image.height;
@@ -2142,10 +2301,10 @@ function show(host,blocks,canvas){
  for(const block of blocks){
   const {type,marker,text}=block;
   const row=make(host,type==='teacher_note'?'aside':'div','','docRow para13');row.dataset.type=type;row.dataset.blockId=block.id;
-  make(row,'strong',names[type]+(marker?' '+marker+'.':''));
+  make(row,'strong',names[type]+(marker&&marker!=='•'?' '+marker+'.':''));
   make(row,type==='heading'?'h4':'span',text);
   if(type==='heading'||type==='teacher_note'||!block.narration_bullets.length)continue;
-  const btn=make(row,'button',tr('Play','चलाएँ','ಆಡಿಸಿ','இயக்கு')+(marker?' '+marker:''),'outline');
+  const btn=make(row,'button',tr('Play','चलाएँ','ಆಡಿಸಿ','இயக்கு')+(marker&&marker!=='•'?' '+marker:''),'outline');
   btn.type='button';btn.onclick=()=>play(block);buttons.push(btn);
   const s=scene(block);
   if(s.topic)window.schoolStatus12?.then(status=>{
@@ -2156,13 +2315,14 @@ function show(host,blocks,canvas){
     const language=lang;ai.disabled=true;
     try{
      // Only allowlisted topic names leave the browser. Never send document text or pixels.
-     const question='Explain '+s.topic+' using '+s.lines.join(', ')+' lines. Give one visual example in short sentences.';
+     const question='Explain '+s.topic+(s.lines.length?' using '+s.lines.join(', ')+' lines':'')+'. Give one visual example in short sentences.';
      const res=await fetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({lesson:true,language,profile:schoolMode(),question}),signal:AbortSignal.timeout(18000)});
      if(!res.ok)throw Error(res.status);
      const data=await res.json(),lines=data.scenes?.map(v=>v.narration_female)||data.steps;
      if(!Array.isArray(lines)||!lines.length||!lines.every(v=>typeof v==='string'&&v.trim()&&v.length<=400))throw Error();
-     block.ai={language,lines:lines.slice(0,3)};ai.textContent='Gemini · Ready'
+     if(data.provider&&data.provider!=='gemini')throw Error();
+     block.ai={language,lines:lines.slice(0,3),scenes:data.scenes,generated:true};ai.textContent='Gemini · Ready'
     }catch{delete block.ai;ai.textContent='Local lesson · Retry Gemini'}
     finally{ai.disabled=false}
     if(row.isConnected&&language===lang&&!$('player').open)play(block)
@@ -2172,7 +2332,7 @@ function show(host,blocks,canvas){
  return buttons
 }
 function studentText(blocks){
- return blocks.filter(b=>b.type!=='teacher_note').map(b=>(b.marker?b.marker+'. ':'')+b.text).join('\n\n')
+ return blocks.filter(b=>b.type!=='teacher_note').map(b=>(b.marker?b.marker+(b.marker==='•'?' ':'. '):'')+b.text).join('\n\n')
 }
 window.documentLesson={pdfRows,scanRows,parse,show,plan,draw,studentText};
 })();
@@ -2185,11 +2345,12 @@ let stop=()=>{};
 window.endMovie=()=>stop();
 $('player').addEventListener('close',()=>stop());
 window.filmButton=(el,title,lines,key,lesson)=>{
+ const provider=el.dataset?.lessonProvider;
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
- button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson),'primary film6')
+ button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson,null,provider),'primary film6')
 };
 window.playDocument=plan=>movie(null,null,null,null,plan);
-function movie(sourceTitle,lines,key,lesson,documentPlan){
+function movie(sourceTitle,lines,key,lesson,documentPlan,origin){
  const plan=documentPlan||planMovie(sourceTitle,lines,key,lesson);
  const title=plan.heading,scenes=plan.frames.map(f=>f.text);
  if(!scenes.length)return;
@@ -2201,6 +2362,26 @@ function movie(sourceTitle,lines,key,lesson,documentPlan){
  cv.width=960;cv.height=540;cv.ariaLabel=title;
  const caption=add(box,'p'),bar=add(box,'progress'),tools=add(box,'div','','links'),msg=add(box,'small');
  bar.max=scenes.length;bar.ariaLabel='Video progress';
+ const badge=add(box,'small','','sceneBadge'),check=add(box,'details','','sceneCheck');
+ box.prepend(badge);tools.after(check);
+ const prompt=add(check,'summary',tr('Quick check · tap to reveal','जाँचें · उत्तर देखें','ಪರೀಕ್ಷೆ · ಉತ್ತರ ನೋಡಿ','சோதனை · விடையைக் காண்க'));
+ const answer=add(check,'div');
+ function quizFromModel(){return lesson?.generated&&lesson?.quiz}
+ function describe(f){
+  const ref=f.source_image_ref;
+  const type=check.open?'quiz_check':sceneType(f.kind);
+  const provider=check.open&&!quizFromModel()?'Fallback':f.provider||lesson?.provider||origin;
+  const source=['gemini','vertex','Gemini'].includes(provider)?'Gemini':provider==='local'?'Ollama':'Fallback';
+  badge.textContent=tr('Scene','दृश्य','ದೃಶ್ಯ','காட்சி')+': '+type+' · '+tr('Source','स्रोत','ಮೂಲ','ஆதாரம்')+': '+source+' · '+tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+(ref?.page||1)+'/'+(ref?.totalPages||1);
+  badge.dataset.type=type;badge.dataset.source=source;box.dataset.sceneType=type;
+  const quiz=lesson?.quiz||plan.quiz;
+  const litmus=f.kind==='indicator';
+  const question=litmus?tr('What happens to blue litmus in acid?','अम्ल में नीले लिटमस का क्या होता है?','ಆಮ್ಲದಲ್ಲಿ ನೀಲಿ ಲಿಟ್ಮಸ್ ಏನಾಗುತ್ತದೆ?','அமிலத்தில் நீல லிட்மஸ் என்ன ஆகும்?'):quiz?.[0]||tr('What did you notice?','आपने क्या देखा?','ನೀವು ಏನು ಗಮನಿಸಿದಿರಿ?','என்ன கவனித்தீர்கள்?');
+  prompt.textContent=question+' · '+tr('Reveal','उत्तर देखें','ಉತ್ತರ ನೋಡಿ','விடை');
+  answer.textContent=litmus?f.examples[0]:quiz?.[1]||f.examples?.[f.step]||f.text;
+  check.hidden=!!rec
+ }
+ check.ontoggle=()=>{if(check.open){running=false;hush();sync()}else describe(plan.frames[i])};
  const reduce=$('still').checked||matchMedia('(prefers-reduced-motion: reduce)').matches;
  let frame,i=plan.start||0,pos=0,last=performance.now(),running=!reduce,rate=schoolMode()===1?.75:1,rec,stream,discard=false;
  const ink='#e8f1ff',green='#73ead7',gold='#ffd582',red='#ff919f',violet='#ad9dff';
@@ -2246,14 +2427,14 @@ function movie(sourceTitle,lines,key,lesson,documentPlan){
  const audio=()=>lumaAudio();
  const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
- function sync(){interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
+ function sync(){if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
  caption.textContent=control==null?scenes[i]:f.examples[picked];cv.ariaLabel=title+' · '+caption.textContent;toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
  async function voiceNow(){
  hush();if(!running||!sound)return;
  const ticket=serial;waiting=true;msg.textContent=tr('Preparing narration…','आवाज़ तैयार हो रही है…','ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…','குரல் தயாராகிறது…');
  try{
  if(!rec&&preferredVoice(true)){pos=0;return deviceSpeech(ticket)}
- const ctx=audio(),buf=await speakFrame(scenes[i]);
+ const ctx=audio(),buf=await speakFrame(caption.textContent);
  if(ticket!==serial)return;
  if(ctx.state!=='running')throw Error();
  duration=Math.max(2200,buf.duration*1000+270);source=ctx.createBufferSource();source.buffer=buf;
@@ -2278,7 +2459,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan){
  speechSynthesis.speak(spoken)
  }else msg.textContent=tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்')
  }
- function jump(j){control=null;i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
+ function jump(j){check.open=false;control=null;i=j;duration=0;pos=0;last=performance.now();sync();voiceNow()}
  const prev=button(tools,'Previous',()=>jump(i-1)),toggle=button(tools,'Pause',()=>{if(control!=null){control=null;running=true;jump(i);return}if(!running&&pos>=len()){running=true;jump(i+1<scenes.length?i+1:0);return}running=!running;last=performance.now();sync();voiceNow()},'primary'),next=button(tools,'Next',()=>jump(i+1));
  const mute=button(tools,'Mute',()=>{sound=!sound;mute.textContent=toggleNames?toggleNames[sound?4:5]:sound?'Mute':'Unmute';msg.textContent=sound?tr('Narration on','आवाज़ चालू','ಧ್ವನಿ ಆನ್','ஒலி இயங்குகிறது'):tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்');voiceNow()});
  const speed=add(tools,'select');speed.ariaLabel='Playback speed';for(let r of [.5,.75,1,1.25,1.5])speed.add(new Option(r+'×',r,false,r===rate));speed.onchange=()=>{rate=+speed.value;voiceNow()};
@@ -2346,7 +2527,7 @@ const link=(p,s,url)=>{let a=add(p,'a',s);a.href=url;a.target='_blank';a.rel='no
 btn($('demo7'),'Class 7 · The Gupta Era',()=>read7('gees1',7));
 btn($('demo7'),'All animations',()=>nav('learn'));
 let worker,ready=false,job=0,pending=null;
-const opt=add($('askExamples'),'details');add(opt,'summary','Optional offline AI · for supervised experiments');
+const opt=add($('askExamples'),'details');opt.hidden=typeof backend!=='undefined'&&!backend;add(opt,'summary','Optional offline AI · for supervised experiments');
 add(opt,'p','Download a small Qwen model from Hugging Face and the runtime from jsDelivr. Several hundred MB, best on a laptop with Wi-Fi. Questions run locally. The model may give wrong answers, especially in translation. Use only with adult supervision.');
 let note=add(opt,'p',''),load=btn(opt,'Load local model',()=>{
  if(worker){reset('Stopped.');return}
@@ -3172,7 +3353,7 @@ function prepare(note,model,mark){
   if(lang||schoolMode()===1||kind==='carbon')values=local.slice(0,6)
  }else if(native!==lang||!values.slice(1).every(v=>fits(v,lang)))return null;
  const lines=model?.steps||values.slice(1,3);
- return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,generated:!!model,mode:schoolMode()}
+ return {title:values[0],values,kind,labels,lines,quiz:values.slice(3),hint:model?.hint||values[2],mark,generated:!!model,provider:model?.provider,scenes:model?.scenes,mode:schoolMode()}
 }
 window.chapterLesson=(host,b,j,n,mark)=>{
  const wrap=add(host,'div','','path13 path13-'+schoolMode());wrap.lang=locale();
@@ -3215,7 +3396,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
    const check=valid?[quiz.question,quiz.options[quiz.correct_index],quiz.options[1-quiz.correct_index]]:fallback?.quiz;
    if(!check)throw Error();
    if(!host.isConnected||lang!==selected||profile!==schoolMode())return;
-   pause();show({steps,labels,object,values:[data.title||fallback?.title||labels[0],steps.slice(0,-1).join(' '),steps.at(-1),...check],hint:valid?quiz.hint:fallback.hint});
+   pause();show({steps,labels,object,provider:data.provider,scenes,values:[data.title||fallback?.title||labels[0],steps.slice(0,-1).join(' '),steps.at(-1),...check],hint:valid?quiz.hint:fallback.hint});
    status.textContent=(data.cached?'Cached · ':'')+(lab||gemini?'Gemini':'Ollama')+' · '+tr('Generated lesson · Verify with a teacher','शिक्षक से जाँचें','ಶಿಕ್ಷಕರೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ','ஆசிரியரிடம் சரிபார்க்கவும்')+(valid?'':' · Prepared quiz');
   }catch{status.textContent=controller.signal.aborted?window.providerError(504):tr('Generation unavailable. Check model or quota. Existing material is unchanged.','पाठ नहीं बन सका। मूल सामग्री उपलब्ध है।','ಪಾಠ ರಚಿಸಲಾಗಿಲ್ಲ. ಮೂಲ ವಿಷಯ ಲಭ್ಯವಿದೆ.','பாடம் உருவாகவில்லை. பழைய பாடம் மாறவில்லை.')}
   finally{clearTimeout(timeout);generate.disabled=false}

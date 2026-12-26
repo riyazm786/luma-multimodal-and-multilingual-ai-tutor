@@ -48,6 +48,7 @@ const fs=require('node:fs'),path=require('node:path');
   assert.equal(await p.locator('#response .docRow').first().innerText(),await p.locator('#docBlocks .docRow').first().innerText());
   await p.locator('#docBlocks button').first().click();
   assert.match(await p.innerText('#playTitle'),/2/);
+  assert.match(await p.innerText('#player .sceneBadge'),/Page 2\/20/);
   await p.evaluate(()=>$('player').close());
   await p.click('#earlier');await waitScan(1);
   assert.equal(await p.inputValue('#text'),first);

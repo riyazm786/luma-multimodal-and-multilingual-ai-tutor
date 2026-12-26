@@ -66,7 +66,7 @@ const pdfPaging=(()=>{
       catch{progress(window.studioText('Unable to read this scan. The original page is available.'));return {canvas,blocks:[],text:''}}
      }
      item.rows=rows;
-     const blocks=documentLesson.parse(rows,canvas,index+1);
+     const blocks=documentLesson.parse(rows,canvas,index+1,doc.numPages);
      entry={blocks,text:documentLesson.studentText(blocks),rawText:rows.map(r=>r.text).join('\n'),rows}
     }
    }finally{page.cleanup()}
@@ -220,7 +220,7 @@ function output(el,title,lines,source,topic=-1){
 }
 async function respond(input,dest){
  const el=$(dest);let q=$(input).value.trim().normalize('NFC').replace(/\.$/,'');pause();
- el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;
+ el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;delete el.dataset.lessonProvider;
  const lab=el.id==='response'&&$('vertex7')?.checked;
  if(!lab&&input==='text'&&currentPage&&currentPage.value===$(input).value&&currentPage.blocks.length){
   explainPages=!!pdfDoc;el.seq=(el.seq||0)+1;

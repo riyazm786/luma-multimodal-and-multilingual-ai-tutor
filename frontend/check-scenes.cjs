@@ -16,7 +16,7 @@ const fs=require('node:fs');
    const file=path.join(__dirname,'build','studio',url.pathname.slice(6)||'index.html');
    return fs.existsSync(file)?r.fulfill({path:file}):r.abort()
   });
-  await p.goto(base+'?scenes=23');
+  await p.goto(base+'?scenes=29');
   await p.waitForFunction(()=>typeof planMovie==='function');
   await p.evaluate(()=>{
    choosePath(1);
@@ -56,9 +56,20 @@ const fs=require('node:fs');
   assert.equal(language,'en-IN');assert.equal(voice,'Microsoft Neerja');assert.ok(speed>1);assert.equal(text,'Dr. Rao waved.');
   for(const action of ['Pause','Play','Mute','Next','Previous','Replay frame'])await box.getByRole('button',{name:action,exact:true}).click();
   await close();
-  const samples={water:'Water cycle',digestion:'Digestion',chain:'Food chain',reaction:'Chemical reactions',plant:'Roots seeds and leaves',acid:'Acids vs bases',circuit:'Electric circuit',power:'Squares and cubes',ph:'pH scale',fraction:'Fractions 3/4',number:'Number line 2 + 3',yoga:'Yoga',story:'A child waved hello.',space:'Solar system'};
+  await p.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=500;canvas.height=700;
+   const blocks=documentLesson.parse([{text:'2.1 Litmus as an indicator',y:.1,h:.04},{text:'• Observe the change. • Record your observations.',y:.3,h:.02}],canvas,2,16);
+   if(blocks.filter(b=>b.type==='activity_items').length!==2)throw Error('Activity bullets merged');
+   playDocument(documentLesson.plan(blocks,blocks[1],canvas))
+  });
+  assert.match(await box.locator('.sceneBadge').innerText(),/chemistry_indicator · Source: Fallback · Page 2\/16/);
+  await box.locator('.sceneCheck summary').click();
+  await p.waitForSelector('.sceneBadge[data-type=quiz_check]');
+  assert.match(await box.locator('.sceneCheck div').innerText(),/red/);
+  await close();
+  const samples={indicator:'Blue litmus paper',reveal:'Spray liquid on a white sheet of paper.',growth:'Seed germination',lines:'Horizontal lines',water:'Water cycle',digestion:'Digestion',chain:'Food chain',reaction:'Chemical reactions',plant:'Roots seeds and leaves',acid:'Acids vs bases',circuit:'Electric circuit',power:'Squares and cubes',ph:'pH scale',fraction:'Fractions 3/4',number:'Number line 2 + 3',yoga:'Yoga',story:'A child waved hello.',space:'Solar system'};
   const snapshot=await p.evaluate(async samples=>{
-   const grid=document.createElement('canvas');grid.width=1080;grid.height=180*5;
+   const grid=document.createElement('canvas');grid.width=1080;grid.height=180*6;
    let i=0;
    for(const [kind,name] of Object.entries(samples)){
     showSample(name,[name]);

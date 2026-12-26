@@ -71,7 +71,8 @@ const direct=add(pref,'input','');direct.type='checkbox';direct.style.cssText='w
 window.directAI=(q,el,seq)=>{if(!direct.checked||el.id!=='response')return false;beyond(q,el,seq);return true};
 const status=add($('askExamples'),'small','Built-in lessons work offline. Optional AI depends on this device.');
 async function available(){try{return await window.LanguageModel.availability(opts)}catch{return 'unavailable'}}
-available().then(s=>{
+if(typeof backend!=='undefined'&&!backend){pref.hidden=true;status.hidden=true}
+else available().then(s=>{
  if(s==='available')status.textContent='On-device AI ready for additional English questions. Check generated answers.';
  if(s==='downloadable')btn($('askExamples'),'Enable device AI · large download',async()=>{
  try{let model=await window.LanguageModel.create(opts);model.destroy();status.textContent='English on-device AI ready.'}catch{status.textContent='Could not enable device AI.'}

@@ -385,7 +385,7 @@ window.schoolLocal=async(q,el,seq,excerpt='')=>{
   el.textContent=el.failure;return true
  }
  if(d.provider!==(cloud?'vertex':gemini?'gemini':'local')||!Array.isArray(d.steps)||!d.steps.length||d.steps.some(x=>typeof x!=='string'||!x.trim()))throw Error();
- el.dataset.cue=d.cue||'';if(d.labels?.length===3)el.dataset.visual='flow7'+JSON.stringify(d.labels);else if(d.cue==='plant')el.dataset.visual='plant12';
+ el.dataset.lessonProvider=d.provider;el.dataset.cue=d.cue||'';if(d.labels?.length===3)el.dataset.visual='flow7'+JSON.stringify(d.labels);else if(d.cue==='plant')el.dataset.visual='plant12';
  delete el.failure;
  output(el,(d.cached?'Cached · ':'')+(cloud?'Google Cloud · Adult lab':gemini?'Gemini':excerpt?'Simplified passage · Ollama':'Ollama'),d.steps,excerpt?'Based on the supplied text · Verify against the original':(d.cached?'Cached answer':'Generated answer')+' · Check with your teacher');return true
  }catch{
