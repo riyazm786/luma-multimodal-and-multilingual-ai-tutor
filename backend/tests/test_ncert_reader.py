@@ -22,7 +22,7 @@ def reader(tmp_path, monkeypatch):
 
 def test_catalog(reader):
     books = reader.get("/api/ncert/catalog").json()
-    assert {b["grade"] for b in books} == set(range(1, 11))
+    assert {b["grade"] for b in books} == set(range(1, 13))
     assert ncert.BOOKS["gecu1"]["chapters"] == 12
     assert ncert.catalog() == {}  # Missing manifest in temporary directory
 
@@ -53,7 +53,7 @@ def test_personal_reader(reader, monkeypatch):
             pass
 
     monkeypatch.setattr(ncert, "HTTPSConnection", PDF)
-    for grade in range(1, 11):
+    for grade in range(1, 13):
         book = next(b for b in ncert.BOOKS.values() if b["grade"] == grade)
         code = book["code"] + str(book["chapters"]).zfill(2)
         url = "/api/ncert/chapter?code=" + code
@@ -62,7 +62,7 @@ def test_personal_reader(reader, monkeypatch):
             assert result.content.startswith(b"%PDF-")
             assert result.headers["content-disposition"] == "inline"
         assert calls[-1] == "/textbook/pdf/" + code + ".pdf"
-    assert len(calls) == 10
+    assert len(calls) == 12
     for code in ("gecu100", "gecu113", "../gecu103", "http://other.invalid"):
         assert reader.get("/api/ncert/chapter", params={"code":code}).status_code == 404
     assert reader.get(url, headers={"Sec-Fetch-Site":"cross-site"}).status_code == 404

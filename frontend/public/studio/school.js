@@ -99,7 +99,7 @@ function draw(){window.halt10?.();
  }else{
  const bar=$add(root,'div','','links');if(list.filter(x=>x.s===subject).length>1)button(bar,'Books',()=>move(grade,subject));$add(bar,'h3',book.t);
  if(!book.custom)link(bar,'NCERT textbook',book.c?portal+'?'+book.c+'=0-'+({jeff1:9,fees1:14,aejm1:13,iemh1:15,iebe1:11}[book.c]||book.rows.length):portal);
- if(grade>=9&&subject!=='Hindi'){const syllabusRow=cb[grade].find(([s])=>s===subject||s.startsWith(subject+' '));if(syllabusRow)link(bar,'CBSE syllabus',syllabusRow[1])}
+ if(grade>=9&&subject!=='Hindi'){const syllabusRow=(cb[grade]||[]).find(([s])=>s===subject||s.startsWith(subject+' '));if(syllabusRow)link(bar,'CBSE syllabus',syllabusRow[1])}
  if(book.a&&subject!=='Hindi')link(bar,'CIET audio index','https://ciet.ncert.gov.in/audio-book/'+book.a);
  const shelves=$add(root,'div','','both'),items=$add(shelves,'div','','chapters');
  book.rows.forEach(([t,u],i)=>{let b=button(items,t.match(/^(Chapter|Unit|Project|पाठ|\d)/i)?t:(i+1)+'. '+t,()=>move(grade,subject,book,i),i===row);if(i===row)items.scrollTop=b.offsetTop-20});
@@ -116,6 +116,7 @@ const tags=[['acid','base','salts'],['cell'],['bond'],['chemical reaction'],['co
 function chapter(p){
  const [title,url]=book.rows[row];$add(p,'h3',title);
  const note10=newNotes[book.ids?.[row]];
+ const downloads=$add(p,'div','','links chapterDownloads');
  const slot=$add(p,'div','','slot10');
  const reader=schoolMode()===0;
  const show10=(list,source)=>{
@@ -174,6 +175,16 @@ function chapter(p){
  if(pages.length)showPages();
  const initial=revision;
  const library=window.chapterLibrary?.(tools10,book,row,loadChapter,()=>slot.isConnected&&initial===revision&&!pages.length,loading10,()=>catalog);
+ const ref=library?.ref||'',chapterNo=Number(ref.slice(-2));
+ const entry=catalog.find(x=>x.code===ref.slice(0,-2)&&x.grade===grade);
+ const mapped=/^[a-l][a-z0-9]{2,20}\d{2}$/.test(ref)&&chapterNo>0&&
+  (entry?chapterNo<=entry.chapters:!catalog.length&&!!book.c&&!book.custom);
+ if(mapped){
+  const pdf=link(downloads,'Download chapter PDF', 'https://ncert.nic.in/textbook/pdf/'+ref+'.pdf');
+  pdf.className='outline';pdf.title='Open '+ref+'.pdf on NCERT in a new tab';
+ }else link(downloads,'Find textbook on NCERT',portal);
+ button(downloads,'Scan downloaded PDF',()=>{nav('book');$('upload').click()});
+ $add(downloads,'small',mapped?'If the PDF opens in a new tab, save it there. Return here to scan it or use Add full chapter PDF to read it.':'Choose the matching NCERT textbook and chapter for a direct PDF link.');
  if(pages.length){loading10.textContent=reading;originalFirst()}
  if(reader)button(tools10,'Paste chapter text',()=>{
  const box=$add(slot,'div','','paste10'),input=$add(box,'textarea');input.placeholder='Paste text here';input.rows=5;input.maxLength=200000;

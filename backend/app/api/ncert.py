@@ -26,8 +26,8 @@ def catalog():
     try:
         books = json.loads((DATA / "ncert_manifest.json").read_text("utf-8-sig"))
         return {b["code"]: b for b in books
-                if re.fullmatch(r"[a-j][a-z0-9]{2,20}", b["code"])
-                and 1 <= b["grade"] <= 10 and 1 <= b["chapters"] <= 99}
+                if re.fullmatch(r"[a-l][a-z0-9]{2,20}", b["code"])
+                and 1 <= b["grade"] <= 12 and 1 <= b["chapters"] <= 99}
     except (OSError, TypeError, KeyError, ValueError):
         return {}
 

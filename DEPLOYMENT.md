@@ -17,7 +17,7 @@ Use one string per page, up to 100 pages and 12 MB. A saved browser copy takes p
 
 ## Local PDF library and AI health
 
-### Classes 1–10
+### Classes 1–12
 
 The Windows launchers enable personal textbook reading on loopback. Choose a class, a subject and an edition under **NCERT textbook**, then select a chapter. For example, Class 7 → Science → Curiosity → Chapter 3 opens the original electricity chapter. Select a page, search its text, or jump to a detected numbered section. The PDF page preserves diagrams, exercises and layout. Selectable text and section detection depend on the PDF. Study guides are separate.
 
