@@ -9,7 +9,7 @@ const path=require('node:path');
   const p=await browser.newPage();
   p.setDefaultTimeout(9000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
-  let calls=0,primary='gemini',status=200;
+  let calls=0,primary='gemini',status=200,localLookup=false;
   await p.route('**/*',r=>{
    const {pathname}=new URL(r.request().url());
    if(pathname==='/api/school-status')return r.fulfill({json:{primary,local:primary==='local',chapters:true}});
@@ -19,7 +19,9 @@ const path=require('node:path');
     return r.fulfill({json:{provider:primary,cached:true,steps:['Hosted explanation.','Another step.'],labels:['Root','Stem','Leaf']}})
    }
    if(pathname==='/api/school-chapter/jesc104')return r.fulfill({json:{code:'jesc104',grade:10,title:'Test chapter',source:'Fixture only',pages:['First sample.','Second sample.']}});
-   if(pathname.startsWith('/api/ncert/'))return r.fulfill({status:404,json:{detail:'Local library unavailable'}});
+   if(pathname==='/api/ncert/catalog')return r.fulfill({json:[]});
+   if(pathname==='/api/ncert/chapter')localLookup=new URL(r.request().url()).searchParams.get('local_only')==='true';
+   if(pathname.startsWith('/api/ncert/')||pathname.startsWith('/api/school-chapter/'))return r.fulfill({status:404,json:{detail:'Local library unavailable'}});
    if(pathname.startsWith('/api/'))return r.fulfill({json:{}});
    const f=path.join(__dirname,'build',pathname.endsWith('/')?pathname+'index.html':pathname);
    if(!fs.existsSync(f))return r.abort();
@@ -61,6 +63,27 @@ const path=require('node:path');
   assert.match(failure,/Gemini 403 · test error/);
   assert.doesNotMatch(failure,/No matching prepared lesson/);
   assert.equal(calls,before+2);
+  await p.goto('https://school.example/studio/');
+  await p.evaluate(()=>{choosePath(2);read7('jesc1',2)});
+  for(const [language,pattern] of [[0,/Acids/],[1,/अम्ल/],[2,/ಆಮ್ಲ/],[3,/அமில/]]){
+   await p.selectOption('#language',String(language));
+   const panel=p.locator('.chapterpanel');
+   await p.waitForFunction(()=>document.querySelector('.chapterpanel')?.innerText.includes(studioText('Full text unavailable here. Add your authorized PDF, TXT or JSON.')));
+   assert.match(await panel.locator('h3').first().innerText(),pattern);
+   const upload=await p.evaluate(()=>studioText('Add full chapter PDF'));
+   assert.equal(await panel.getByText(upload,{exact:true}).count(),1);
+   if(language)assert.doesNotMatch(upload,/Add full/);
+   assert.equal(await p.evaluate(()=>studioText('Unmapped title')),'Unmapped title');
+   await p.fill('#schoolQ','What is an axolotl?');
+   await p.press('#schoolQ','Enter');
+   await p.waitForFunction(()=>document.querySelector('#schoolReply').innerText.includes('403'));
+   assert.match(await p.innerText('#schoolReply'),/test error/);
+   if(language)assert.doesNotMatch(await p.innerText('#schoolReply'),/Provider access denied/);
+  }
+  assert(localLookup);
+  await p.setInputFiles('#chapterFile',{name:'chapter.txt',mimeType:'text/plain',buffer:Buffer.from('User supplied chapter text.')});
+  await p.waitForFunction(()=>document.querySelector('.book13')?.innerText.includes('User supplied chapter text.'));
+  await p.selectOption('#language','0');
   primary='local';status=200;await p.goto('https://school.example/studio/');
   assert.match(await ask('What is an axolotl?'),/Ollama/);
   assert.deepEqual(errors,[]);

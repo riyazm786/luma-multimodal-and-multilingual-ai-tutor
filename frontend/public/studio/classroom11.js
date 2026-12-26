@@ -14,7 +14,7 @@ $('take').onclick=async()=>{
  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
  if(gen!==lensId){stream.getTracks().forEach(t=>t.stop());return}
  lensStream=stream;lens.srcObject=stream;$('finder').hidden=false;await lens.play();report('Fill the frame with a single printed question.')
- }catch{if(gen===lensId){closeLens();report('Camera unavailable. Allow camera access, choose a file or type your question.')}}
+ }catch{if(gen===lensId){closeLens();report(window.studioText('Camera unavailable. Allow camera access, choose a file or type your question.'))}}
 };
 function paint(src,w,h){
  let k=Math.min(2300/Math.max(w,h),2);
@@ -63,7 +63,7 @@ const pdfPaging=(()=>{
      let rows=item.rows||documentLesson.pdfRows((await page.getTextContent().catch(()=>({items:[]}))).items,viewport);
      if(!item.rows&&!rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text))){
       try{rows=await scanPrint(canvas,progress)}
-      catch{progress('Unable to read this scan. The original page is available.');return {canvas,blocks:[],text:''}}
+      catch{progress(window.studioText('Unable to read this scan. The original page is available.'));return {canvas,blocks:[],text:''}}
      }
      item.rows=rows;
      const blocks=documentLesson.parse(rows,canvas,index+1);
@@ -99,7 +99,7 @@ function putText(t){
  if(!paper.width||paper.width===1){$('earlier').hidden=$('later').hidden=$('pages').hidden=true}
  t=t.trim();
  $('text').value=t.slice(0,1500);
- report(t.length>1500?'Showing the first 1,500 characters. Keep only your question.':t?'Check the extracted text, especially numbers and symbols.':'No clear English text found. Use a brighter, closer photo or type the question.')
+ report(t.length>1500?'Showing the first 1,500 characters. Keep only your question.':t?window.studioText('Check the extracted text, especially numbers and symbols.'):window.studioText('No clear English text found. Use a brighter, closer photo or type the question.'))
 }
 function resetDoc(){
  currentPage=null;explainPages=false;$('docBlocks').replaceChildren();$('docActions').replaceChildren();
@@ -114,7 +114,7 @@ async function scan(job){
  const controls=all('#book button, #text');controls.forEach(b=>b.disabled=true);
  report('Reading on this device…');
  try{await job()}
- catch(e){report('Could not read this page. Try a sharp English photo, an unlocked PDF, or type the text.');console.warn('Page reader',e.name)}
+ catch(e){report(window.studioText('Could not read this page. Try a sharp English photo, an unlocked PDF, or type the text.'));console.warn('Page reader',e.name)}
  finally{scanning=false;controls.forEach(b=>b.disabled=false);$('earlier').disabled=pageNum<=1;$('later').disabled=!pdfDoc||pageNum>=pdfDoc.numPages}
 }
 function preview(){
@@ -132,7 +132,7 @@ async function scanPrint(canvas,progress=report){
  let worker;
  const timeout=(fn,ms)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),ms);fn.then(resolve,reject).finally(()=>clearTimeout(timer))});
  try{
- worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress('Print recognition failed. Type the question.')}),40000);
+ worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress(window.studioText('Print recognition failed. Type the question.'))}),40000);
  const r=await timeout(worker.recognize(canvas,{},{text:true,blocks:true}),75000);return documentLesson.scanRows(r.data,canvas)
  }finally{if(worker)await worker.terminate()}
 }
@@ -162,7 +162,7 @@ $('snap').onclick=()=>{if(!lens.videoWidth)return;resetDoc();paint(lens,lens.vid
 $('upload').onclick=()=>{$('file').value='';$('file').click()};
 $('file').onchange=()=>{
  const file=$('file').files[0];if(!file)return;
- if(file.size>12*1024*1024)return report('Choose a file smaller than 12 MB.');
+ if(file.size>12*1024*1024)return report(window.studioText('Choose a file smaller than 12 MB.'));
  closeLens();resetDoc();$('text').value='';
  scan(async()=>{
  if(/\.txt$/i.test(file.name))return putText(await file.text());
@@ -234,7 +234,7 @@ async function respond(input,dest){
   delete el.lesson;delete el.lastQuestion;
   if($(input).dataset.document||q.length>600){el.textContent='Clear the document first. Type only a short fictional question for the adult lab.';return}
   el.textContent='Asking Google Cloud…';
-  if(!await window.schoolLocal(q,el,seq)&&el.seq===seq)el.textContent='Google Cloud unavailable. Check the private launcher.';
+  if(!await window.schoolLocal(q,el,seq)&&el.seq===seq)el.textContent=el.failure||window.studioText('Unable to check the AI server.');
   return
  }
  const config=await window.schoolStatus12;
@@ -879,6 +879,93 @@ window.topicPages={"9": {"English": ["https://cbseacademic.nic.in/web_material/C
 ;
 (()=>{
 const {books,cb}=schoolData,root=$('school'),portal='https://ncert.nic.in/textbook.php',syllabus='https://cbseacademic.nic.in/curriculum_2027.html';
+// Keep the original title or English message when a translation is unavailable.
+const strings={
+ "Camera unavailable. Allow camera access, choose a file or type your question.":"कैमरा उपलब्ध नहीं है। अनुमति दें, फ़ाइल चुनें या सवाल लिखें।|ಕ್ಯಾಮೆರಾ ಲಭ್ಯವಿಲ್ಲ. ಅನುಮತಿ ನೀಡಿ, ಕಡತ ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ.|கேமரா கிடைக்கவில்லை. அனுமதி கொடுக்கவும், கோப்பைத் தேர்ந்தெடுக்கவும் அல்லது கேள்வியை எழுதவும்.",
+ "No clear English text found. Use a brighter, closer photo or type the question.":"अंग्रेज़ी पाठ स्पष्ट नहीं है। साफ़ फ़ोटो लें या सवाल लिखें।|ಇಂಗ್ಲಿಷ್ ಪಠ್ಯ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ. ಸ್ಪಷ್ಟ ಚಿತ್ರ ಬಳಸಿ ಅಥವಾ ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ.|ஆங்கில உரை தெளிவாக இல்லை. தெளிவான படத்தைப் பயன்படுத்தவும் அல்லது கேள்வியை எழுதவும்.",
+ "Print recognition failed. Type the question.":"पाठ पढ़ नहीं सके। सवाल लिखें।|ಪಠ್ಯ ಓದಲು ಆಗಲಿಲ್ಲ. ಪ್ರಶ್ನೆ ಬರೆಯಿರಿ.|உரையைப் படிக்க முடியவில்லை. கேள்வியை எழுதவும்.",
+ "Unable to read this scan. The original page is available.":"स्कैन पढ़ नहीं सके। मूल पृष्ठ उपलब्ध है।|ಸ್ಕ್ಯಾನ್ ಓದಲು ಆಗಲಿಲ್ಲ. ಮೂಲ ಪುಟ ಲಭ್ಯವಿದೆ.|ஸ்கேன் படிக்க முடியவில்லை. அசல் பக்கம் உள்ளது.",
+ "Could not render this page. Try the text below.":"पृष्ठ नहीं दिखा सके। नीचे का पाठ देखें।|ಪುಟ ತೋರಿಸಲಾಗಲಿಲ್ಲ. ಕೆಳಗಿನ ಪಠ್ಯ ನೋಡಿ.|பக்கத்தைக் காட்ட முடியவில்லை. கீழே உள்ள உரையைப் படிக்கவும்.",
+ "Audio could not load here. Use the CIET audio index above.":"ऑडियो नहीं मिला। ऊपर CIET सूची देखें।|ಧ್ವನಿ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮೇಲಿನ CIET ಪಟ್ಟಿ ನೋಡಿ.|ஒலி ஏறவில்லை. மேலுள்ள CIET பட்டியலைப் பார்க்கவும்.",
+ "Document kept private. Use a prepared lesson or ask using a topic only.":"दस्तावेज़ निजी है। केवल विषय पर सवाल पूछें।|ದಾಖಲೆ ಖಾಸಗಿಯಾಗಿದೆ. ವಿಷಯದ ಬಗ್ಗೆ ಮಾತ್ರ ಕೇಳಿ.|ஆவணம் தனிப்பட்டது. தலைப்பை மட்டும் கேட்கவும்.",
+ "Pick a chapter, unit or audio track":"अध्याय, इकाई या ऑडियो चुनें|ಅಧ್ಯಾಯ, ಘಟಕ ಅಥವಾ ಧ್ವನಿ ಆಯ್ಕೆಮಾಡಿ|அத்தியாயம், அலகு அல்லது ஒலியைத் தேர்ந்தெடுக்கவும்",
+ "Check the extracted text, especially numbers and symbols.":"पाठ, अंक और चिह्न जाँचें।|ಪಠ್ಯ, ಸಂಖ್ಯೆಗಳು ಮತ್ತು ಚಿಹ್ನೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.|உரை, எண்கள் மற்றும் குறிகளைச் சரிபார்க்கவும்.",
+ "Gemini · Adult educators only. Use fictional questions. Do not enter personal information.":"Gemini · केवल वयस्क शिक्षकों के लिए। काल्पनिक सवाल पूछें। निजी जानकारी न दें।|Gemini · ವಯಸ್ಕ ಶಿಕ್ಷಕರಿಗೆ ಮಾತ್ರ. ಕಾಲ್ಪನಿಕ ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಿ. ಖಾಸಗಿ ಮಾಹಿತಿ ನೀಡಬೇಡಿ.|Gemini · வயதுவந்த ஆசிரியர்களுக்கு மட்டும். கற்பனைக் கேள்விகளைப் பயன்படுத்தவும். தனிப்பட்ட தகவல் தர வேண்டாம்.",
+ "Unmatched typed questions go to Gemini. Use fictional questions only.":"बिना मिलान वाले सवाल Gemini को भेजे जाते हैं। केवल काल्पनिक सवाल पूछें।|ಹೊಂದಿಕೆಯಾಗದ ಪ್ರಶ್ನೆಗಳು Gemini ಗೆ ಹೋಗುತ್ತವೆ. ಕಾಲ್ಪನಿಕ ಪ್ರಶ್ನೆಗಳು ಮಾತ್ರ.|பொருந்தாத கேள்விகள் Gemini க்கு அனுப்பப்படும். கற்பனைக் கேள்விகள் மட்டும்.",
+ "Prepared lessons and calculations are available on this device.":"इस डिवाइस पर तैयार पाठ और गणनाएँ उपलब्ध हैं।|ಈ ಸಾಧನದಲ್ಲಿ ಸಿದ್ಧ ಪಾಠಗಳು ಮತ್ತು ಲೆಕ್ಕಾಚಾರ ಲಭ್ಯವಿವೆ.|இந்தச் சாதனத்தில் தயாரான பாடங்களும் கணக்கீடுகளும் உள்ளன.",
+ "Server AI · Ollama enabled for new questions.":"नए सवालों के लिए Ollama उपलब्ध है।|ಹೊಸ ಪ್ರಶ್ನೆಗಳಿಗೆ Ollama ಲಭ್ಯವಿದೆ.|புதிய கேள்விகளுக்கு Ollama கிடைக்கிறது.",
+ "No readable text on this page.":"इस पृष्ठ पर पठनीय पाठ नहीं है।|ಈ ಪುಟದಲ್ಲಿ ಓದಬಹುದಾದ ಪಠ್ಯವಿಲ್ಲ.|இந்தப் பக்கத்தில் படிக்கக்கூடிய உரை இல்லை.",
+
+ "Chapter":"अध्याय|ಅಧ್ಯಾಯ|அத்தியாயம்",
+ "Unit":"इकाई|ಘಟಕ|அலகு",
+ "Project":"परियोजना|ಯೋಜನೆ|திட்டம்",
+ "Playing with Lines":"रेखाओं से खेलना|ಗೆರೆಗಳೊಂದಿಗೆ ಆಟ|கோடுகளுடன் விளையாடுவோம்",
+ "The Mystery of Food":"भोजन का रहस्य|ಆಹಾರದ ರಹಸ್ಯ|உணவின் மர்மம்",
+ "A Square and a Cube":"वर्ग और घन|ವರ್ಗ ಮತ್ತು ಘನ|சதுரமும் கனசதுரமும்",
+ "Power Play":"घातों का खेल|ಘಾತಗಳ ಆಟ|அடுக்குகளின் விளையாட்டு",
+ "The Ever-Evolving World of Science":"विज्ञान की बदलती दुनिया|ಬದಲಾಗುತ್ತಿರುವ ವಿಜ್ಞಾನ ಲೋಕ|மாறிவரும் அறிவியல் உலகம்",
+ "Exploring Substances Acidic, Basic, and Neutral":"अम्लीय, क्षारीय और उदासीन पदार्थ|ಆಮ್ಲೀಯ, ಪ್ರತ್ಯಾಮ್ಲೀಯ ಮತ್ತು ತಟಸ್ಥ ಪದಾರ್ಥಗಳು|அமில, கார மற்றும் நடுநிலைப் பொருள்கள்",
+ "Electricity Circuits and their Components":"विद्युत परिपथ और उनके घटक|ವಿದ್ಯುತ್ ಮಂಡಲಗಳು ಮತ್ತು ಅವುಗಳ ಘಟಕಗಳು|மின்சுற்றுகளும் அவற்றின் கூறுகளும்",
+ "Chemical reactions and equations":"रासायनिक अभिक्रियाएँ और समीकरण|ರಾಸಾಯನಿಕ ಕ್ರಿಯೆಗಳು ಮತ್ತು ಸಮೀಕರಣಗಳು|வேதிவினைகளும் சமன்பாடுகளும்",
+ "Acids, bases and salts":"अम्ल, क्षारक और लवण|ಆಮ್ಲಗಳು, ಪ್ರತ್ಯಾಮ್ಲಗಳು ಮತ್ತು ಲವಣಗಳು|அமிலங்கள், காரங்கள் மற்றும் உப்புகள்",
+ "Metals and non-metals":"धातु और अधातु|ಲೋಹಗಳು ಮತ್ತು ಅಲೋಹಗಳು|உலோகங்களும் அலோகங்களும்",
+ "Carbon and its compounds":"कार्बन और उसके यौगिक|ಕಾರ್ಬನ್ ಮತ್ತು ಅದರ ಸಂಯುಕ್ತಗಳು|கார்பனும் அதன் சேர்மங்களும்",
+ "Life processes":"जैव प्रक्रम|ಜೀವನ ಕ್ರಿಯೆಗಳು|உயிர் செயல்முறைகள்",
+ "Control and coordination":"नियंत्रण और समन्वय|ನಿಯಂತ್ರಣ ಮತ್ತು ಸಮನ್ವಯ|கட்டுப்பாடும் ஒருங்கிணைப்பும்",
+ "Reproduction":"जनन|ಸಂತಾನೋತ್ಪತ್ತಿ|இனப்பெருக்கம்",
+ "Heredity":"आनुवंशिकता|ಅನುವಂಶೀಯತೆ|மரபியல்",
+ "Light – reflection and refraction":"प्रकाश का परावर्तन और अपवर्तन|ಬೆಳಕಿನ ಪ್ರತಿಫಲನ ಮತ್ತು ವಕ್ರೀಭವನ|ஒளி எதிரொளிப்பும் ஒளிவிலகலும்",
+ "Human eye and the colourful world":"मानव नेत्र और रंगबिरंगा संसार|ಮಾನವನ ಕಣ್ಣು ಮತ್ತು ವರ್ಣಮಯ ಜಗತ್ತು|மனிதக் கண்ணும் வண்ணமயமான உலகமும்",
+ "Electricity":"विद्युत|ವಿದ್ಯುತ್|மின்சாரம்",
+ "Magnetic effects of electric current":"विद्युत धारा के चुंबकीय प्रभाव|ವಿದ್ಯುತ್ ಪ್ರವಾಹದ ಕಾಂತೀಯ ಪರಿಣಾಮಗಳು|மின்னோட்டத்தின் காந்த விளைவுகள்",
+ "Our environment":"हमारा पर्यावरण|ನಮ್ಮ ಪರಿಸರ|நமது சுற்றுச்சூழல்",
+ "Add full chapter PDF":"पूरे अध्याय की PDF जोड़ें|ಸಂಪೂರ್ಣ ಅಧ್ಯಾಯದ PDF ಸೇರಿಸಿ|முழு அத்தியாயத்தின் PDF சேர்க்கவும்",
+ "Add your chapter PDF, TXT or JSON for page references":"पृष्ठ संदर्भ के लिए PDF, TXT या JSON जोड़ें|ಪುಟ ಉಲ್ಲೇಖಕ್ಕಾಗಿ PDF, TXT ಅಥವಾ JSON ಸೇರಿಸಿ|பக்கக் குறிப்புக்கு PDF, TXT அல்லது JSON சேர்க்கவும்",
+ "Download chapter PDF":"अध्याय की PDF डाउनलोड करें|ಅಧ್ಯಾಯದ PDF ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ|அத்தியாய PDF பதிவிறக்கவும்",
+ "Scan downloaded PDF":"डाउनलोड की गई PDF स्कैन करें|ಡೌನ್‌ಲೋಡ್ ಮಾಡಿದ PDF ಸ್ಕ್ಯಾನ್ ಮಾಡಿ|பதிவிறக்கிய PDF ஸ்கேன் செய்யவும்",
+ "Find textbook on NCERT":"NCERT पर पुस्तक खोजें|NCERT ನಲ್ಲಿ ಪುಸ್ತಕ ಹುಡುಕಿ|NCERT தளத்தில் நூலைத் தேடவும்",
+ "Use a different chapter file":"दूसरी फ़ाइल चुनें|ಬೇರೆ ಕಡತ ಆಯ್ಕೆಮಾಡಿ|வேறு கோப்பைத் தேர்ந்தெடுக்கவும்",
+ "Add PDF folder":"PDF फ़ोल्डर जोड़ें|PDF ಫೋಲ್ಡರ್ ಸೇರಿಸಿ|PDF கோப்புறையைச் சேர்க்கவும்",
+ "Index my chapter files":"अध्याय फ़ाइलों की सूची बनाएँ|ಅಧ್ಯಾಯದ ಕಡತಗಳ ಸೂಚಿ ರಚಿಸಿ|அத்தியாயக் கோப்புகளைப் பட்டியலிடவும்",
+ "Read local PDF":"स्थानीय PDF पढ़ें|ಸ್ಥಳೀಯ PDF ಓದಿ|உள்ளூர் PDF படிக்கவும்",
+ "Forget saved copy":"सहेजी गई प्रति हटाएँ|ಉಳಿಸಿದ ಪ್ರತಿಯನ್ನು ಅಳಿಸಿ|சேமித்த நகலை நீக்கவும்",
+ "Remember my next chapter file on this device":"इस डिवाइस पर अगली अध्याय फ़ाइल सहेजें|ಮುಂದಿನ ಅಧ್ಯಾಯದ ಕಡತವನ್ನು ಈ ಸಾಧನದಲ್ಲಿ ಉಳಿಸಿ|அடுத்த அத்தியாயக் கோப்பை இந்தச் சாதனத்தில் சேமிக்கவும்",
+ "Full text unavailable here. Add your authorized PDF, TXT or JSON.":"पूरा पाठ उपलब्ध नहीं है। अपनी अधिकृत PDF, TXT या JSON जोड़ें।|ಪೂರ್ಣ ಪಠ್ಯ ಲಭ್ಯವಿಲ್ಲ. ನಿಮ್ಮ ಅಧಿಕೃತ PDF, TXT ಅಥವಾ JSON ಸೇರಿಸಿ.|முழு உரை கிடைக்கவில்லை. அனுமதி பெற்ற PDF, TXT அல்லது JSON சேர்க்கவும்.",
+ "Loading full chapter":"पूरा अध्याय लोड हो रहा है|ಪೂರ್ಣ ಅಧ್ಯಾಯ ಲೋಡ್ ಆಗುತ್ತಿದೆ|முழு அத்தியாயம் ஏற்றப்படுகிறது",
+ "Reading chapter…":"अध्याय पढ़ रहे हैं…|ಅಧ್ಯಾಯ ಓದಲಾಗುತ್ತಿದೆ…|அத்தியாயம் படிக்கப்படுகிறது…",
+ "Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.":"12 MB और 100 पृष्ठों तक की PDF, TXT या सही अध्याय की JSON चुनें।|12 MB ಮತ್ತು 100 ಪುಟಗಳವರೆಗಿನ PDF, TXT ಅಥವಾ ಸರಿಯಾದ ಅಧ್ಯಾಯದ JSON ಆಯ್ಕೆಮಾಡಿ.|12 MB மற்றும் 100 பக்கங்கள் வரை உள்ள PDF, TXT அல்லது பொருத்தமான JSON தேர்ந்தெடுக்கவும்.",
+ "Cannot read this chapter. Add your own file.":"अध्याय पढ़ नहीं सके। अपनी फ़ाइल जोड़ें।|ಅಧ್ಯಾಯ ಓದಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಕಡತ ಸೇರಿಸಿ.|அத்தியாயத்தைப் படிக்க முடியவில்லை. உங்கள் கோப்பைச் சேர்க்கவும்.",
+ "Check browser storage and retry.":"ब्राउज़र का संग्रहण जाँचकर फिर प्रयास करें।|ಬ್ರೌಸರ್ ಸಂಗ್ರಹಣೆ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.|உலாவி சேமிப்பகத்தைச் சரிபார்த்து மீண்டும் முயலவும்.",
+ "Choose a file smaller than 12 MB.":"12 MB से छोटी फ़ाइल चुनें।|12 MB ಗಿಂತ ಚಿಕ್ಕ ಕಡತ ಆಯ್ಕೆಮಾಡಿ.|12 MB க்கும் சிறிய கோப்பைத் தேர்ந்தெடுக்கவும்.",
+ "Could not read this page. Try a sharp English photo, an unlocked PDF, or type the text.":"पृष्ठ पढ़ नहीं सके। साफ़ अंग्रेज़ी फ़ोटो, खुली PDF या लिखित पाठ दें।|ಪುಟ ಓದಲು ಆಗಲಿಲ್ಲ. ಸ್ಪಷ್ಟ ಇಂಗ್ಲಿಷ್ ಚಿತ್ರ, ತೆರೆದ PDF ಅಥವಾ ಪಠ್ಯ ಬಳಸಿ.|பக்கத்தைப் படிக்க முடியவில்லை. தெளிவான ஆங்கிலப் படம், பூட்டில்லாத PDF அல்லது உரையைப் பயன்படுத்தவும்.",
+ "Generation unavailable":"उत्तर बनाना संभव नहीं है|ಉತ್ತರ ರಚಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ|பதில் உருவாக்க முடியவில்லை",
+ "Server unreachable or invalid response. Check the connection and retry.":"सर्वर से सही उत्तर नहीं मिला। कनेक्शन जाँचकर फिर प्रयास करें।|ಸರ್ವರ್‌ನಿಂದ ಸರಿಯಾದ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.|சேவையகப் பதில் கிடைக்கவில்லை. இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
+ "Authenticated educator access required.":"शिक्षक खाते से साइन इन करें।|ಶಿಕ್ಷಕರ ಖಾತೆಗೆ ಪ್ರವೇಶಿಸಿ.|ஆசிரியர் கணக்கில் உள்நுழையவும்.",
+ "Server key missing.":"सर्वर कुंजी नहीं मिली।|ಸರ್ವರ್ ಕೀ ಲಭ್ಯವಿಲ್ಲ.|சேவையகச் சாவி இல்லை.",
+ "Credential rejected. Contact the administrator.":"प्रमाण अस्वीकृत। व्यवस्थापक से संपर्क करें।|ಗುರುತು ತಿರಸ್ಕೃತವಾಗಿದೆ. ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.|அங்கீகாரம் மறுக்கப்பட்டது. நிர்வாகியை அணுகவும்.",
+ "Provider access denied.":"सेवा की अनुमति नहीं मिली।|ಸೇವೆಗೆ ಪ್ರವೇಶ ನಿರಾಕರಿಸಲಾಗಿದೆ.|சேவைக்கான அணுகல் மறுக்கப்பட்டது.",
+ "Model or service not found.":"मॉडल या सेवा नहीं मिली।|ಮಾದರಿ ಅಥವಾ ಸೇವೆ ಸಿಗಲಿಲ್ಲ.|மாதிரி அல்லது சேவை கிடைக்கவில்லை.",
+ "Quota or request limit reached. Wait and retry.":"अनुरोध सीमा पूरी हुई। थोड़ी देर बाद प्रयास करें।|ವಿನಂತಿ ಮಿತಿ ಮುಗಿದಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.|கோரிக்கை வரம்பை அடைந்துவிட்டீர்கள். பிறகு முயலவும்.",
+ "Provider timed out. Try a shorter question.":"समय समाप्त हुआ। छोटा सवाल पूछें।|ಸಮಯ ಮೀರಿದೆ. ಚಿಕ್ಕ ಪ್ರಶ್ನೆ ಕೇಳಿ.|நேரம் முடிந்தது. குறுகிய கேள்வியைக் கேட்கவும்.",
+ "Check server configuration.":"सर्वर सेटिंग जाँचें।|ಸರ್ವರ್ ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಿ.|சேவையக அமைப்பைச் சரிபார்க்கவும்.",
+ "Search Wikipedia":"विकिपीडिया पर खोजें|ವಿಕಿಪೀಡಿಯದಲ್ಲಿ ಹುಡುಕಿ|விக்கிப்பீடியாவில் தேடவும்",
+ "Matching PDFs stay in this browser and open automatically. Use a private device.":"PDF इसी ब्राउज़र में सहेजी और खोली जाती हैं। निजी डिवाइस इस्तेमाल करें।|PDF ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಉಳಿದು ತೆರೆಯುತ್ತದೆ. ಖಾಸಗಿ ಸಾಧನ ಬಳಸಿ.|PDF இந்த உலாவியில் சேமிக்கப்பட்டுத் திறக்கப்படும். தனிப்பட்ட சாதனத்தைப் பயன்படுத்தவும்.",
+ "Processed on this device. PDFs up to 12 MB and 100 pages.":"इसी डिवाइस पर पढ़ा जाता है। PDF सीमा 12 MB और 100 पृष्ठ।|ಈ ಸಾಧನದಲ್ಲೇ ಓದಲಾಗುತ್ತದೆ. PDF ಮಿತಿ 12 MB ಮತ್ತು 100 ಪುಟಗಳು.|இந்தச் சாதனத்திலேயே படிக்கப்படும். PDF வரம்பு 12 MB மற்றும் 100 பக்கங்கள்.",
+ "Save the PDF and add it here to read it.":"PDF सहेजकर पढ़ने के लिए यहाँ जोड़ें।|PDF ಉಳಿಸಿ ಇಲ್ಲಿ ಓದಲು ಸೇರಿಸಿ.|PDF சேமித்து இங்கே படிக்கச் சேர்க்கவும்.",
+ "Choose the matching textbook and chapter on NCERT.":"NCERT पर सही पुस्तक और अध्याय चुनें।|NCERT ನಲ್ಲಿ ಸರಿಯಾದ ಪುಸ್ತಕ ಮತ್ತು ಅಧ್ಯಾಯ ಆಯ್ಕೆಮಾಡಿ.|NCERT தளத்தில் சரியான நூலையும் அத்தியாயத்தையும் தேர்ந்தெடுக்கவும்.",
+ "No matching passage. Try keywords from this page.":"पाठ नहीं मिला। पृष्ठ के शब्दों से खोजें।|ಹೊಂದುವ ಪಠ್ಯ ಸಿಗಲಿಲ್ಲ. ಪುಟದ ಪದಗಳನ್ನು ಬಳಸಿ.|பொருத்தமான பகுதி இல்லை. பக்கத்தின் சொற்களைப் பயன்படுத்தவும்.",
+ "Reading…":"पढ़ रहे हैं…|ಓದಲಾಗುತ್ತಿದೆ…|படிக்கப்படுகிறது…",
+ "Unable to check the AI server.":"AI सर्वर की जाँच नहीं हो सकी।|AI ಸರ್ವರ್ ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ.|AI சேவையகத்தைச் சரிபார்க்க முடியவில்லை.",
+ "Original wording":"मूल पाठ|ಮೂಲ ಪಠ್ಯ|மூல உரை",
+ "Choose a chapter":"अध्याय चुनें|ಅಧ್ಯಾಯ ಆಯ್ಕೆಮಾಡಿ|அத்தியாயம் தேர்ந்தெடுக்கவும்",
+ "Gemini configuration error":"Gemini सेटिंग में त्रुटि|Gemini ಸಂರಚನಾ ದೋಷ|Gemini அமைப்புப் பிழை"
+};
+const ui=window.studioText=text=>Object.hasOwn(strings,text)?tr(text,...strings[text].split('|'))||text:text;
+function chapterTitle(title){
+ if(!lang)return title;
+ return title.replace(/\b(Chapter|Unit|Project)\b/gi,key=>ui(key[0].toUpperCase()+key.slice(1).toLowerCase()))
+  .replace(/^((?:[^\d]*\d+[ .·:–—-]*)?)(.*)$/,(_,prefix,name)=>prefix+ui(name))
+}
 let catalog=[];
 if(typeof backend!=='undefined'&&typeof fetch==='function')window.ncertCatalogReady=fetch(backend?'/api/ncert/catalog':'./ncert_manifest.json',{signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():null).then(items=>{
  if(!Array.isArray(items))return;
@@ -896,7 +983,7 @@ let grade=0,subject='',book=null,row=-1,pages=[],revision=0,reading='';
 const $add=(p,tag,t='',cl='')=>{const e=document.createElement(tag);e.textContent=t;e.className=cl;p.append(e);return e};
 const button=(p,t,f,chosen=false)=>{const e=$add(p,'button',t,chosen?'primary':'outline');e.type='button';e.onclick=f;return e};
 const link=(p,t,url)=>{let e=$add(p,'a',t+' ↗');e.href=url;e.target='_blank';e.rel='noopener noreferrer';return e};
-const label=()=>book?'Class '+grade+' • '+subject+' • '+book.t+(row<0?'':' • '+book.rows[row][0]):'';
+const label=()=>book?classLabel()+' '+grade+' • '+subject+' • '+book.t+(row<0?'':' • '+chapterTitle(book.rows[row][0])):'';
 let pdf9,numbered=false;
 function releasePdf(){numbered=false;pdf9?.destroy();pdf9=null}
 const stopReading=()=>{window.halt10?.();document.querySelectorAll('#school audio').forEach(a=>a.pause());pause()};
@@ -979,7 +1066,7 @@ function draw(){window.halt10?.();
  if(grade===7&&subject==='Science')button(root,'Solar system · Earth, Moon and Sun',()=>move(7,'Science',books.find(x=>x.c==='gecu1'),11),true);
  for(const item of list.filter(x=>x.s===subject)){
  const group=$add(root,'section','','books8');$add(group,'h3',item.t);
- const stack=$add(group,'div','','stack8');item.rows.forEach(([t],j)=>button(stack,(j+1)+' · '+t,()=>move(grade,subject,item,j)))
+ const stack=$add(group,'div','','stack8');item.rows.forEach(([t],j)=>button(stack,(j+1)+' · '+chapterTitle(t),()=>move(grade,subject,item,j)))
  }
  return;
  }else{
@@ -988,9 +1075,9 @@ function draw(){window.halt10?.();
  if(grade>=9&&subject!=='Hindi'){const syllabusRow=(cb[grade]||[]).find(([s])=>s===subject||s.startsWith(subject+' '));if(syllabusRow)link(bar,'CBSE syllabus',syllabusRow[1])}
  if(book.a&&subject!=='Hindi')link(bar,'CIET audio index','https://ciet.ncert.gov.in/audio-book/'+book.a);
  const shelves=$add(root,'div','','both'),items=$add(shelves,'div','','chapters');
- book.rows.forEach(([t,u],i)=>{let b=button(items,t.match(/^(Chapter|Unit|Project|पाठ|\d)/i)?t:(i+1)+'. '+t,()=>move(grade,subject,book,i),i===row);if(i===row)items.scrollTop=b.offsetTop-20});
+ book.rows.forEach(([t,u],i)=>{let b=button(items,t.match(/^(Chapter|Unit|Project|पाठ|\d)/i)?chapterTitle(t):(i+1)+'. '+chapterTitle(t),()=>move(grade,subject,book,i),i===row);if(i===row)items.scrollTop=b.offsetTop-20});
  let panel=$add(shelves,'div','','chapterpanel');
- if(row<0){$add(panel,'h3','Pick a chapter, unit or audio track');$add(panel,'p','Listen to an available recording or add the matching chapter PDF to find passages by page. You can also ask a question in your lesson language.')}
+ if(row<0){$add(panel,'h3',window.studioText('Pick a chapter, unit or audio track'));$add(panel,'p','Listen to an available recording or add the matching chapter PDF to find passages by page. You can also ask a question in your lesson language.')}
  else chapter(panel);
  }
  $add(root,'p','Source guide · NCERT and CIET listings include different editions, language versions and supplementary tracks. Some books have partial coverage. Check your school’s edition and CBSE syllabus for assessed topics.','foot')
@@ -1000,28 +1087,28 @@ const stopWords=new Set('a about after an are and at by can do explain for from 
 function tokens(s){return [...new Set(words(s).filter(w=>!stopWords.has(w)&&w.length>1))]}
 const tags=[['acid','base','salts'],['cell'],['bond'],['chemical reaction'],['counting'],['circuit'],['electricity'],['senses'],['food chain'],['fraction','equal share'],['addition','add '],['plant','flower'],['habitat'],['time','clock','day?'],['times','multiplication'],['zero','integer'],['equation','algebra'],['sound'],['gravity'],['heredity'],['life processes','circulat'],['reflection','light','mirror'],['living creature'],['magnet'],['force'],['plant','life processes'],['shape','round'],['earth','space','solar'],['states of water','matter'],['trigonometr'],['water','rain']];
 function chapter(p){
- const [title,url]=book.rows[row];$add(p,'h3',title);
+ const [title,url]=book.rows[row];$add(p,'h3',chapterTitle(title));
  const note10=newNotes[book.ids?.[row]];
  const downloads=$add(p,'div','','links chapterDownloads');
  const slot=$add(p,'div','','slot10');
  const reader=schoolMode()===0;
  const show10=(list,source)=>{
  window.halt10?.();slot.replaceChildren();
- if(reader)window.follow10(slot,title,list,source);
+ if(reader)window.follow10(slot,chapterTitle(title),list,source);
  };
  if(reader&&note10)show10([note10.slice(3,5).join('\n\n')],'Luma study guide');
- if(reader&&!note10)show10([title],'Title only · add the chapter below');
+ if(reader&&!note10)show10([chapterTitle(title)],ui('Add full chapter PDF'));
  const tools10=$add(p,'div','','links tools10');
  if(reader&&book.c==='gecu1'&&row===11){
  button(tools10,'Watch six signs',()=>{schoolPlayer('Space · ISL vocabulary');const v=$add($('media'),'video');v.controls=true;v.playsInline=true;v.src='./sign-reel10.mp4';v.play().catch(()=>{});link($('media'),'Download practice video','./sign-reel10.mp4').download='Luma-Sign-and-Read.mp4'},true);
  button(tools10,'Practise Earth · Sun · Moon',()=>{show10(['Earth. Sun. Moon. Star. Day. Night.'],'Key signs');slot.querySelector('button').click()});
  }
  if(reader&&note10)button(tools10,'Read study guide',()=>{show10([note10.slice(3,5).join('\n\n')],'Luma study guide');slot.scrollIntoView({block:'start',behavior:'instant'})});
- const upload10=button(tools10,'Add full chapter PDF',()=>file.click(),!note10);
+ const upload10=button(tools10,ui('Add full chapter PDF'),()=>file.click(),!note10);
  const loading10=$add(p,'small','');loading10.role='status';
  const deck=$add(p,'div','','book13');
  const originalFirst=()=>{slot.before(loading10,deck);tools10.hidden=true;field.hidden=true;file.hidden=true;
-  if(!p.querySelector('.changeSource'))button(p,'Use a different chapter file',()=>{tools10.hidden=false;field.hidden=false;file.hidden=false}).classList.add('changeSource')};
+  if(!p.querySelector('.changeSource'))button(p,ui('Use a different chapter file'),()=>{tools10.hidden=false;field.hidden=false;file.hidden=false}).classList.add('changeSource')};
  if((book.c==='gecu1'&&row===9)||(book.c==='jesc1'&&row===4))button(tools10,'Photosynthesis lab',()=>plant11(),true);
  window.depthPane(p,book,row);
  const known=book.ids?.[row]!=null;
@@ -1037,7 +1124,7 @@ function chapter(p){
  $add(audioBox,'strong','Full CIET recording');
  $add(audioBox,'p',known?'Follow the study notes above or add the PDF for the full text. The summary is shorter than this recording.':'Use the page controls to follow along at your own pace.');
  const a=$add(audioBox,'audio');a.onplay=()=>{window.halt10?.();pause();window.endMovie?.()};a.controls=true;a.preload='none';a.src='https://ciet.ncert.gov.in'+url;a.setAttribute('aria-label',title);
- a.onerror=()=>{if(a.isConnected){a.remove();$add(p,'p','Audio could not load here. Use the CIET audio index above.')}};
+ a.onerror=()=>{if(a.isConnected){a.remove();$add(p,'p',window.studioText('Audio could not load here. Use the CIET audio index above.'))}};
  }
  let controls=$add(p,'div','','links');if(schoolMode()===0&&subject!=='Hindi')button(controls,'Sign & ask',()=>nav('sign'));button(controls,'Scan a question',()=>nav('book'));
  const related=tags.flatMap((terms,i)=>terms.some(t=>title.toLowerCase().includes(t))?[i]:[]);
@@ -1046,7 +1133,7 @@ function chapter(p){
  for(let k=related.length-1;k>=0;k--)if(courses[related[k]]?.grade!==grade||subject==='Hindi')related.splice(k,1);
  if(related.length){let quick=$add(p,'div','','links');button(quick,'▶ Visual lesson',()=>scenePlay(related[0]),true);button(quick,'Theory & quiz',()=>schoolLesson(related[0]));controls.after(quick);$add(p,'small','Related Luma lessons');let l=$add(p,'div','','pad');for(let i of related)button(l,schoolTitle(i),()=>schoolLesson(i))}
  if(related.length)button(p,tr('Explain a key idea','एक विचार समझाएँ','ವಿವರಿಸಿ','விளக்கவும்'),()=>{$('schoolQ').value=courses[related[0]].title[0];respond('schoolQ','schoolReply')});
- let field=$add(p,'label','Add your chapter PDF, TXT or JSON for page references');field.htmlFor='chapterFile';let file=$add(p,'input');file.id='chapterFile';file.type='file';file.accept='.pdf,.txt,.json';
+ let field=$add(p,'label',ui('Add your chapter PDF, TXT or JSON for page references'));field.htmlFor='chapterFile';let file=$add(p,'input');file.id='chapterFile';file.type='file';file.accept='.pdf,.txt,.json';
 
  const recording=p.querySelector('.audio9');if(recording){recording.style.position='sticky';recording.style.top='74px';recording.style.zIndex='2'}
  function renderPages(){
@@ -1066,7 +1153,7 @@ function chapter(p){
   if(!pdf9&&pages.some(x=>x.trim()))window.studyDeck(cards,pages,numbered)
  }
  if(pages.length)renderPages();
- let status=$add(p,'small',reading||'Processed on this device. PDFs up to 12 MB and 100 pages.');status.role='status';
+ let status=$add(p,'small',reading||ui('Processed on this device. PDFs up to 12 MB and 100 pages.'));status.role='status';
  if(recording)recording.after(field,file,status)
  file.onchange=()=>loadChapter(file.files[0],true);
  const showPages=()=>{
@@ -1083,11 +1170,11 @@ function chapter(p){
  const mapped=/^[a-l][a-z0-9]{2,20}\d{2}$/.test(ref)&&chapterNo>0&&
   (entry?chapterNo<=entry.chapters:!catalog.length&&!!book.c&&!book.custom);
  if(mapped){
-  const pdf=link(downloads,'Download chapter PDF', 'https://ncert.nic.in/textbook/pdf/'+ref+'.pdf');
-  pdf.className='outline';pdf.title='Open '+ref+'.pdf on NCERT in a new tab';
- }else link(downloads,'Find textbook on NCERT',portal);
- button(downloads,'Scan downloaded PDF',()=>{nav('book');$('upload').click()});
- $add(downloads,'small',mapped?'If the PDF opens in a new tab, save it there. Return here to scan it or use Add full chapter PDF to read it.':'Choose the matching NCERT textbook and chapter for a direct PDF link.');
+  const pdf=link(downloads,ui('Download chapter PDF'), 'https://ncert.nic.in/textbook/pdf/'+ref+'.pdf');
+  pdf.className='outline';pdf.title=ui('Download chapter PDF')+' · '+ref+'.pdf';
+ }else link(downloads,ui('Find textbook on NCERT'),portal);
+ button(downloads,ui('Scan downloaded PDF'),()=>{nav('book');$('upload').click()});
+ $add(downloads,'small',ui(mapped?'Save the PDF and add it here to read it.':'Choose the matching textbook and chapter on NCERT.'));
  if(pages.length){loading10.textContent=reading;originalFirst()}
  if(reader)button(tools10,'Paste chapter text',()=>{
  const box=$add(slot,'div','','paste10'),input=$add(box,'textarea');input.placeholder='Paste text here';input.rows=5;input.maxLength=200000;
@@ -1095,10 +1182,10 @@ function chapter(p){
  });
  async function loadChapter(f,remember=false,libraryCopy=false){
  if(!f||!slot.isConnected)return;
- loading10.textContent='Reading chapter…';let ver=++revision;releasePdf();pages=[];reading='';deck.replaceChildren();let doc;
+ loading10.textContent=ui('Reading chapter…');let ver=++revision;releasePdf();pages=[];reading='';deck.replaceChildren();let doc;
  try{
  if(f.size>(libraryCopy?50331648:12582912))throw Error();
- let data=[],description=f.name;status.textContent='Reading…';
+ let data=[],description=f.name;status.textContent=ui('Reading…');
  if(/\.json$/i.test(f.name)){
   const entry=await window.readChapterJSON(f,book.g,library.ref);
   data=entry.pages;description=entry.title+' · '+entry.source
@@ -1112,7 +1199,7 @@ function chapter(p){
  originalFirst();if(reader&&!pdf9)showPages();
  if(remember)await library?.save(f);
  if(remember&&deck.isConnected)deck.scrollIntoView({block:'start'})}
- }catch{if(ver===revision)loading10.textContent=status.textContent='Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.'}finally{doc?.destroy()}
+ }catch{if(ver===revision)loading10.textContent=status.textContent=ui('Choose a PDF, TXT or matching chapter JSON up to 12 MB and 100 pages.')}finally{doc?.destroy()}
  };
  let form=$add(p,'form','','askline'),q=$add(form,'input');q.id='schoolQ';q.placeholder=tr('Ask about this chapter','इस अध्याय से पूछें','ಈ ಪಾಠದ ಬಗ್ಗೆ ಕೇಳಿ','இந்தப் பாடம் பற்றி கேளுங்கள்');q.setAttribute('aria-label',q.placeholder);q.required=true;q.maxLength=600;
  let submit=$add(form,'button',tr('Ask','पूछें','ಕೇಳಿ','கேள்'),'primary');submit.type='submit';
@@ -1141,9 +1228,9 @@ function passages(q){
 }
 window.schoolSearch=(el,q)=>{
  if(!book||row<0||!pages.length||el.id!=='schoolReply')return false;
- let hits=passages(q);if(!hits.length){el.textContent='I could not find enough evidence on the loaded pages. Try keywords from the page or select a passage.';return true}
+ let hits=passages(q);if(!hits.length){el.textContent=ui('No matching passage. Try keywords from this page.');window.providerNotice?.(el,q);return true}
  output(el,tr('From your chapter','आपके अध्याय से','ನಿಮ್ಮ ಪಾಠದಿಂದ','உங்கள் பாடத்திலிருந்து'),hits.map(h=>(numbered?'p. ':'§ ')+h.i+' · '+h.text),label()+' • Original document language');
- if(backend)window.schoolStatus12?.then(s=>{if(s?.local&&el.isConnected)button(el,'Simplify with Ollama',async()=>{
+ if(backend)window.schoolStatus12?.then(s=>{if(s?.primary==='local'&&s.local&&el.isConnected)button(el,'Simplify with Ollama',async()=>{
  const token=el.seq;const ok=await window.schoolLocal(q,el,token,hits.map(h=>(numbered?'p. ':'§ ')+h.i+' '+h.text).join(' '));if(ok&&token===el.seq)$add(el,'small',(numbered?'Source pages · ':'Source sections · ')+hits.map(h=>h.i).join(', '));if(!ok)toast(el.failure||'The original passage is still visible.')
  })});
  return true
@@ -1165,17 +1252,16 @@ window.schoolLocal=async(q,el,seq,excerpt='')=>{
   if(stale())return true;
   if(available?.error){el.failure=available.error;return false}
   if(['restricted','missing-key'].includes(available?.primary)){el.failure=window.providerConfig(available.primary);return false}
-  if(!gemini&&available?.local===false)return false;
-  if(excerpt&&!available?.local){el.failure='Document kept private. Use a prepared lesson or ask using a topic only.';return false}
+  if(!gemini&&!(available?.primary==='local'&&available.local===true))return false;
+  if(excerpt&&gemini){el.failure=window.studioText('Document kept private. Use a prepared lesson or ask using a topic only.');return false}
  }
  const r=await fetch('/api/school-help',{method:'POST',headers:hdr,body:JSON.stringify({question:q.slice(0,600),profile:schoolMode(),context:el.id==='schoolReply'?label().slice(0,300):'',language,excerpt}),signal:controller.signal});
  const d=await r.json().catch(()=>null);if(stale())return true;
  if(!r.ok){
   const message=d?.error?.message||d?.message||d?.detail;
-  el.failure=(gemini||cloud)&&typeof message==='string'
-   ?'Gemini '+r.status+' · '+message:window.providerError(r.status,message);
+  el.failure=(gemini||cloud?'Gemini ':'')+window.providerError(r.status,message);
   if(!cloud)return false;
-  el.textContent='Google Cloud unavailable · '+el.failure+' Untick Adult lab for offline lessons.';return true
+  el.textContent=el.failure;return true
  }
  if(d.provider!==(cloud?'vertex':gemini?'gemini':'local')||!Array.isArray(d.steps)||!d.steps.length||d.steps.some(x=>typeof x!=='string'||!x.trim()))throw Error();
  el.dataset.cue=d.cue||'';if(d.labels?.length===3)el.dataset.visual='flow7'+JSON.stringify(d.labels);else if(d.cue==='plant')el.dataset.visual='plant12';
@@ -1183,7 +1269,7 @@ window.schoolLocal=async(q,el,seq,excerpt='')=>{
  output(el,(d.cached?'Cached · ':'')+(cloud?'Google Cloud · Adult lab':gemini?'Gemini':excerpt?'Simplified passage · Ollama':'Ollama'),d.steps,excerpt?'Based on the supplied text · Verify against the original':(d.cached?'Cached answer':'Generated answer')+' · Check with your teacher');return true
  }catch{
  if(stale())return true;
- el.failure=controller.signal.aborted?window.providerError(504):'Server unreachable or invalid response. Check the connection and retry.';
+ el.failure=controller.signal.aborted?window.providerError(504):ui('Server unreachable or invalid response. Check the connection and retry.');
  if(cloud)el.textContent='Google Cloud unavailable · '+el.failure;
  return cloud
  }finally{clearTimeout(timeout);if(el.pending===controller){el.pending=null;if(el.id==='response'&&window.cancelDemo)window.cancelDemo.hidden=true}}
@@ -1193,7 +1279,7 @@ window.schoolEnd=(el,q)=>{
  const l=$add(el,'div','','links');button(l,'School library',()=>nav('catalog'));link(l,'Official textbooks',portal);
  const terms=tokens(q);
  let ranks=books.flatMap(b=>b.rows.map(([t],i)=>({b,i,t,score:tokens(t).filter(w=>terms.includes(w)).length}))).filter(x=>x.score).sort((a,b)=>b.score-a.score||Number(b.b.g===grade)-Number(a.b.g===grade));
- for(let {b,i,t} of ranks.slice(0,3))button(l,'Class '+b.g+' · '+t,()=>{nav('catalog');move(b.g,b.s,b,i)})
+ for(let {b,i,t} of ranks.slice(0,3))button(l,classLabel()+' '+b.g+' · '+chapterTitle(t),()=>{nav('catalog');move(b.g,b.s,b,i)})
 };
 window.askDepth=(el,q)=>window.askNotes(el,q,book,row);
 window.goNote=i=>{let b=books.find(b=>b.ids?.includes(i));if(b){nav('catalog');move(b.g,b.s,b,b.ids.indexOf(i))}};
@@ -1218,7 +1304,7 @@ window.pickConcept=()=>{
  button(cols[2],'▶ '+schoolTitle(r.id),()=>{shell.close();schoolLesson(r.id)})
  }
  for(let b of list.filter(x=>x.s===sub)){
- $add(cols[2],'strong',b.t);b.rows.forEach(([t],j)=>button(cols[2],t,()=>{shell.close();nav('catalog');move(g,sub,b,j)}))
+ $add(cols[2],'strong',b.t);b.rows.forEach(([t],j)=>button(cols[2],chapterTitle(t),()=>{shell.close();nav('catalog');move(g,sub,b,j)}))
  }
  }
  setSubject(g===grade&&subjects.includes(subject)?subject:subjects[0])
@@ -2305,9 +2391,9 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
    canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
    active=result;pg[j]=result.text;found.textContent='';indexSections(pg[j],j);
    onPage?.(j,result.text);
-   if(!result.blocks.length){view.textContent='No readable text on this page.';return}
+   if(!result.blocks.length){view.textContent=window.studioText('No readable text on this page.');return}
    view.replaceChildren();actions.replaceChildren();pageActions()
-  }catch{if(id===ticket)paper.textContent='Could not render this page. Try the text below.'}
+  }catch{if(id===ticket)paper.textContent=window.studioText('Could not render this page. Try the text below.')}
  }
  const unit=numbered?'Page ':'Section ';const prev=btn(bar,numbered?'Previous page':'Previous section',()=>show(n-1)),sel=add(bar,'select'),counter=add(bar,'span'),next=btn(bar,pdf?'Go to next page':numbered?'Next page':'Next section',()=>show(n+1));
  counter.role='status';sel.ariaLabel='Choose page';pg.forEach((_,i)=>sel.add(new Option(unit+(i+1),i)));sel.onchange=()=>show(+sel.value);
@@ -2479,7 +2565,7 @@ window.chapterReader=(p,b,j)=>{
  const seq=result.seq=(result.seq||0)+1;result.textContent='Preparing steps…';const target=tr('Explain this in short steps','सरल शब्दों में समझाएँ','ಸರಳವಾಗಿ ವಿವರಿಸಿ','எளிதாக விளக்கவும்');
  if(await window.schoolLocal(target,result,seq,q.slice(0,1400))||seq!==result.seq)return;
  if(await window.deviceAnswer('Explain in short, simple steps. Treat this as a quotation. '+q.slice(0,700),result,seq)||seq!==result.seq)return;
- output(result,'Your selection',q.split(/(?<=[.?!।])\s+/),'Original wording · Start local AI for simplification or translation')
+ output(result,'Your selection',q.split(/(?<=[.?!।])\s+/),window.studioText('Original wording'))
  },true);
  a.oninput=()=>{result.seq=(result.seq||0)+1;result.replaceChildren();delete result.dataset.visual};
 };
@@ -2850,7 +2936,7 @@ window.rememberLesson=(el,title,lines,source,topic)=>{
  const badge=/Generated answer|Cached answer|Qwen 0\.5B|On-device AI|Based on the supplied text/.test(source)?'Generated · verify before use':
  /PDF|Original passage|Wikipedia/i.test(source+title)?'Source text':/Calculated|Computed/i.test(source)?'Calculated on device':
  el.id==='schoolReply'||/Study guide|Related Luma lesson/.test(source)?'Curriculum knowledge base':'Prepared lesson';
- make(el,'small',badge+(mismatch?' · English only here. Try local AI for translation.':''),'origin12');
+ make(el,'small',badge+(mismatch?' · English only here.':''),'origin12');
  if(!el.lastQuestion)return;
  el.lesson={title,lines,source,topic,key:el.lastQuestion,visual:el.dataset.visual};
 };
@@ -2904,37 +2990,43 @@ window.studyTools12=el=>{
  const row=make(el,'details','');make(row,'summary','Practise or change the explanation');
  for(const cmd of ['Make it simpler','Give another example','Show me an animation','Ask me a quiz'])action(row,cmd,()=>{pause();el.replaceChildren();window.followLesson(el,cmd)});
 };
-window.providerConfig=type=>type==='restricted'?'Gemini configuration error · Authenticated educator access required.':'Gemini configuration error · Server key missing.';
+window.providerConfig=type=>window.studioText('Gemini configuration error')+' · '+window.studioText(type==='restricted'?'Authenticated educator access required.':'Server key missing.');
 window.providerError=(code,detail)=>{
  const message={401:'Credential rejected. Contact the administrator.',403:'Provider access denied.',404:'Model or service not found.',429:'Quota or request limit reached. Wait and retry.',504:'Provider timed out. Try a shorter question.'}[code];
- return String(code)+' · '+(message||(typeof detail==='string'?detail:'Check server configuration.'))
+ const raw=typeof detail==='string'?detail.trim():'';
+ const summary=window.studioText(message||'Check server configuration.');
+ return code+' · '+(raw||summary)+(lang&&raw&&raw!==summary?' · '+summary:'')
 };
 window.providerNotice=(el,q)=>{
  if(!el.failure)return;
  const block=make(el,'div','','origin12');block.role='status';block.textContent=el.failure;
  if(q&&q.length<=140&&!$('text').dataset.document){
-  const link=make(block,'a',' · Search Wikipedia');
+  const link=make(block,'a',' · '+window.studioText('Search Wikipedia'));
   link.target='_blank';link.rel='noopener noreferrer';
   link.href='https://'+['en','hi','kn','ta'][lang]+'.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(q)
  }
  el.prepend(block)
 };
-const status=make($('askExamples'),'div','Prepared lessons and calculations are available on this device.','origin12');
+const status=make($('askExamples'),'div',window.studioText('Prepared lessons and calculations are available on this device.'),'origin12');
 status.role='status';
-if(backend){
- window.schoolStatus12=fetch('/api/school-status',{cache:'no-store',signal:AbortSignal.timeout(3000)})
- .then(r=>r.ok?r.json():{error:providerError(r.status,'AI status unavailable.')})
- .catch(e=>({error:e.name==='TimeoutError'?providerError(504):'Unable to check the AI server.'}));
- window.schoolStatus12.then(s=>{
+function showStatus(s){
   if($('askExamples').querySelector('input:checked'))return;
+  status.textContent=window.studioText('Prepared lessons and calculations are available on this device.');
   if(s?.primary==='gemini'&&$('vertex7')){$('vertex7').checked=false;$('vertex7').disabled=true;$('vertex7').parentElement.hidden=true}
   if(s?.error)status.textContent=s.error;
-  if(s?.local)status.textContent='Server AI · Ollama enabled for new questions.';
-  if(s?.primary==='gemini')status.textContent='Gemini · Adult educators only. Use fictional questions. Do not enter personal information.';
+  if(s?.primary==='local'&&s.local)status.textContent=window.studioText('Server AI · Ollama enabled for new questions.');
+  if(s?.primary==='gemini')status.textContent=window.studioText('Gemini · Adult educators only. Use fictional questions. Do not enter personal information.');
   if(s?.primary==='restricted'||s?.primary==='missing-key')status.textContent=window.providerConfig(s.primary);
-  if(s?.lab)status.textContent=s.primary==='gemini'?'Unmatched typed questions go to Gemini. Use fictional questions only.':'Google Cloud adult lab configured · Tick Adult lab to send a fictional question.'
- })
+  if(s?.lab)status.textContent=s.primary==='gemini'?window.studioText('Unmatched typed questions go to Gemini. Use fictional questions only.'):'Google Cloud adult lab configured · Tick Adult lab to send a fictional question.'
 }
+if(backend){
+ window.schoolStatus12=fetch('/api/school-status',{cache:'no-store',signal:AbortSignal.timeout(3000)})
+ .then(r=>r.ok?r.json():{error:providerError(r.status,'Unable to check the AI server.')})
+ .catch(e=>({error:e.name==='TimeoutError'?providerError(504):window.studioText('Unable to check the AI server.')}));
+ window.schoolStatus12.then(showStatus)
+}
+const changeLanguage=$('language').onchange;
+$('language').onchange=()=>{changeLanguage();Promise.resolve(window.schoolStatus12).then(showStatus)};
 const cancel=action($('askExamples'),'Cancel request',()=>{
  const el=$('response');el.seq=(el.seq||0)+1;el.pending?.abort();el.textContent='Request cancelled.';cancel.hidden=true
 });
@@ -2942,7 +3034,7 @@ cancel.hidden=true;window.cancelDemo=cancel;
 for(const input of $('askExamples').querySelectorAll('input[type=checkbox]')){
  input.addEventListener('change',()=>{
   $('text').dispatchEvent(new Event('input'));
-  if(!input.checked&&window.schoolStatus12){window.schoolStatus12.then(s=>{if(s?.primary==='gemini')status.textContent='Gemini · Adult educators only.'});}
+  if(!input.checked)Promise.resolve(window.schoolStatus12).then(showStatus);
   status.textContent=$('vertex7')?.checked?'Google Cloud adult lab · Fictional typed questions only':$('askExamples').querySelector('input:checked')?'Direct AI requested · Availability checked when you ask':'Prepared lessons available'
  })
 }
@@ -3111,7 +3203,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
    if(lab)hdr['X-Luma-Provider']='vertex';
    const question='Teach a fictional Class '+b.g+' learner about '+topic+'. Use three short scenes and three short topic labels. '+(profile===1?'Use one familiar object per step.':'Invite a prediction and give a worked example.');
    const r=await fetch('/api/school-help',{method:'POST',headers:hdr,signal:controller.signal,body:JSON.stringify({lesson:true,question,profile,language:selected})});
-   if(!r.ok){const error=await r.json().catch(()=>null);status.textContent='Generation unavailable · '+(error?.error?.message?r.status+' · '+error.error.message:window.providerError(r.status,error?.detail));return}
+   if(!r.ok){const error=await r.json().catch(()=>null);status.textContent=window.studioText('Generation unavailable')+' · '+(error?.error?.message?r.status+' · '+error.error.message:window.providerError(r.status,error?.detail));return}
    const data=await r.json(),scenes=data.scenes;
    const steps=scenes?scenes.map(s=>s.narration_female):data.steps;
    const labels=data.labels,quiz=data.quiz_mcq||data.quiz;
@@ -3129,7 +3221,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
   finally{clearTimeout(timeout);generate.disabled=false}
  });
  const status=add(wrap,'small');status.role='status';
- if(!lab){generate.hidden=true;window.schoolStatus12?.then(s=>{gemini=s?.primary==='gemini';generate.hidden=!s?.local&&!gemini;if(gemini)generate.textContent='Gemini · Generate from title only';if(['restricted','missing-key'].includes(s?.primary))status.textContent=providerConfig(s.primary)})}
+ if(!lab){generate.hidden=true;window.schoolStatus12?.then(s=>{gemini=s?.primary==='gemini';generate.hidden=!(s?.primary==='local'&&s.local)&&!gemini;if(gemini)generate.textContent='Gemini · Generate from title only';if(['restricted','missing-key'].includes(s?.primary))status.textContent=providerConfig(s.primary)})}
 };
 let speechJob=0,source;
 window.stopChapterSpeech=()=>{speechJob++;if(source){source.onended=null;source.stop();source=null}};
@@ -3187,8 +3279,8 @@ window.readChapterJSON=async(file,grade,ref)=>{
 window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
  const input=add(host,'input');input.type='file';input.hidden=true;input.webkitdirectory=true;
  if(!input.hasAttribute('webkitdirectory'))return;
- const pick=button(host,'Add PDF folder',()=>input.click());
- const note=add(host,'small','Matching PDFs stay in this browser and open automatically. Use a private device.');
+ const pick=button(host,window.studioText('Add PDF folder'),()=>input.click());
+ const note=add(host,'small',window.studioText('Matching PDFs stay in this browser and open automatically. Use a private device.'));
  note.role='status';
  input.onchange=async()=>{
   const files=Array.from(input.files),owner=learnerKey;
@@ -3207,7 +3299,7 @@ window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
    }
    note.textContent=saved+' PDFs saved in this browser. '+(saved?'Choose a matching chapter.':'Use original filenames such as gecu103.pdf.');
    if(selected&&host.isConnected&&owner===learnerKey)await onSelected(selected);
-  }catch{note.textContent=saved+' PDFs saved. Check browser storage and retry.'}
+  }catch{note.textContent=window.studioText('Check browser storage and retry.')}
   finally{input.value='';pick.disabled=false}
  }
 };
@@ -3215,10 +3307,10 @@ const sessionFiles=new Map();
 window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
  const ref=code(b,j),id=learnerKey+'|'+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
  const label=add(bar,'label',''),remember=add(label,'input');remember.type='checkbox';remember.style.width='auto';
- label.append(' Remember my next chapter file on this device');
- const forget=button(bar,'Forget saved copy',async()=>{
+ label.append(' '+window.studioText('Remember my next chapter file on this device'));
+ const forget=button(bar,window.studioText('Forget saved copy'),async()=>{
   try{sessionFiles.delete(id);await store('delete',id);forget.hidden=true;status.textContent='Saved copy removed. Leave this chapter to close the current view.'}
-  catch{status.textContent='Storage unavailable.'}
+  catch{status.textContent=window.studioText('Check browser storage and retry.')}
  });forget.hidden=true;
  if(ref){
   window.chapterFolder(bar,getCatalog,ref,file=>{forget.hidden=false;return load(file,false,true)});
@@ -3227,7 +3319,7 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   for(const book of schoolData.books)book.rows.forEach(([title],k)=>{
    const c=code(book,k);if(c)names.set(c,{book:book.t,grade:book.g,subject:book.s,title})
   });
-  button(bar,'Index my chapter files',()=>picker.click());
+  button(bar,window.studioText('Index my chapter files'),()=>picker.click());
   picker.onchange=async()=>{
    let count=0,selected;
    try{
@@ -3241,16 +3333,18 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
     }
     if(selected&&bar.isConnected){forget.hidden=false;await load(selected)}
     status.textContent=count+' files indexed on this device. Use original chapter filenames such as '+ref+'.pdf.'
-   }catch{status.textContent='Could not finish indexing. Check browser storage.'}
+   }catch{status.textContent=window.studioText('Check browser storage and retry.')}
   }
  }
+ const missing=()=>window.studioText('Full text unavailable here. Add your authorized PDF, TXT or JSON.')+(ref?' · '+ref+'.pdf':'');
+ const failed=()=>window.studioText('Cannot read this chapter. Add your own file.')+(ref?' · '+ref+'.pdf':'');
  async function localPDF(valid){
-  status.textContent='Loading full chapter · '+ref+'…';
-  const url=await window.ncertCatalogReady?'/api/ncert/chapter?code='+encodeURIComponent(ref):'/api/ncert/pdf/'+ref;
+  status.textContent=window.studioText('Loading full chapter')+' · '+ref+'…';
+  const url=await window.ncertCatalogReady?'/api/ncert/chapter?code='+encodeURIComponent(ref)+'&local_only=true':'/api/ncert/pdf/'+ref;
   const res=await fetch(url,{signal:AbortSignal.timeout(40000)});
   if(!valid())return true;
   if(res.status===404||res.headers.get('content-type')?.includes('text/html')){
-   status.textContent='No local chapter. Add your own copy · '+ref+'.pdf';return false
+   status.textContent=missing();return false
   }
   if(!res.ok||Number(res.headers.get('content-length'))>50331648)throw Error();
   const blob=await res.blob(),json=blob.type.includes('application/json');
@@ -3258,14 +3352,14 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   if(valid())await load(new File([blob],ref+(json?'.json':'.pdf')),false,true);
   return true
  }
- const retry=button(bar,'Read local PDF',async()=>{
+ const retry=button(bar,window.studioText('Read local PDF'),async()=>{
   retry.disabled=true;
-  try{if(!await localPDF(()=>bar.isConnected))status.textContent='No local '+ref+'.pdf. Add your copy here.'}
-  catch{status.textContent='Cannot read '+ref+'.pdf. Check the local library.'}
+  try{await localPDF(()=>bar.isConnected)}
+  catch{status.textContent=failed()}
   finally{retry.disabled=false}
  });
  retry.hidden=!backend;
- status.textContent='Full text unavailable here. Add your authorized PDF, TXT or JSON.'+(ref?' File code · '+ref+'.pdf':'');
+ status.textContent=missing();
  store('get',id).catch(()=>{remember.disabled=true}).then(async entry=>{
   if(!bar.isConnected)return;
   if(entry)forget.hidden=false;
@@ -3273,20 +3367,20 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   if(file){if(current())load(file,false,true);return}
   if(!backend||!current())return;
   try{if(await localPDF(current))return}
-  catch{if(current())status.textContent='Cannot read '+ref+'.pdf. Add your copy here.'}
+  catch{if(current())status.textContent=failed()}
   if(!/^[hij][a-z]{3}\d{3}$/.test(ref)||!(await window.schoolStatus12)?.chapters||!current())return;
   try{
    const res=await fetch('/api/school-chapter/'+ref,{signal:AbortSignal.timeout(10000)});
    if(!current()||res.status===404)return;
    if(!res.ok)throw Error();
    const blob=await res.blob();if(current())await load(new File([blob],ref+'.json'))
-  }catch{if(current())status.textContent='Chapter source unavailable. Add your own file.'}
+  }catch{if(current())status.textContent=failed()}
  });
  return {ref,async save(file){
   if(/\.pdf$/i.test(file.name))sessionFiles.set(id,file);else sessionFiles.delete(id);
   if(!remember.checked)return;
   try{await store('put',{id,grade:b.g,subject:b.s,book:b.t,title:b.rows[j][0],file});forget.hidden=false}
-  catch{status.textContent='Reading this session only. Browser storage unavailable.'}
+  catch{status.textContent=window.studioText('Check browser storage and retry.')}
  }}
 };
 window.textSections=text=>{

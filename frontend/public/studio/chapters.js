@@ -80,7 +80,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
    if(lab)hdr['X-Luma-Provider']='vertex';
    const question='Teach a fictional Class '+b.g+' learner about '+topic+'. Use three short scenes and three short topic labels. '+(profile===1?'Use one familiar object per step.':'Invite a prediction and give a worked example.');
    const r=await fetch('/api/school-help',{method:'POST',headers:hdr,signal:controller.signal,body:JSON.stringify({lesson:true,question,profile,language:selected})});
-   if(!r.ok){const error=await r.json().catch(()=>null);status.textContent='Generation unavailable · '+(error?.error?.message?r.status+' · '+error.error.message:window.providerError(r.status,error?.detail));return}
+   if(!r.ok){const error=await r.json().catch(()=>null);status.textContent=window.studioText('Generation unavailable')+' · '+(error?.error?.message?r.status+' · '+error.error.message:window.providerError(r.status,error?.detail));return}
    const data=await r.json(),scenes=data.scenes;
    const steps=scenes?scenes.map(s=>s.narration_female):data.steps;
    const labels=data.labels,quiz=data.quiz_mcq||data.quiz;
@@ -98,7 +98,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
   finally{clearTimeout(timeout);generate.disabled=false}
  });
  const status=add(wrap,'small');status.role='status';
- if(!lab){generate.hidden=true;window.schoolStatus12?.then(s=>{gemini=s?.primary==='gemini';generate.hidden=!s?.local&&!gemini;if(gemini)generate.textContent='Gemini · Generate from title only';if(['restricted','missing-key'].includes(s?.primary))status.textContent=providerConfig(s.primary)})}
+ if(!lab){generate.hidden=true;window.schoolStatus12?.then(s=>{gemini=s?.primary==='gemini';generate.hidden=!(s?.primary==='local'&&s.local)&&!gemini;if(gemini)generate.textContent='Gemini · Generate from title only';if(['restricted','missing-key'].includes(s?.primary))status.textContent=providerConfig(s.primary)})}
 };
 let speechJob=0,source;
 window.stopChapterSpeech=()=>{speechJob++;if(source){source.onended=null;source.stop();source=null}};
@@ -156,8 +156,8 @@ window.readChapterJSON=async(file,grade,ref)=>{
 window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
  const input=add(host,'input');input.type='file';input.hidden=true;input.webkitdirectory=true;
  if(!input.hasAttribute('webkitdirectory'))return;
- const pick=button(host,'Add PDF folder',()=>input.click());
- const note=add(host,'small','Matching PDFs stay in this browser and open automatically. Use a private device.');
+ const pick=button(host,window.studioText('Add PDF folder'),()=>input.click());
+ const note=add(host,'small',window.studioText('Matching PDFs stay in this browser and open automatically. Use a private device.'));
  note.role='status';
  input.onchange=async()=>{
   const files=Array.from(input.files),owner=learnerKey;
@@ -176,7 +176,7 @@ window.chapterFolder=(host,getCatalog,ref,onSelected)=>{
    }
    note.textContent=saved+' PDFs saved in this browser. '+(saved?'Choose a matching chapter.':'Use original filenames such as gecu103.pdf.');
    if(selected&&host.isConnected&&owner===learnerKey)await onSelected(selected);
-  }catch{note.textContent=saved+' PDFs saved. Check browser storage and retry.'}
+  }catch{note.textContent=window.studioText('Check browser storage and retry.')}
   finally{input.value='';pick.disabled=false}
  }
 };
@@ -184,10 +184,10 @@ const sessionFiles=new Map();
 window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
  const ref=code(b,j),id=learnerKey+'|'+(ref||JSON.stringify([b.g,b.s,b.t,b.rows[j][0],j]));
  const label=add(bar,'label',''),remember=add(label,'input');remember.type='checkbox';remember.style.width='auto';
- label.append(' Remember my next chapter file on this device');
- const forget=button(bar,'Forget saved copy',async()=>{
+ label.append(' '+window.studioText('Remember my next chapter file on this device'));
+ const forget=button(bar,window.studioText('Forget saved copy'),async()=>{
   try{sessionFiles.delete(id);await store('delete',id);forget.hidden=true;status.textContent='Saved copy removed. Leave this chapter to close the current view.'}
-  catch{status.textContent='Storage unavailable.'}
+  catch{status.textContent=window.studioText('Check browser storage and retry.')}
  });forget.hidden=true;
  if(ref){
   window.chapterFolder(bar,getCatalog,ref,file=>{forget.hidden=false;return load(file,false,true)});
@@ -196,7 +196,7 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   for(const book of schoolData.books)book.rows.forEach(([title],k)=>{
    const c=code(book,k);if(c)names.set(c,{book:book.t,grade:book.g,subject:book.s,title})
   });
-  button(bar,'Index my chapter files',()=>picker.click());
+  button(bar,window.studioText('Index my chapter files'),()=>picker.click());
   picker.onchange=async()=>{
    let count=0,selected;
    try{
@@ -210,16 +210,18 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
     }
     if(selected&&bar.isConnected){forget.hidden=false;await load(selected)}
     status.textContent=count+' files indexed on this device. Use original chapter filenames such as '+ref+'.pdf.'
-   }catch{status.textContent='Could not finish indexing. Check browser storage.'}
+   }catch{status.textContent=window.studioText('Check browser storage and retry.')}
   }
  }
+ const missing=()=>window.studioText('Full text unavailable here. Add your authorized PDF, TXT or JSON.')+(ref?' · '+ref+'.pdf':'');
+ const failed=()=>window.studioText('Cannot read this chapter. Add your own file.')+(ref?' · '+ref+'.pdf':'');
  async function localPDF(valid){
-  status.textContent='Loading full chapter · '+ref+'…';
-  const url=await window.ncertCatalogReady?'/api/ncert/chapter?code='+encodeURIComponent(ref):'/api/ncert/pdf/'+ref;
+  status.textContent=window.studioText('Loading full chapter')+' · '+ref+'…';
+  const url=await window.ncertCatalogReady?'/api/ncert/chapter?code='+encodeURIComponent(ref)+'&local_only=true':'/api/ncert/pdf/'+ref;
   const res=await fetch(url,{signal:AbortSignal.timeout(40000)});
   if(!valid())return true;
   if(res.status===404||res.headers.get('content-type')?.includes('text/html')){
-   status.textContent='No local chapter. Add your own copy · '+ref+'.pdf';return false
+   status.textContent=missing();return false
   }
   if(!res.ok||Number(res.headers.get('content-length'))>50331648)throw Error();
   const blob=await res.blob(),json=blob.type.includes('application/json');
@@ -227,14 +229,14 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   if(valid())await load(new File([blob],ref+(json?'.json':'.pdf')),false,true);
   return true
  }
- const retry=button(bar,'Read local PDF',async()=>{
+ const retry=button(bar,window.studioText('Read local PDF'),async()=>{
   retry.disabled=true;
-  try{if(!await localPDF(()=>bar.isConnected))status.textContent='No local '+ref+'.pdf. Add your copy here.'}
-  catch{status.textContent='Cannot read '+ref+'.pdf. Check the local library.'}
+  try{await localPDF(()=>bar.isConnected)}
+  catch{status.textContent=failed()}
   finally{retry.disabled=false}
  });
  retry.hidden=!backend;
- status.textContent='Full text unavailable here. Add your authorized PDF, TXT or JSON.'+(ref?' File code · '+ref+'.pdf':'');
+ status.textContent=missing();
  store('get',id).catch(()=>{remember.disabled=true}).then(async entry=>{
   if(!bar.isConnected)return;
   if(entry)forget.hidden=false;
@@ -242,20 +244,20 @@ window.chapterLibrary=(bar,b,j,load,current,status,getCatalog)=>{
   if(file){if(current())load(file,false,true);return}
   if(!backend||!current())return;
   try{if(await localPDF(current))return}
-  catch{if(current())status.textContent='Cannot read '+ref+'.pdf. Add your copy here.'}
+  catch{if(current())status.textContent=failed()}
   if(!/^[hij][a-z]{3}\d{3}$/.test(ref)||!(await window.schoolStatus12)?.chapters||!current())return;
   try{
    const res=await fetch('/api/school-chapter/'+ref,{signal:AbortSignal.timeout(10000)});
    if(!current()||res.status===404)return;
    if(!res.ok)throw Error();
    const blob=await res.blob();if(current())await load(new File([blob],ref+'.json'))
-  }catch{if(current())status.textContent='Chapter source unavailable. Add your own file.'}
+  }catch{if(current())status.textContent=failed()}
  });
  return {ref,async save(file){
   if(/\.pdf$/i.test(file.name))sessionFiles.set(id,file);else sessionFiles.delete(id);
   if(!remember.checked)return;
   try{await store('put',{id,grade:b.g,subject:b.s,book:b.t,title:b.rows[j][0],file});forget.hidden=false}
-  catch{status.textContent='Reading this session only. Browser storage unavailable.'}
+  catch{status.textContent=window.studioText('Check browser storage and retry.')}
  }}
 };
 window.textSections=text=>{

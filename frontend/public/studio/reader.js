@@ -14,7 +14,7 @@ $('take').onclick=async()=>{
  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
  if(gen!==lensId){stream.getTracks().forEach(t=>t.stop());return}
  lensStream=stream;lens.srcObject=stream;$('finder').hidden=false;await lens.play();report('Fill the frame with a single printed question.')
- }catch{if(gen===lensId){closeLens();report('Camera unavailable. Allow camera access, choose a file or type your question.')}}
+ }catch{if(gen===lensId){closeLens();report(window.studioText('Camera unavailable. Allow camera access, choose a file or type your question.'))}}
 };
 function paint(src,w,h){
  let k=Math.min(2300/Math.max(w,h),2);
@@ -63,7 +63,7 @@ const pdfPaging=(()=>{
      let rows=item.rows||documentLesson.pdfRows((await page.getTextContent().catch(()=>({items:[]}))).items,viewport);
      if(!item.rows&&!rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text))){
       try{rows=await scanPrint(canvas,progress)}
-      catch{progress('Unable to read this scan. The original page is available.');return {canvas,blocks:[],text:''}}
+      catch{progress(window.studioText('Unable to read this scan. The original page is available.'));return {canvas,blocks:[],text:''}}
      }
      item.rows=rows;
      const blocks=documentLesson.parse(rows,canvas,index+1);
@@ -99,7 +99,7 @@ function putText(t){
  if(!paper.width||paper.width===1){$('earlier').hidden=$('later').hidden=$('pages').hidden=true}
  t=t.trim();
  $('text').value=t.slice(0,1500);
- report(t.length>1500?'Showing the first 1,500 characters. Keep only your question.':t?'Check the extracted text, especially numbers and symbols.':'No clear English text found. Use a brighter, closer photo or type the question.')
+ report(t.length>1500?'Showing the first 1,500 characters. Keep only your question.':t?window.studioText('Check the extracted text, especially numbers and symbols.'):window.studioText('No clear English text found. Use a brighter, closer photo or type the question.'))
 }
 function resetDoc(){
  currentPage=null;explainPages=false;$('docBlocks').replaceChildren();$('docActions').replaceChildren();
@@ -114,7 +114,7 @@ async function scan(job){
  const controls=all('#book button, #text');controls.forEach(b=>b.disabled=true);
  report('Reading on this device…');
  try{await job()}
- catch(e){report('Could not read this page. Try a sharp English photo, an unlocked PDF, or type the text.');console.warn('Page reader',e.name)}
+ catch(e){report(window.studioText('Could not read this page. Try a sharp English photo, an unlocked PDF, or type the text.'));console.warn('Page reader',e.name)}
  finally{scanning=false;controls.forEach(b=>b.disabled=false);$('earlier').disabled=pageNum<=1;$('later').disabled=!pdfDoc||pageNum>=pdfDoc.numPages}
 }
 function preview(){
@@ -132,7 +132,7 @@ async function scanPrint(canvas,progress=report){
  let worker;
  const timeout=(fn,ms)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),ms);fn.then(resolve,reject).finally(()=>clearTimeout(timer))});
  try{
- worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress('Print recognition failed. Type the question.')}),40000);
+ worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress(window.studioText('Print recognition failed. Type the question.'))}),40000);
  const r=await timeout(worker.recognize(canvas,{},{text:true,blocks:true}),75000);return documentLesson.scanRows(r.data,canvas)
  }finally{if(worker)await worker.terminate()}
 }
@@ -162,7 +162,7 @@ $('snap').onclick=()=>{if(!lens.videoWidth)return;resetDoc();paint(lens,lens.vid
 $('upload').onclick=()=>{$('file').value='';$('file').click()};
 $('file').onchange=()=>{
  const file=$('file').files[0];if(!file)return;
- if(file.size>12*1024*1024)return report('Choose a file smaller than 12 MB.');
+ if(file.size>12*1024*1024)return report(window.studioText('Choose a file smaller than 12 MB.'));
  closeLens();resetDoc();$('text').value='';
  scan(async()=>{
  if(/\.txt$/i.test(file.name))return putText(await file.text());
@@ -234,7 +234,7 @@ async function respond(input,dest){
   delete el.lesson;delete el.lastQuestion;
   if($(input).dataset.document||q.length>600){el.textContent='Clear the document first. Type only a short fictional question for the adult lab.';return}
   el.textContent='Asking Google Cloud…';
-  if(!await window.schoolLocal(q,el,seq)&&el.seq===seq)el.textContent='Google Cloud unavailable. Check the private launcher.';
+  if(!await window.schoolLocal(q,el,seq)&&el.seq===seq)el.textContent=el.failure||window.studioText('Unable to check the AI server.');
   return
  }
  const config=await window.schoolStatus12;

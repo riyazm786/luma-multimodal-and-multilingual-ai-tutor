@@ -51,7 +51,7 @@ window.rememberLesson=(el,title,lines,source,topic)=>{
  const badge=/Generated answer|Cached answer|Qwen 0\.5B|On-device AI|Based on the supplied text/.test(source)?'Generated · verify before use':
  /PDF|Original passage|Wikipedia/i.test(source+title)?'Source text':/Calculated|Computed/i.test(source)?'Calculated on device':
  el.id==='schoolReply'||/Study guide|Related Luma lesson/.test(source)?'Curriculum knowledge base':'Prepared lesson';
- make(el,'small',badge+(mismatch?' · English only here. Try local AI for translation.':''),'origin12');
+ make(el,'small',badge+(mismatch?' · English only here.':''),'origin12');
  if(!el.lastQuestion)return;
  el.lesson={title,lines,source,topic,key:el.lastQuestion,visual:el.dataset.visual};
 };
@@ -105,37 +105,43 @@ window.studyTools12=el=>{
  const row=make(el,'details','');make(row,'summary','Practise or change the explanation');
  for(const cmd of ['Make it simpler','Give another example','Show me an animation','Ask me a quiz'])action(row,cmd,()=>{pause();el.replaceChildren();window.followLesson(el,cmd)});
 };
-window.providerConfig=type=>type==='restricted'?'Gemini configuration error · Authenticated educator access required.':'Gemini configuration error · Server key missing.';
+window.providerConfig=type=>window.studioText('Gemini configuration error')+' · '+window.studioText(type==='restricted'?'Authenticated educator access required.':'Server key missing.');
 window.providerError=(code,detail)=>{
  const message={401:'Credential rejected. Contact the administrator.',403:'Provider access denied.',404:'Model or service not found.',429:'Quota or request limit reached. Wait and retry.',504:'Provider timed out. Try a shorter question.'}[code];
- return String(code)+' · '+(message||(typeof detail==='string'?detail:'Check server configuration.'))
+ const raw=typeof detail==='string'?detail.trim():'';
+ const summary=window.studioText(message||'Check server configuration.');
+ return code+' · '+(raw||summary)+(lang&&raw&&raw!==summary?' · '+summary:'')
 };
 window.providerNotice=(el,q)=>{
  if(!el.failure)return;
  const block=make(el,'div','','origin12');block.role='status';block.textContent=el.failure;
  if(q&&q.length<=140&&!$('text').dataset.document){
-  const link=make(block,'a',' · Search Wikipedia');
+  const link=make(block,'a',' · '+window.studioText('Search Wikipedia'));
   link.target='_blank';link.rel='noopener noreferrer';
   link.href='https://'+['en','hi','kn','ta'][lang]+'.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(q)
  }
  el.prepend(block)
 };
-const status=make($('askExamples'),'div','Prepared lessons and calculations are available on this device.','origin12');
+const status=make($('askExamples'),'div',window.studioText('Prepared lessons and calculations are available on this device.'),'origin12');
 status.role='status';
-if(backend){
- window.schoolStatus12=fetch('/api/school-status',{cache:'no-store',signal:AbortSignal.timeout(3000)})
- .then(r=>r.ok?r.json():{error:providerError(r.status,'AI status unavailable.')})
- .catch(e=>({error:e.name==='TimeoutError'?providerError(504):'Unable to check the AI server.'}));
- window.schoolStatus12.then(s=>{
+function showStatus(s){
   if($('askExamples').querySelector('input:checked'))return;
+  status.textContent=window.studioText('Prepared lessons and calculations are available on this device.');
   if(s?.primary==='gemini'&&$('vertex7')){$('vertex7').checked=false;$('vertex7').disabled=true;$('vertex7').parentElement.hidden=true}
   if(s?.error)status.textContent=s.error;
-  if(s?.local)status.textContent='Server AI · Ollama enabled for new questions.';
-  if(s?.primary==='gemini')status.textContent='Gemini · Adult educators only. Use fictional questions. Do not enter personal information.';
+  if(s?.primary==='local'&&s.local)status.textContent=window.studioText('Server AI · Ollama enabled for new questions.');
+  if(s?.primary==='gemini')status.textContent=window.studioText('Gemini · Adult educators only. Use fictional questions. Do not enter personal information.');
   if(s?.primary==='restricted'||s?.primary==='missing-key')status.textContent=window.providerConfig(s.primary);
-  if(s?.lab)status.textContent=s.primary==='gemini'?'Unmatched typed questions go to Gemini. Use fictional questions only.':'Google Cloud adult lab configured · Tick Adult lab to send a fictional question.'
- })
+  if(s?.lab)status.textContent=s.primary==='gemini'?window.studioText('Unmatched typed questions go to Gemini. Use fictional questions only.'):'Google Cloud adult lab configured · Tick Adult lab to send a fictional question.'
 }
+if(backend){
+ window.schoolStatus12=fetch('/api/school-status',{cache:'no-store',signal:AbortSignal.timeout(3000)})
+ .then(r=>r.ok?r.json():{error:providerError(r.status,'Unable to check the AI server.')})
+ .catch(e=>({error:e.name==='TimeoutError'?providerError(504):window.studioText('Unable to check the AI server.')}));
+ window.schoolStatus12.then(showStatus)
+}
+const changeLanguage=$('language').onchange;
+$('language').onchange=()=>{changeLanguage();Promise.resolve(window.schoolStatus12).then(showStatus)};
 const cancel=action($('askExamples'),'Cancel request',()=>{
  const el=$('response');el.seq=(el.seq||0)+1;el.pending?.abort();el.textContent='Request cancelled.';cancel.hidden=true
 });
@@ -143,7 +149,7 @@ cancel.hidden=true;window.cancelDemo=cancel;
 for(const input of $('askExamples').querySelectorAll('input[type=checkbox]')){
  input.addEventListener('change',()=>{
   $('text').dispatchEvent(new Event('input'));
-  if(!input.checked&&window.schoolStatus12){window.schoolStatus12.then(s=>{if(s?.primary==='gemini')status.textContent='Gemini · Adult educators only.'});}
+  if(!input.checked)Promise.resolve(window.schoolStatus12).then(showStatus);
   status.textContent=$('vertex7')?.checked?'Google Cloud adult lab · Fictional typed questions only':$('askExamples').querySelector('input:checked')?'Direct AI requested · Availability checked when you ask':'Prepared lessons available'
  })
 }

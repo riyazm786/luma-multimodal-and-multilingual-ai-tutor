@@ -36,6 +36,10 @@ def educator(site, monkeypatch):
 
 
 def test_primary_and_cache(site, monkeypatch):
+    monkeypatch.setenv("OLLAMA_BASE_URL", "  ")
+    assert site.get("/api/school-status").json()["local"] is False
+    assert ask(site).status_code == 503
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://ollama.example:11434")
     educator(site, monkeypatch)
     calls=[]
     class Stub:

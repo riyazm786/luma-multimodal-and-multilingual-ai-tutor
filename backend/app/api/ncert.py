@@ -40,11 +40,13 @@ def textbooks():
     return list(BOOKS.values())
 
 
-def personal_copy(code):
+def personal_copy(code, local_only=False):
     target = PERSONAL / (code + ".pdf")
     if target.is_symlink():
         raise HTTPException(404, "Invalid reading copy.")
     if not target.is_file():
+        if local_only:
+            raise HTTPException(404, "No matching local chapter.")
         if not _slots.acquire(timeout=3):
             raise HTTPException(429, "Please retry when other chapters finish loading.")
         connection = HTTPSConnection("ncert.nic.in", timeout=25)
@@ -76,7 +78,7 @@ def personal_copy(code):
 
 
 @router.get("/ncert/chapter")
-def chapter(code: str, request: Request):
+def chapter(code: str, request: Request, local_only: bool = False):
     if not CODE.fullmatch(code):
         raise HTTPException(404, "Invalid chapter code.")
     try:
@@ -113,7 +115,7 @@ def chapter(code: str, request: Request):
             and os.getenv("LUMA_PERSONAL_READER") == "1" and request.client
             and request.client.host in ("127.0.0.1", "::1") and request.url.hostname in ("127.0.0.1","localhost")
             and request.headers.get("sec-fetch-site", "none") in ("none","same-origin")):
-        return personal_copy(code)
+        return personal_copy(code, local_only)
     raise HTTPException(404, "No matching local chapter.")
 
 

@@ -57,10 +57,13 @@ def test_personal_reader(reader, monkeypatch):
         book = next(b for b in ncert.BOOKS.values() if b["grade"] == grade)
         code = book["code"] + str(book["chapters"]).zfill(2)
         url = "/api/ncert/chapter?code=" + code
+        assert reader.get(url + "&local_only=true").status_code == 404
+        assert len(calls) == grade - 1
         for _ in range(2):
             result = reader.get(url)
             assert result.content.startswith(b"%PDF-")
             assert result.headers["content-disposition"] == "inline"
+        assert reader.get(url + "&local_only=true").content == result.content
         assert calls[-1] == "/textbook/pdf/" + code + ".pdf"
     assert len(calls) == 12
     for code in ("gecu100", "gecu113", "../gecu103", "http://other.invalid"):

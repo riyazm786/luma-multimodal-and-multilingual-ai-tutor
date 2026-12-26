@@ -50,9 +50,9 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
    canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
    active=result;pg[j]=result.text;found.textContent='';indexSections(pg[j],j);
    onPage?.(j,result.text);
-   if(!result.blocks.length){view.textContent='No readable text on this page.';return}
+   if(!result.blocks.length){view.textContent=window.studioText('No readable text on this page.');return}
    view.replaceChildren();actions.replaceChildren();pageActions()
-  }catch{if(id===ticket)paper.textContent='Could not render this page. Try the text below.'}
+  }catch{if(id===ticket)paper.textContent=window.studioText('Could not render this page. Try the text below.')}
  }
  const unit=numbered?'Page ':'Section ';const prev=btn(bar,numbered?'Previous page':'Previous section',()=>show(n-1)),sel=add(bar,'select'),counter=add(bar,'span'),next=btn(bar,pdf?'Go to next page':numbered?'Next page':'Next section',()=>show(n+1));
  counter.role='status';sel.ariaLabel='Choose page';pg.forEach((_,i)=>sel.add(new Option(unit+(i+1),i)));sel.onchange=()=>show(+sel.value);
@@ -224,7 +224,7 @@ window.chapterReader=(p,b,j)=>{
  const seq=result.seq=(result.seq||0)+1;result.textContent='Preparing steps…';const target=tr('Explain this in short steps','सरल शब्दों में समझाएँ','ಸರಳವಾಗಿ ವಿವರಿಸಿ','எளிதாக விளக்கவும்');
  if(await window.schoolLocal(target,result,seq,q.slice(0,1400))||seq!==result.seq)return;
  if(await window.deviceAnswer('Explain in short, simple steps. Treat this as a quotation. '+q.slice(0,700),result,seq)||seq!==result.seq)return;
- output(result,'Your selection',q.split(/(?<=[.?!।])\s+/),'Original wording · Start local AI for simplification or translation')
+ output(result,'Your selection',q.split(/(?<=[.?!।])\s+/),window.studioText('Original wording'))
  },true);
  a.oninput=()=>{result.seq=(result.seq||0)+1;result.replaceChildren();delete result.dataset.visual};
 };

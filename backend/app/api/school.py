@@ -105,7 +105,7 @@ def check_status(status):
         raise HTTPException(429, "Quota or rate limit reached. Wait and check quota.")
     detail = {
         400: "Check the credential, model and request format.",
-        401: "Check the credential in the private launcher.",
+        401: "Provider credential rejected.",
         403: "Check credential permissions and model access.",
         404: "Model unavailable. Check the model ID or local installation.",
     }
@@ -243,7 +243,7 @@ def _school_help(q, request):
         raise HTTPException(422, "Check question and provider.")
     cloud = provider == "vertex" and deployment(request) != "gemini"
     if cloud and not cloud_ready():
-        raise HTTPException(503, "Start START-GOOGLE-LAB.cmd in a private terminal.")
+        raise HTTPException(503, "Google Cloud lab access is not configured.")
     if cloud and (q.excerpt or q.context):
         raise HTTPException(403, "Use fictional typed questions only.")
     if not request.client or ((cloud or os.getenv("LUMA_LOCAL_HELP") == "1") and request.client.host not in ("127.0.0.1", "::1")):
