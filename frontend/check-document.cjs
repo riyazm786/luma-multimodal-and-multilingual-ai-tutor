@@ -15,7 +15,7 @@ const fs=require('node:fs'),path=require('node:path');
    const file=path.join(__dirname,'public/studio',url.slice(base.length).split('?')[0]||'index.html');
    return fs.existsSync(file)?r.fulfill({path:file}):r.abort()
   });
-  await p.goto(base+'?document=24');
+  await p.goto(base+'?document=26');
   await p.evaluate(()=>{choosePath(1);nav('book')});
   const file=process.argv[2];
   await p.setInputFiles('#file',file);
@@ -25,7 +25,16 @@ const fs=require('node:fs'),path=require('node:path');
    assert.deepEqual(await rows.locator('button:text-matches("^Play [A-E]$")').allTextContents(),['Play A','Play B','Play C','Play D','Play E']);
    assert.equal(await rows.locator('button').count(),await rows.locator('button:not(aside button)').count());
    assert.match(await p.locator(host+' aside').first().innerText(),/Facilitate/i);
+   if(host==='#docBlocks'){
+    assert(await p.evaluate(()=>currentPage.blocks.every(b=>b.source_image_ref.page===1&&
+     b.source_image_ref.id===b.id&&b.narration_bullets.length>0)));
+    await rows.filter({hasText:'Activity E.'}).locator('strong').click();
+    assert.match(await p.inputValue('#text'),/^E\. Try/i);
+    assert.doesNotMatch(await p.inputValue('#text'),/Circle|Facilitate/i);
+    assert(await p.getByRole('button',{name:'Next paragraph',exact:true}).isDisabled())
+   }
    await rows.getByRole('button',{name:'Play B',exact:true}).click();
+   if(host==='#docBlocks')assert.match(await p.inputValue('#text'),/^B\. Tick/i);
    const modal=p.locator('#player .cinema6');
    assert.equal(await modal.getAttribute('data-scene'),'pose_blocks_3d');
    assert.match(await modal.locator('p').innerText(),/^B\..*vertical and slanting/i);

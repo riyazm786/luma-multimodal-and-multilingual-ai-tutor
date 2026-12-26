@@ -279,24 +279,31 @@ window.pageText13=items=>{
  }
  return text.trim()
 };
-window.paragraphs13=(view,actions,text,blocks)=>{
+window.paragraphs13=(view,actions,text,blocks,onSelect)=>{
+ if(blocks){
+  blocks=blocks.filter(b=>b.type!=='teacher_note'&&b.type!=='heading');
+  if(!blocks.length)return
+ }
  const list=blocks?blocks.map(b=>b.text):text.split(/\n\s*\n/).filter(s=>s.trim());
  if(!blocks&&list.length<2)list.splice(0,list.length,...text.split(/(?<=[.!?।])\s+/).filter(Boolean));
  if(!blocks)view.replaceChildren();
- const rows=blocks?[...view.children]:list.map(s=>add(view,'span',s,'para13'));
+ const rows=blocks?blocks.map(b=>view.children[b.id]):list.map(s=>add(view,'span',s,'para13'));
  let i=0;
  const prev=button(actions,'← ¶',()=>go(i-1)),count=add(actions,'small'),next=button(actions,'¶ →',()=>go(i+1));
  prev.ariaLabel='Previous paragraph';next.ariaLabel='Next paragraph';
- function go(k){
+ function go(k,scroll=true){
   pause();rows[i]?.classList.remove('active13');i=k;
   rows[i]?.classList.add('active13');prev.disabled=i===0;next.disabled=i>=rows.length-1;
   count.textContent=(i+1)+' / '+rows.length;
-  view.scrollTop=0;if(rows[i])view.scrollTop=rows[i].getBoundingClientRect().top-view.getBoundingClientRect().top-12
+  if(blocks)onSelect?.(blocks[i]);
+  if(scroll&&rows[i])view.scrollTop+=rows[i].getBoundingClientRect().top-view.getBoundingClientRect().top-12
  }
- rows.forEach((row,j)=>row.onclick=e=>{if(!e.target.closest('button')&&getSelection()?.isCollapsed)go(j)});
+ rows.forEach((row,j)=>row.addEventListener('click',e=>{
+  if(e.target.closest('button')||getSelection()?.isCollapsed)go(j,!e.target.closest('button'))
+ },true));
  button(actions,tr('Listen','सुनें','ಕೇಳಿ','கேள்'),()=>{
-  if(fits(list[i],lang))listenChapter([list[i]]);else toast(unavailable())
+  if(fits(list[i],lang))listenChapter(blocks?.[i].narration_bullets||[list[i]]);else toast(unavailable())
  });
- go(0)
+ go(0,false)
 };
 })();

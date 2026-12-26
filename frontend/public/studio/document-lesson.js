@@ -44,36 +44,51 @@ function parse(rows,canvas,page){
  let prev,blank=true;
  for(const row of rows){
   const {y,h}=row;
-  const text=row.text.replace(/\s+/g,' ').trim();
+  const text=row.text.replace(/\s+/g,' ').trim().replace(/\b([A-E])\s+([.)])/g,'$1$2');
   if(!text){blank=true;continue}
   if(/^reprint\s+\d{4}/i.test(text)||(/^\d+$/.test(text)&&(y<.1||y>.92)))continue;
   const gap=blank||y-prev?.y>1.65*Math.max(prev?.h||0,h);
   const tint=shaded(row);
-  for(const piece of text.split(/\s+(?=[A-E][.)](?:\s|$))/)){
+  for(const piece of text.split(/\s+(?=[A-E][.)](?:\s|$|[A-Z])|Teacher(?:['’]s)? [Nn]ote\b|Facilitate the children\b|Facilitator(?:['’]s)? [Nn]ote\b)/)){
    const item=piece.match(/^([A-E])[.)]\s*(.*)$/);
    const last=blocks.at(-1);
    let type;
    if(/^(?:note (?:for|to) (?:the )?teacher|teacher(?:['’]s)? (?:note|tip|guide)|facilitator|facilitate the children|ask (?:the )?(?:children|learners|students)|encourage (?:the )?children)\b/i.test(piece))type='teacher_note';
    else if(item)type='activity_items';
    else if(/^(fig(?:ure)?\.?\s*\d|photo\s*\d|illustration\s*\d)/i.test(piece))type='figure_caption';
-   else if(tint&&last?.type==='teacher_note'&&!gap)type='teacher_note';
+   else if(tint&&((last?.type==='teacher_note'&&!gap)||/^(?:Guide|Invite|Help|Tell|Remind) (?:the )?(?:class|students|children|learners)\b/i.test(piece)))type='teacher_note';
    else if(/^(let us (?:do|play|try|learn|discuss)|activity\b|project work|chapter \d|section \d|\d+\.\d+\s+\p{L})/iu.test(piece)||h>median*1.18&&piece.length<95)type='heading';
-   else if((tint&&h<=median*1.05&&/\p{L}{3}/u.test(piece))||(last?.type==='teacher_note'&&!gap&&h<=prev?.h*1.1))type='teacher_note';
+   else if((tint&&h<=median*1.05&&/\p{L}{3}/u.test(piece))||(last?.type==='teacher_note'&&!gap&&!prev.tint&&h<=prev.h*1.1))type='teacher_note';
    const tail=!item&&last&&((!type&&!gap&&last.type!=='heading'&&last.type!=='teacher_note')||
     (type==='teacher_note'&&last.type===type&&!gap)||(!last.text&&!type));
    if(tail){
     last.text=(last.text+' '+piece).trim();last.bottom=y
    }else blocks.push({type:type||'body_paragraph',marker:item?.[1]||'',text:item?item[2]:piece,page,top:y-h,bottom:y})
   }
-  prev=row;blank=false
+  prev={y,h,tint};blank=false
  }
- return blocks.filter(b=>b.text).map((b,id)=>({...b,id,text:b.text.replace(/^Circle O (?=the )/,'Circle ○ ').replace(/^Tick [ü@] /,'Tick ✓ ').replace(/^Cross @ /,'Cross ✗ ').replace(/^Put a star [^a-z]{1,6} (?=along )/,'Put a star ★ ').replace(/\uf0fb/g,'✗').replace(/\uf0ab/g,'★')}))
+ return blocks.filter(b=>b.text).map((b,id)=>{
+  const text=b.text.replace(/^Circle O (?=the )/,'Circle ○ ').replace(/^Tick [ü@] /,'Tick ✓ ').replace(/^Cross @ /,'Cross ✗ ').replace(/^Put a star [^a-z]{1,6} (?=along )/,'Put a star ★ ').replace(/\uf0fb/g,'✗').replace(/\uf0ab/g,'★');
+  const source_image_ref={page,id};
+  if(Number.isFinite(b.top)&&Number.isFinite(b.bottom)){
+   source_image_ref.top=Math.max(0,b.top);source_image_ref.bottom=Math.min(1,b.bottom)
+  }
+  return {...b,id,text,source_image_ref,narration_bullets:narration(text)}
+ })
 }
-const names={heading:'Section',activity_items:'Activity',teacher_note:'Teacher note',figure_caption:'Figure',body_paragraph:'Paragraph'};
+const names={heading:'Heading',activity_items:'Activity',teacher_note:'Teacher note',figure_caption:'Figure',body_paragraph:'Paragraph'};
 const directions=['horizontal','vertical','slanting','curved'];
 const labels=()=>tr('Horizontal|Vertical|Slanting|Curved','क्षैतिज|खड़ी|तिरछी|घुमावदार','ಅಡ್ಡ|ಲಂಬ|ಓರೆ|ಬಾಗಿದ','கிடைமட்டம்|செங்குத்து|சாய்வு|வளைவு').split('|');
+function narration(text){
+ const sentences=teachingBeats([text],true);
+ return (sentences.length?sentences:[text]).flatMap(sentence=>{
+  const words=sentence.split(/\s+/),parts=[];
+  while(words.length>13)parts.push(words.splice(0,Math.min(12,Math.ceil(words.length/2))).join(' '));
+  return parts.concat(words.join(' '))
+ });
+}
 function scene(block){
- const {text,marker,page,id}=block;
+ const {text}=block;
  const lines=directions.filter(d=>text.toLowerCase().includes(d));
  const pose=/\b(?:yoga|a+san[ae]s?|poses?)\b/i.test(text);
  const geometry=lines.length||/\b(?:thread|straight lines?|lines? and curves?)\b/i.test(text);
@@ -81,14 +96,8 @@ function scene(block){
  const preset=pose?'pose_blocks_3d':geometry?'line_geometry_3d':compare?'split_compare_3d':'page_focus';
  const topic=pose?'lines in yoga poses':geometry?'line shapes using thread':compare?'comparing two pictures':null;
  const action=/^circle\b/i.test(text)?'○':/^tick\b/i.test(text)?'✓':/^cross\b/i.test(text)?'✗':/star/i.test(text)?'★':'';
- const sentences=teachingBeats([text],true);
- const bullets=(sentences.length?sentences:[text]).flatMap(sentence=>{
-  const words=sentence.split(/\s+/),parts=[];
-  while(words.length>13)parts.push(words.splice(0,Math.min(12,Math.ceil(words.length/2))).join(' '));
-  return parts.concat(words.join(' '))
- });
- return {block,source_image_ref:{page,id,top:block.top,bottom:block.bottom},scene_3d_preset:preset,
-  narration_bullets:bullets,topic,action,lines:lines.length?lines:directions}
+ return {block,source_image_ref:block.source_image_ref,scene_3d_preset:preset,
+  narration_bullets:block.narration_bullets||narration(text),topic,action,lines:lines.length?lines:directions}
 }
 function plan(blocks,start,canvas){
  const frames=[];
@@ -174,7 +183,7 @@ function show(host,blocks,canvas){
  const buttons=[];
  for(const block of blocks){
   const {type,marker,text}=block;
-  const row=make(host,type==='teacher_note'?'aside':'div','','docRow para13');row.dataset.type=type;
+  const row=make(host,type==='teacher_note'?'aside':'div','','docRow para13');row.dataset.type=type;row.dataset.blockId=block.id;
   make(row,'strong',names[type]+(marker?' '+marker+'.':''));
   make(row,type==='heading'?'h4':'span',text);
   if(type==='heading'||type==='teacher_note')continue;

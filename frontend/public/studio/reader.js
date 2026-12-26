@@ -79,14 +79,19 @@ const pdfPaging=(()=>{
 })();
 let currentPage,explainPages=false;
 function showDocument(blocks,canvas){
- const body=documentLesson.studentText(blocks);
- putText(body);
+ putText('');
  currentPage={blocks,canvas,variant:lang+'-'+schoolMode(),value:$('text').value};
  const view=$('docBlocks'),actions=$('docActions');
  actions.replaceChildren();documentLesson.show(view,blocks,canvas);view.scrollTop=0;
- if(pdfDoc&&blocks.length){
-  window.paragraphs13(view,actions,body,blocks);
-  if(body)window.answerSigns10?.(actions,'Page '+pageNum,[body])
+ if(blocks.length){
+  const signs=document.createElement('span');
+  window.paragraphs13(view,actions,'',blocks,block=>{
+   const prompt=documentLesson.studentText([block]);
+   putText(prompt);currentPage.value=$('text').value;
+   signs.replaceChildren();
+   window.answerSigns10?.(signs,'Page '+pageNum,[prompt])
+  });
+  actions.append(signs)
  }
 }
 function putText(t){
