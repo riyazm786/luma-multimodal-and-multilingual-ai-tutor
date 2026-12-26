@@ -1,26 +1,29 @@
 // Sentence boundaries are shared by chapter, pasted text and page playback.
 (()=>{
-const initials=/^(?:\p{L}|\d{1,3}|[ivxlcdm]+|mr|mrs|ms|dr|prof|sr|jr|st|vs|etc|no|fig|eq|ex|ch|vol|e\.g|i\.e|[a-z](?:\.[a-z])+)\.$/iu;
-const meaningful=s=>!(/^(?:[a-z]\.\s*)+$/i.test(s))&&(s.match(/\p{L}/gu)||[]).length>1||/\d\s*[+\-=/×^]\s*\d/.test(s);
+const initials=/^(?:\p{L}|\d{1,3}|[ivxlcdm]+|mr|mrs|ms|dr|rev|hon|gen|dept|approx|vs|p|pp|incl|est|st|prof|sr|jr|etc|no|fig|eq|ex|ch|vol|e\.g|i\.e|[a-z](?:\.[a-z])+)\.$/iu;
+const marker=/^(?:(?:[A-Z]|\d{1,3})[.)]|\((?:[A-Z]|\d{1,3})\))$/i;
+const meaningful=s=>/\d\s*(?:[²³]|[+−\-=/×^]\s*\d)/.test(s)||
+ (s.match(/\p{L}/gu)||[]).length>1&&s.split(/\s+/).some(w=>!initials.test(w)&&!marker.test(w)&&/\p{L}/u.test(w));
 window.teachingBeats=(lines,single=false)=>{
  const sentences=[];
  let row='';
  for(const input of lines){
- const words=String(input).trim().split(/\s+/);
+ const words=String(input).trim().replace(/^([A-Z]|\d+)\s+([.)])/, '$1$2').split(/\s+/);
  for(const [wi,word] of words.entries()){
-  if(!row&&/^(?:[A-Z]|\d{1,3})[.)]$/i.test(word)&&!(/^[A-Z]\.$/.test(word)&&/^[A-Z]\.$/.test(words[wi+1])))continue;
+  if(!row&&marker.test(word)&&!(/^[A-Z]\.$/.test(word)&&/^[A-Z]\.$/.test(words[wi+1])))continue;
   row+=(row?' ':'')+word;
   if(/[.!?।]["”’)]?$/.test(word)&&!initials.test(word)&&meaningful(row)){
    sentences.push(row);row=''
   }
  }
  if(meaningful(row)&&!initials.test(row.split(' ').at(-1))){sentences.push(row);row=''}
+ else if(row&&!meaningful(row)&&!initials.test(row))row=''
  }
  if(meaningful(row))sentences.push(row);
  if(single)return sentences;
  // A short lead-in and its explanation belong together.
  return sentences.reduce((out,s,i)=>{
-  if(i&&out.at(-1)===sentences[i-1]&&out.at(-1).split(' ').length<5&&s.split(' ').length<=9)
+  if(i&&out.at(-1)===sentences[i-1]&&short(out.at(-1)+' '+s)&&out.at(-1).split(' ').length<5&&s.split(' ').length<=9)
    out[out.length-1]+=' '+s;
   else out.push(s);
   return out
@@ -115,6 +118,15 @@ const routes=[
 const classify=s=>routes.find(([,re])=>re.test(s))?.[0];
 const native=s=>[/[a-z]{2}/i,/[\u0900-\u097f]/,/[\u0c80-\u0cff]/,/[\u0b80-\u0bff]/][lang].test(s);
 const short=s=>s.split(/\s+/).length<=12&&s.length<=112;
+window.shortNarration=(lines,limit=12)=>teachingBeats(lines,true).flatMap(sentence=>{
+ const words=sentence.split(/\s+/),parts=[];
+ while(words.length>limit){
+  let n=Math.min(limit,Math.ceil(words.length/2));
+  while(n>2&&initials.test(words[n-1]))n--;
+  parts.push(words.splice(0,n).join(' '))
+ }
+ return parts.concat(words.join(' ')).filter(meaningful)
+});
 function action(s){
  if(/\b(run|runs|ran|running|walk\w*|went|goes|jump\w*)\b|दौड़|चलना|ಓಡ|நடந்|ஓட/i.test(s))return 'move';
  if(/\b(wave\w*|hello|greet\w*)\b/i.test(s))return 'wave';
@@ -129,7 +141,7 @@ window.planMovie=(title,lines,key,lesson)=>{
  const model=topic==='carbon'||dedicated;
  const pack=k=>packs[k]?.[lang].split('|');
  const primary=pack(topic)||pack('story');
- if(!beats.length&&topic==='story'&&!dedicated)return {heading:primary[0],frames:[]};
+ if(!beats.length&&!dedicated)return {heading:primary[0],frames:[]};
  const frames=[];
  function append(kind,step,text,source){
   const data=pack(kind)||primary,labels=data.slice(1,4);

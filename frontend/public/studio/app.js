@@ -66,7 +66,7 @@ function preferredVoice(femaleOnly=false){
  const choices=Array.from(window.speechSynthesis?.getVoices()||[]).filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===locale().slice(0,2));
  const selected=choices.find(v=>v.voiceURI===$('voices').value);
  const female=/female|zira|samantha|serena|susan|aria|jenny|sonia|neerja|heera|swara|kalpana|pallavi|kavya|nandini|maya|shruti|shobhana|sara|veena/i;
- return selected||choices.find(v=>female.test(v.name)&&v.lang===locale())||choices.find(v=>female.test(v.name))||(femaleOnly?null:choices.find(v=>v.localService)||choices[0])
+ return (selected&&(!femaleOnly||female.test(selected.name))?selected:null)||choices.find(v=>female.test(v.name)&&v.lang===locale())||choices.find(v=>female.test(v.name))||(femaleOnly?null:choices.find(v=>v.localService)||choices[0])
 }
 $('voices').onchange=()=>{try{localStorage.setItem('luma-voice-'+locale(),$('voices').value)}catch{}};
 function voiceMenu(){

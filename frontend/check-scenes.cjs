@@ -24,10 +24,28 @@ const fs=require('node:fs');
     const e=document.createElement('div');filmButton(e,name,words,'page');e.firstChild.click()
    };
    const fake={lang:'en-IN',name:'Microsoft Neerja',voiceURI:'female'};
-   Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[fake]});
+   Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[{name:'David',lang:'en-IN',voiceURI:'saved'},fake]});
+   $('voices').add(new Option('David','saved',true,true));
    window.SpeechSynthesisUtterance=class{constructor(text){this.text=text}};
    speechSynthesis.speak=s=>{window.lastSpeech=[s.lang,s.voice.name,s.rate,s.text]};
   });
+  assert.deepEqual(await p.evaluate(()=>{
+   const issues=[],canvas=document.createElement('canvas');
+   canvas.width=500;canvas.height=700;
+   for(const text of ['A','B.','1.','(C)','Dr.','e.g.','U.S.','Fig.']){
+    const b={type:'body_paragraph',text};
+    if(teachingBeats([text]).length||documentLesson.plan([b],b,canvas).frames.length)issues.push(text)
+   }
+   const fixtures={water:'The water cycle',plant:'Roots and leaves',fraction:'3/4',power:'3²',acid:'Compare acids and bases.',story:'Dr. Rao waved.',pose_blocks_3d:'Try a yoga pose.'};
+   for(const [kind,text] of Object.entries(fixtures)){
+    const b={type:'activity_items',marker:'B',page:1,text,source_image_ref:{top:.55,bottom:.68}};
+    const plan=documentLesson.plan([b],b,canvas);
+    if(plan.frames[0]?.kind!==kind||plan.frames.some(f=>f.text.split(/\s+/).length>12))issues.push(kind);
+    playDocument(plan);$('player').close();endMovie()
+   }
+   return issues
+  }),[]);
+  await p.waitForTimeout(100);
   const box=p.locator('.cinema6');
   const close=async()=>{await p.evaluate(()=>$('player').close());await p.waitForTimeout(55)};
   await p.evaluate(()=>showSample('Read along',['A.','Dr. Rao waved.','B.','1. Anita ran home.']));

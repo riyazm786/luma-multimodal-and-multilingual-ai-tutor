@@ -79,67 +79,80 @@ function parse(rows,canvas,page){
 const names={heading:'Heading',activity_items:'Activity',teacher_note:'Teacher note',figure_caption:'Figure',body_paragraph:'Paragraph'};
 const directions=['horizontal','vertical','slanting','curved'];
 const labels=()=>tr('Horizontal|Vertical|Slanting|Curved','क्षैतिज|खड़ी|तिरछी|घुमावदार','ಅಡ್ಡ|ಲಂಬ|ಓರೆ|ಬಾಗಿದ','கிடைமட்டம்|செங்குத்து|சாய்வு|வளைவு').split('|');
-function narration(text){
- const sentences=teachingBeats([text],true);
- return (sentences.length?sentences:[text]).flatMap(sentence=>{
-  const words=sentence.split(/\s+/),parts=[];
-  while(words.length>13)parts.push(words.splice(0,Math.min(12,Math.ceil(words.length/2))).join(' '));
-  return parts.concat(words.join(' '))
- });
-}
+function narration(text){return shortNarration([text])}
 function scene(block){
  const {text}=block;
  const lines=directions.filter(d=>text.toLowerCase().includes(d));
  const pose=/\b(?:yoga|a+san[ae]s?|poses?)\b/i.test(text);
  const geometry=lines.length||/\b(?:thread|straight lines?|lines? and curves?)\b/i.test(text);
  const compare=/\b(?:compare|versus|vs\.?|difference between|both)\b/i.test(text);
- const preset=pose?'pose_blocks_3d':geometry?'line_geometry_3d':compare?'split_compare_3d':'page_focus';
+ const preset=pose?'pose_blocks_3d':geometry?'line_geometry_3d':compare?'split_compare_3d':'concept';
  const topic=pose?'lines in yoga poses':geometry?'line shapes using thread':compare?'comparing two pictures':null;
  const action=/^circle\b/i.test(text)?'○':/^tick\b/i.test(text)?'✓':/^cross\b/i.test(text)?'✗':/star/i.test(text)?'★':'';
  return {block,source_image_ref:block.source_image_ref,scene_3d_preset:preset,
-  narration_bullets:block.narration_bullets||narration(text),topic,action,lines:lines.length?lines:directions}
+  narration_bullets:block.narration_bullets||narration(text),topic,action,lines:lines.length?lines:pose||geometry?directions:[]}
 }
 function plan(blocks,start,canvas){
  const frames=[];
+ const artTop=blocks.find(b=>b.marker)?.top;
  for(const block of blocks){
   if(block.type==='teacher_note'||block.type==='heading')continue;
-  const s=scene(block);
+  const s={...scene(block),artTop};
+  if(!s.narration_bullets.length)continue;
   const prefix=block.marker?block.marker+'. ':'';
-  const heading=prefix+(block.marker?tr('Activity','गतिविधि','ಚಟುವಟಿಕೆ','செயல்பாடு'):names[block.type])+' · '+block.page;
+  const limit=schoolMode()===1&&prefix?11:12;
+  const activity=prefix+tr('Activity','गतिविधि','ಚಟುವಟಿಕೆ','செயல்பாடு');
+  const heading=(block.marker?activity:tr('Page','पृष्ठ','ಪುಟ','பக்கம்'))+' · '+block.page;
+  // Keep the page artwork, but teach the concept with the same diagrams as typed lessons.
+  if(!s.lines.length){
+   const visuals=planMovie('',[block.text],'page').frames;
+   if(s.scene_3d_preset!=='split_compare_3d'||visuals.some(v=>v.kind!=='story')){
+    for(const v of visuals){
+     const lines=shortNarration([v.text],limit);
+     for(const line of lines)frames.push({...s,...v,diagram:true,scene_3d_preset:v.kind,
+      heading:prefix+v.heading,text:prefix+line,narration_bullets:lines})
+    }
+    continue
+   }
+   if(lang)s.narration_bullets=[tr('Compare both sides.','दोनों ओर की तुलना करें।','ಎರಡೂ ಬದಿಗಳನ್ನು ಹೋಲಿಸಿ.','இரு பக்கங்களையும் ஒப்பிடுங்கள்.')]
+  }
   if(lang&&s.topic&&s.scene_3d_preset!=='split_compare_3d'){
    const list=s.lines.map(d=>labels()[directions.indexOf(d)]).join(', ');
    const cue={'○':['Circle','गोला लगाएँ','ವೃತ್ತ ಹಾಕಿ','வட்டமிடு'],'✓':['Tick','सही का निशान लगाएँ','ಸರಿ ಗುರುತು ಹಾಕಿ','சரி குறி இடு'],'✗':['Cross','क्रॉस लगाएँ','ಗುಣಾಕಾರ ಚಿಹ್ನೆ ಹಾಕಿ','குறுக்குக் குறி இடு'],'★':['Star','तारा लगाएँ','ನಕ್ಷತ್ರ ಹಾಕಿ','நட்சத்திரம் இடு']}[s.action];
    s.narration_bullets=[(cue?cue[lang]:tr('Find the lines','रेखाएँ खोजें','ಗೆರೆಗಳನ್ನು ಹುಡುಕಿ','கோடுகளைக் கண்டுபிடி'))+' — '+list+'.']
   }
-  const bullets=block.ai?.language===lang?[...s.narration_bullets,...block.ai.lines]:s.narration_bullets;
+  const bullets=shortNarration(block.ai?.language===lang?[...s.narration_bullets,...block.ai.lines]:s.narration_bullets,limit);
   bullets.forEach((line,step)=>frames.push({...s,narration_bullets:bullets,kind:s.scene_3d_preset,heading,
    text:prefix+line,labels:labels(),step,source:block.text}))
  }
  return {frames,heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:Math.max(0,frames.findIndex(f=>f.block===start))}
 }
-function draw(f,t,image,{ctx:c,line,dot,txt,boxy}){
- const {top,bottom}=f.source_image_ref,ink='#143657',blue='#2666cd',green='#087866';
- const fit=Math.min(355/image.width,278/image.height),w=image.width*fit,h=image.height*fit,x=204-w/2;
- c.save();
- c.drawImage(image,x,62,w,h);
- if(Number.isFinite(top)){
-  c.strokeStyle='#ef761c';c.lineWidth=3;
-  c.strokeRect(x,62+top*h,w,Math.max(8,(bottom-top)*h))
- }
+function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
+ const {top,bottom}=f.source_image_ref||{},ink='#143657',blue='#2666cd',green='#087866';
  const u=Math.min(1,t*1.55),progress=1-(1-u)**3;
- if(f.kind==='page_focus'||f.kind==='split_compare_3d'){
-  const compare=f.kind==='split_compare_3d';
-  if(compare){
-   for(let i=0;i<2;i++){
-    const scale=Math.min(244/(image.width/2),238/image.height);
-    const dx=395+i*273;
-    boxy(dx,76,254,255,i===Math.min(1,Math.floor(t*2))?'#ffc956':'#9ac9cb');
-    c.drawImage(image,i*image.width/2,0,image.width/2,image.height,dx+5,83,image.width*scale/2,image.height*scale)
-   }
-  }else{
-   const sh=Math.min(image.height,image.width*.48),sy=Math.max(0,Math.min(1-sh/image.height,(top||0)-.11));
-   c.drawImage(image,0,sy*image.height,image.width,sh,405,76,522,244);
-   if(Number.isFinite(top))boxy(405,76+Math.min(1,(bottom-sy)*image.height/sh)*244,520*progress,4,green)
+ // Focus on the printed illustration above an exercise or the active paragraph.
+ const illustrated=f.block.marker&&f.artTop>.38;
+ const cropHeight=illustrated?f.artTop-.07:Math.min(1,.72*image.width/image.height);
+ const cropY=illustrated ? .06:Math.max(0,Math.min(1-cropHeight,(top||0)-cropHeight*.32));
+ const sh=cropHeight*image.height;
+ const fit=Math.min(346/image.width,268/sh),w=image.width*fit,h=sh*fit,x=195-w/2;
+ c.save();
+ c.drawImage(image,0,cropY*image.height,image.width,sh,x,201-h/2,w,h);
+ if(!illustrated&&Number.isFinite(top)){
+  c.strokeStyle='#ef761c';c.lineWidth=3;
+  c.strokeRect(x,201-h/2+(top-cropY)*image.height*fit,w,Math.max(8,(Math.min(bottom,cropY+cropHeight)-top)*image.height*fit))
+ }
+ if(f.diagram){
+  c.beginPath();c.rect(380,60,580,288);c.clip();
+  c.translate(380,82);c.scale(.60,.60);
+  window.drawTeachingScene(f,t,angle,control,{ctx:c,line,dot,txt,boxy})
+ }else if(f.kind==='split_compare_3d'){
+  for(let i=0;i<2;i++){
+   const active=i===Math.min(1,Math.floor(t*2));
+   const scale=Math.min(244/(image.width/2),238/sh)*(active?1:.92);
+   const dx=395+i*273;
+   boxy(dx,76,254,255,active?'#ffc956':'#9ac9cb');
+   c.drawImage(image,i*image.width/2,cropY*image.height,image.width/2,sh,dx+127-image.width*scale/4,203-sh*scale/2,image.width*scale/2,sh*scale)
   }
  }else{
   const phase=Math.min(f.lines.length-1,Math.floor(t*f.lines.length));
@@ -186,7 +199,7 @@ function show(host,blocks,canvas){
   const row=make(host,type==='teacher_note'?'aside':'div','','docRow para13');row.dataset.type=type;row.dataset.blockId=block.id;
   make(row,'strong',names[type]+(marker?' '+marker+'.':''));
   make(row,type==='heading'?'h4':'span',text);
-  if(type==='heading'||type==='teacher_note')continue;
+  if(type==='heading'||type==='teacher_note'||!block.narration_bullets.length)continue;
   const btn=make(row,'button',tr('Play','चलाएँ','ಆಡಿಸಿ','இயக்கு')+(marker?' '+marker:''),'outline');
   btn.type='button';btn.onclick=()=>play(block);buttons.push(btn);
   const s=scene(block);

@@ -33,8 +33,8 @@ function movie(sourceTitle,lines,key,lesson,documentPlan){
  const current=plan.frames[i],modern=!plan.model;
  box.dataset.scene=current.kind;
  const g=ctx.createLinearGradient(0,0,0,354);g.addColorStop(0,modern?'#edfaff':'#163559');g.addColorStop(1,modern?'#d3eee9':'#244772');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
- txt(current.kind==='story'||!modern?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
- if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy});
+ txt(!documentPlan&&(current.kind==='story'||!modern)?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
+ if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy},angle,control);
  else if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
  else if(lesson)window.drawChapter({...lesson,lines:scenes},i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
  else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
