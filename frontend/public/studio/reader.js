@@ -21,14 +21,22 @@ function paint(src,w,h){
  paper.width=Math.round(w*k);paper.height=Math.round(h*k);
  const ctx=paper.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,paper.width,paper.height);ctx.drawImage(src,0,0,paper.width,paper.height)
 }
+let currentPage;
+function showDocument(blocks,canvas){
+ const body=documentLesson.studentText(blocks);
+ putText(body);
+ currentPage={blocks,canvas,value:$('text').value};
+ documentLesson.show($('docBlocks'),blocks,canvas)
+}
 function putText(t){
  $('text').dataset.document='true';$('sheet').hidden=false;
  if(!paper.width||paper.width===1){$('earlier').hidden=$('later').hidden=$('pages').hidden=true}
- t=t.trim().replace(/\s+/g,' ');
+ t=t.trim();
  $('text').value=t.slice(0,1500);
  report(t.length>1500?'Showing the first 1,500 characters. Keep only your question.':t?'Check the extracted text, especially numbers and symbols.':'No clear English text found. Use a brighter, closer photo or type the question.')
 }
 function resetDoc(){
+ currentPage=null;$('docBlocks').replaceChildren();
  delete $('text').dataset.document;
  $('response').pending?.abort();$('response').seq=($('response').seq||0)+1;
  pdfDoc?.destroy();pdfDoc=null;pageNum=1;paper.width=1;paper.height=1;$('sheet').hidden=true;$('file').value='';report('')
@@ -49,22 +57,27 @@ function preview(){
  $('pages').textContent=pdfDoc?pageNum+' / '+pdfDoc.numPages:''
 }
 async function extract(){
- preview();const path=new URL('./reader/',document.baseURI).href;
+ preview();showDocument(documentLesson.parse(await scanPrint(paper),paper,pageNum),paper)
+}
+async function scanPrint(canvas,progress=report){
+ const path=new URL('./reader/',document.baseURI).href;
  if(!ocrLoader)ocrLoader=new Promise((yes,no)=>{const s=document.createElement('script');s.src=path+'tesseract.min.js';s.onload=yes;s.onerror=()=>{ocrLoader=null;no(Error())};document.head.append(s)});
  await ocrLoader;
  let worker;
  const timeout=(fn,ms)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),ms);fn.then(resolve,reject).finally(()=>clearTimeout(timer))});
  try{
- worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>report('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>report('Print recognition failed. Type the question.')}),40000);
- const r=await timeout(worker.recognize(paper),45000);putText(r.data.text)
+ worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress('Print recognition failed. Type the question.')}),40000);
+ const r=await timeout(worker.recognize(canvas,{},{text:true,blocks:true}),75000);return documentLesson.scanRows(r.data,canvas)
  }finally{if(worker)await worker.terminate()}
 }
 async function pdfPage(n){
+ currentPage=null;$('docBlocks').replaceChildren();$('text').value='';
  const p=await pdfDoc.getPage(n),size=p.getViewport({scale:1}),viewport=p.getViewport({scale:Math.min(3,2100/Math.max(size.width,size.height))});
  paper.width=viewport.width;paper.height=viewport.height;
  await p.render({canvasContext:paper.getContext('2d'),viewport}).promise;
- pageNum=n;preview();let t=(await p.getTextContent()).items.map(x=>x.str).join(' ');
- if(t.trim().length>=3)putText(t);else await extract()
+ pageNum=n;preview();
+ const rows=documentLesson.pdfRows((await p.getTextContent().catch(()=>({items:[]}))).items,viewport);
+ if(rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text)))showDocument(documentLesson.parse(rows,paper,n),paper);else await extract()
 }
 $('earlier').onclick=()=>scan(()=>pdfPage(pageNum-1));$('later').onclick=()=>scan(()=>pdfPage(pageNum+1));
 $('snap').onclick=()=>{if(!lens.videoWidth)return;resetDoc();paint(lens,lens.videoWidth,lens.videoHeight);closeLens();$('text').value='';scan(extract)};
@@ -132,6 +145,10 @@ async function respond(input,dest){
  const el=$(dest);let q=$(input).value.trim().normalize('NFC').replace(/\.$/,'');pause();
  el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;
  const lab=el.id==='response'&&$('vertex7')?.checked;
+ if(!lab&&input==='text'&&currentPage&&currentPage.value===$(input).value&&currentPage.blocks.length){
+  el.seq=(el.seq||0)+1;
+  documentLesson.show(el,currentPage.blocks,currentPage.canvas);return
+ }
  if(!lab&&!$(input).dataset.document)q=window.languageRequest?.(q,el)??q;
  const seq=el.seq=(el.seq||0)+1;
  el.textContent=tr('Thinking…','सोच रहे हैं…','ಯೋಚಿಸುತ್ತಿದೆ…','யோசிக்கிறேன்…');

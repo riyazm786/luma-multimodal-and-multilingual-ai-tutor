@@ -205,7 +205,14 @@ function chapter(p){
  doc=await pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
  if(doc.numPages>(libraryCopy?500:100))throw Error();
  loading10.textContent='Opening '+doc.numPages+' textbook pages…';
- for(let n=1;n<=doc.numPages;n++){if(ver!==revision||!slot.isConnected)return;const pg=await doc.getPage(n);try{data.push(window.pageText13((await pg.getTextContent()).items))}catch{data.push('')}pg.cleanup()}
+ for(let n=1;n<=doc.numPages;n++){
+  if(ver!==revision||!slot.isConnected)return;
+  const pg=await doc.getPage(n);
+  try{
+   const rows=documentLesson.pdfRows((await pg.getTextContent()).items,pg.getViewport({scale:1}));
+   data.push(documentLesson.studentText(documentLesson.parse(rows,null,n)))
+  }catch{data.push('')}finally{pg.cleanup()}
+ }
  }
  if(!doc&&!data.length)throw Error();if(!slot.isConnected)return;if(ver===revision){pdf9=doc;numbered=!!doc||/\.json$/i.test(f.name);doc=null}
  if(ver===revision){pages=data;window.pages7?.(deck,pages,pdf9,numbered);if(pages.some(x=>x.trim()))window.studyDeck($add(deck,'div'),pages,numbered);status.textContent=reading=data.length+(numbered?' pages · ':' sections · ')+description;loading10.textContent=reading;

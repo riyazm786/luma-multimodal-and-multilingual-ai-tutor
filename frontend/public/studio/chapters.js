@@ -275,11 +275,11 @@ window.pageText13=items=>{
  }
  return text.trim()
 };
-window.paragraphs13=(view,actions,text)=>{
- const list=text.split(/\n\s*\n/).filter(s=>s.trim());
- if(list.length<2)list.splice(0,list.length,...text.split(/(?<=[.!?।])\s+/).filter(Boolean));
- view.replaceChildren();
- const rows=list.map(s=>add(view,'span',s,'para13'));
+window.paragraphs13=(view,actions,text,blocks)=>{
+ const list=blocks?blocks.map(b=>b.text):text.split(/\n\s*\n/).filter(s=>s.trim());
+ if(!blocks&&list.length<2)list.splice(0,list.length,...text.split(/(?<=[.!?।])\s+/).filter(Boolean));
+ if(!blocks)view.replaceChildren();
+ const rows=blocks?[...view.children]:list.map(s=>add(view,'span',s,'para13'));
  let i=0;
  const prev=button(actions,'← ¶',()=>go(i-1)),count=add(actions,'small'),next=button(actions,'¶ →',()=>go(i+1));
  prev.ariaLabel='Previous paragraph';next.ariaLabel='Next paragraph';
@@ -289,7 +289,7 @@ window.paragraphs13=(view,actions,text)=>{
   count.textContent=(i+1)+' / '+rows.length;
   view.scrollTop=0;if(rows[i])view.scrollTop=rows[i].getBoundingClientRect().top-view.getBoundingClientRect().top-12
  }
- rows.forEach((row,j)=>row.onclick=()=>{if(getSelection()?.isCollapsed)go(j)});
+ rows.forEach((row,j)=>row.onclick=e=>{if(!e.target.closest('button')&&getSelection()?.isCollapsed)go(j)});
  button(actions,tr('Listen','सुनें','ಕೇಳಿ','கேள்'),()=>{
   if(fits(list[i],lang))listenChapter([list[i]]);else toast(unavailable())
  });

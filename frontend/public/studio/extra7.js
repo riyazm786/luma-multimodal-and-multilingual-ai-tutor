@@ -36,15 +36,28 @@ window.deviceAnswer=async(q,el,seq)=>{
  output(el,'On-device explanation',text.split(/(?<=[.!?।])\s+|\n+/).filter(Boolean),'Experimental Qwen 0.5B · Check facts with a teacher');return true
 };
 window.pages7=(host,pg,pdf,numbered=!!pdf)=>{
- let n=0;const panel=add(host,'section','','pages7'),bar=add(panel,'div','','links'),view=add(panel,'p');
- const paper=add(panel,'div');bar.after(paper);let ticket=0;
+ let n=0;const panel=add(host,'section','','pages7'),bar=add(panel,'div','','links'),view=add(panel,pdf?'div':'p');
+ const paper=add(panel,'div');bar.after(paper);let ticket=0,active;
  async function paint(j){
-  const id=++ticket;paper.replaceChildren();if(!pdf)return;
+  const id=++ticket;active=null;paper.replaceChildren();if(!pdf)return;
   try{
    const page=await pdf.getPage(j+1);if(id!==ticket||!paper.isConnected)return;
    const raw=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2,1500/Math.max(raw.width,raw.height))});
    const canvas=add(paper,'canvas');canvas.width=viewport.width;canvas.height=viewport.height;canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
-   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise
+   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+   if(id!==ticket||!panel.isConnected)return;
+   let rows=documentLesson.pdfRows((await page.getTextContent().catch(()=>({items:[]}))).items,viewport);
+   if(!rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text))){
+    try{rows=await scanPrint(canvas,msg=>{if(id===ticket)found.textContent=msg})}
+    catch{if(id===ticket)found.textContent='Unable to read this scan.';return}
+    if(id!==ticket||!panel.isConnected)return;
+    found.textContent=''
+   }
+   const blocks=documentLesson.parse(rows,canvas,j+1);
+   if(!blocks.length)return;
+   active={blocks,canvas};
+   pg[j]=documentLesson.studentText(blocks);
+   view.replaceChildren();actions.replaceChildren();pageActions()
   }catch{if(id===ticket)paper.textContent='Could not render this page. Try the text below.'}
  }
  const unit=numbered?'Page ':'Section ';const prev=btn(bar,numbered?'Previous page':'Previous section',()=>show(n-1)),sel=add(bar,'select'),next=btn(bar,numbered?'Next page':'Next section',()=>show(n+1));
@@ -63,9 +76,20 @@ window.pages7=(host,pg,pdf,numbered=!!pdf)=>{
   jump.onchange=()=>{if(jump.value!=='')show(+jump.value);jump.value=''}
  }
  const actions=add(panel,'div','','links');
- function show(j){pause();zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
- if(pg[n]){window.paragraphs13(view,actions,pg[n]);window.answerSigns10?.(actions,unit+(n+1),[pg[n]]);btn(actions,'Explain this page',()=>{nav('book');resetDoc();putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
- filmButton(actions,unit+(n+1),[pg[n]],'page')}}
+ function show(j){pause();found.textContent='';zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
+ if(pg[n]){if(pdf)window.paragraphs13(view,actions,pg[n]);else pageActions()}}
+ function pageActions(){
+ if(active){
+  documentLesson.show(view,active.blocks,active.canvas);
+  window.paragraphs13(view,actions,pg[n],active.blocks)
+ }
+ else window.paragraphs13(view,actions,pg[n]);
+ const student=active?active.blocks.filter(b=>b.type!=='teacher_note').map(b=>b.text):[pg[n]];
+ if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{nav('book');resetDoc();if(active)showDocument(active.blocks,active.canvas);else putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
+ if(active){
+  const first=active.blocks.find(b=>!['teacher_note','heading'].includes(b.type));
+  if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas)),true)
+ }else filmButton(actions,unit+(n+1),[pg[n]],'page')}
  show(0)
 };
 

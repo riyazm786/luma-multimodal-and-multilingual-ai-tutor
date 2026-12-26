@@ -21,14 +21,22 @@ function paint(src,w,h){
  paper.width=Math.round(w*k);paper.height=Math.round(h*k);
  const ctx=paper.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,paper.width,paper.height);ctx.drawImage(src,0,0,paper.width,paper.height)
 }
+let currentPage;
+function showDocument(blocks,canvas){
+ const body=documentLesson.studentText(blocks);
+ putText(body);
+ currentPage={blocks,canvas,value:$('text').value};
+ documentLesson.show($('docBlocks'),blocks,canvas)
+}
 function putText(t){
  $('text').dataset.document='true';$('sheet').hidden=false;
  if(!paper.width||paper.width===1){$('earlier').hidden=$('later').hidden=$('pages').hidden=true}
- t=t.trim().replace(/\s+/g,' ');
+ t=t.trim();
  $('text').value=t.slice(0,1500);
  report(t.length>1500?'Showing the first 1,500 characters. Keep only your question.':t?'Check the extracted text, especially numbers and symbols.':'No clear English text found. Use a brighter, closer photo or type the question.')
 }
 function resetDoc(){
+ currentPage=null;$('docBlocks').replaceChildren();
  delete $('text').dataset.document;
  $('response').pending?.abort();$('response').seq=($('response').seq||0)+1;
  pdfDoc?.destroy();pdfDoc=null;pageNum=1;paper.width=1;paper.height=1;$('sheet').hidden=true;$('file').value='';report('')
@@ -49,22 +57,27 @@ function preview(){
  $('pages').textContent=pdfDoc?pageNum+' / '+pdfDoc.numPages:''
 }
 async function extract(){
- preview();const path=new URL('./reader/',document.baseURI).href;
+ preview();showDocument(documentLesson.parse(await scanPrint(paper),paper,pageNum),paper)
+}
+async function scanPrint(canvas,progress=report){
+ const path=new URL('./reader/',document.baseURI).href;
  if(!ocrLoader)ocrLoader=new Promise((yes,no)=>{const s=document.createElement('script');s.src=path+'tesseract.min.js';s.onload=yes;s.onerror=()=>{ocrLoader=null;no(Error())};document.head.append(s)});
  await ocrLoader;
  let worker;
  const timeout=(fn,ms)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('timeout')),ms);fn.then(resolve,reject).finally(()=>clearTimeout(timer))});
  try{
- worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>report('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>report('Print recognition failed. Type the question.')}),40000);
- const r=await timeout(worker.recognize(paper),45000);putText(r.data.text)
+ worker=await timeout(Tesseract.createWorker('eng',1,{workerPath:path+'worker.min.js',workerBlobURL:false,corePath:path+'tesseract-core-lstm.wasm.js',langPath:path.slice(0,-1),gzip:false,cacheMethod:'none',logger:m=>progress('Reading English print · '+m.status+' '+Math.round(100*(m.progress||0))+'%'),errorHandler:()=>progress('Print recognition failed. Type the question.')}),40000);
+ const r=await timeout(worker.recognize(canvas,{},{text:true,blocks:true}),75000);return documentLesson.scanRows(r.data,canvas)
  }finally{if(worker)await worker.terminate()}
 }
 async function pdfPage(n){
+ currentPage=null;$('docBlocks').replaceChildren();$('text').value='';
  const p=await pdfDoc.getPage(n),size=p.getViewport({scale:1}),viewport=p.getViewport({scale:Math.min(3,2100/Math.max(size.width,size.height))});
  paper.width=viewport.width;paper.height=viewport.height;
  await p.render({canvasContext:paper.getContext('2d'),viewport}).promise;
- pageNum=n;preview();let t=(await p.getTextContent()).items.map(x=>x.str).join(' ');
- if(t.trim().length>=3)putText(t);else await extract()
+ pageNum=n;preview();
+ const rows=documentLesson.pdfRows((await p.getTextContent().catch(()=>({items:[]}))).items,viewport);
+ if(rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text)))showDocument(documentLesson.parse(rows,paper,n),paper);else await extract()
 }
 $('earlier').onclick=()=>scan(()=>pdfPage(pageNum-1));$('later').onclick=()=>scan(()=>pdfPage(pageNum+1));
 $('snap').onclick=()=>{if(!lens.videoWidth)return;resetDoc();paint(lens,lens.videoWidth,lens.videoHeight);closeLens();$('text').value='';scan(extract)};
@@ -132,6 +145,10 @@ async function respond(input,dest){
  const el=$(dest);let q=$(input).value.trim().normalize('NFC').replace(/\.$/,'');pause();
  el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;
  const lab=el.id==='response'&&$('vertex7')?.checked;
+ if(!lab&&input==='text'&&currentPage&&currentPage.value===$(input).value&&currentPage.blocks.length){
+  el.seq=(el.seq||0)+1;
+  documentLesson.show(el,currentPage.blocks,currentPage.canvas);return
+ }
  if(!lab&&!$(input).dataset.document)q=window.languageRequest?.(q,el)??q;
  const seq=el.seq=(el.seq||0)+1;
  el.textContent=tr('Thinking…','सोच रहे हैं…','ಯೋಚಿಸುತ್ತಿದೆ…','யோசிக்கிறேன்…');
@@ -990,7 +1007,14 @@ function chapter(p){
  doc=await pdf.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
  if(doc.numPages>(libraryCopy?500:100))throw Error();
  loading10.textContent='Opening '+doc.numPages+' textbook pages…';
- for(let n=1;n<=doc.numPages;n++){if(ver!==revision||!slot.isConnected)return;const pg=await doc.getPage(n);try{data.push(window.pageText13((await pg.getTextContent()).items))}catch{data.push('')}pg.cleanup()}
+ for(let n=1;n<=doc.numPages;n++){
+  if(ver!==revision||!slot.isConnected)return;
+  const pg=await doc.getPage(n);
+  try{
+   const rows=documentLesson.pdfRows((await pg.getTextContent()).items,pg.getViewport({scale:1}));
+   data.push(documentLesson.studentText(documentLesson.parse(rows,null,n)))
+  }catch{data.push('')}finally{pg.cleanup()}
+ }
  }
  if(!doc&&!data.length)throw Error();if(!slot.isConnected)return;if(ver===revision){pdf9=doc;numbered=!!doc||/\.json$/i.test(f.name);doc=null}
  if(ver===revision){pages=data;window.pages7?.(deck,pages,pdf9,numbered);if(pages.some(x=>x.trim()))window.studyDeck($add(deck,'div'),pages,numbered);status.textContent=reading=data.length+(numbered?' pages · ':' sections · ')+description;loading10.textContent=reading;
@@ -1729,6 +1753,219 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
 };
 
 ;
+// Coordinates are fractions of the rendered page. Keep artwork in memory only.
+(()=>{
+function pdfRows(items,viewport){
+ const parts=[];
+ for(const item of items){
+  if(!item.str?.trim())continue;
+  const [x,y]=viewport.convertToViewportPoint(item.transform[4],item.transform[5]);
+  const h=Math.max(1,item.height*viewport.scale);
+  parts.push({x:x/viewport.width,y:y/viewport.height,h:h/viewport.height,text:item.str.trim()})
+ }
+ const rows=[];
+ for(const part of parts.sort((a,b)=>a.y-b.y)){
+  let row=rows.at(-1);
+  if(!row||part.y-row.y>Math.max(row.h,part.h)*.42){
+   row={y:part.y,h:part.h,parts:[]};rows.push(row)
+  }
+  row.parts.push(part)
+ }
+ return rows.map(r=>({y:r.y,h:r.h,text:r.parts.sort((a,b)=>a.x-b.x).map(p=>p.text).join(' ').replace(/\s+([.,?!;])/g,'$1')}))
+}
+function scanRows(data,canvas){
+ const lines=data.lines||data.blocks?.flatMap(b=>b.paragraphs.flatMap(p=>p.lines));
+ if(!lines?.length)return data.text.split('\n').map(text=>({text:text.trim()}));
+ // Illustrations often produce low-confidence strings of isolated glyphs.
+ return lines.filter(l=>/^[A-E][.)]/.test(l.text.trim())||
+   (l.confidence>=45||l.confidence==null)&&(/[\p{L}]{2,}/u.test(l.text)||/^\s*[\d.+*/= -]+\s*$/.test(l.text)))
+  .map(({text,bbox:b})=>({text:text.trim().replace(/^.*?Let us Do$/i,'Let us Do'),
+   y:b.y1/canvas.height,h:(b.y1-b.y0)/canvas.height}))
+}
+function parse(rows,canvas,page){
+ const blocks=[],sizes=rows.map(r=>r.h).filter(Boolean).sort((a,b)=>a-b);
+ const median=sizes[Math.floor(sizes.length/2)]||0;
+ const ctx=canvas?.getContext('2d'),w=canvas?.width;
+ function shaded({y,h}){
+  if(!h||!ctx)return false;
+  const pixels=ctx.getImageData(0,Math.max(0,Math.floor((y-h*.4)*canvas.height)),w,1).data;
+  let hits=0;
+  for(let i=15;i<85;i++){
+   const j=4*Math.floor(i*w/100);
+   if(pixels[j]+pixels[j+1]+pixels[j+2]<706&&pixels[j+3]>200)hits++
+  }
+  return hits>44
+ }
+ let prev,blank=true;
+ for(const row of rows){
+  const {y,h}=row;
+  const text=row.text.replace(/\s+/g,' ').trim();
+  if(!text){blank=true;continue}
+  if(/^reprint\s+\d{4}/i.test(text)||(/^\d+$/.test(text)&&(y<.1||y>.92)))continue;
+  const gap=blank||y-prev?.y>1.65*Math.max(prev?.h||0,h);
+  const tint=shaded(row);
+  for(const piece of text.split(/\s+(?=[A-E][.)](?:\s|$))/)){
+   const item=piece.match(/^([A-E])[.)]\s*(.*)$/);
+   const last=blocks.at(-1);
+   let type;
+   if(/^(?:note (?:for|to) (?:the )?teacher|teacher(?:['’]s)? (?:note|tip|guide)|facilitator|facilitate the children|ask (?:the )?(?:children|learners|students)|encourage (?:the )?children)\b/i.test(piece))type='teacher_note';
+   else if(item)type='activity_items';
+   else if(/^(fig(?:ure)?\.?\s*\d|photo\s*\d|illustration\s*\d)/i.test(piece))type='figure_caption';
+   else if(tint&&last?.type==='teacher_note'&&!gap)type='teacher_note';
+   else if(/^(let us (?:do|play|try|learn|discuss)|activity\b|project work|chapter \d|section \d|\d+\.\d+\s+\p{L})/iu.test(piece)||h>median*1.18&&piece.length<95)type='heading';
+   else if((tint&&h<=median*1.05&&/\p{L}{3}/u.test(piece))||(last?.type==='teacher_note'&&!gap&&h<=prev?.h*1.1))type='teacher_note';
+   const tail=!item&&last&&((!type&&!gap&&last.type!=='heading'&&last.type!=='teacher_note')||
+    (type==='teacher_note'&&last.type===type&&!gap)||(!last.text&&!type));
+   if(tail){
+    last.text=(last.text+' '+piece).trim();last.bottom=y
+   }else blocks.push({type:type||'body_paragraph',marker:item?.[1]||'',text:item?item[2]:piece,page,top:y-h,bottom:y})
+  }
+  prev=row;blank=false
+ }
+ return blocks.filter(b=>b.text).map((b,id)=>({...b,id,text:b.text.replace(/^Circle O (?=the )/,'Circle ○ ').replace(/^Tick [ü@] /,'Tick ✓ ').replace(/^Cross @ /,'Cross ✗ ').replace(/^Put a star [^a-z]{1,6} (?=along )/,'Put a star ★ ').replace(/\uf0fb/g,'✗').replace(/\uf0ab/g,'★')}))
+}
+const names={heading:'Section',activity_items:'Activity',teacher_note:'Teacher note',figure_caption:'Figure',body_paragraph:'Paragraph'};
+const directions=['horizontal','vertical','slanting','curved'];
+const labels=()=>tr('Horizontal|Vertical|Slanting|Curved','क्षैतिज|खड़ी|तिरछी|घुमावदार','ಅಡ್ಡ|ಲಂಬ|ಓರೆ|ಬಾಗಿದ','கிடைமட்டம்|செங்குத்து|சாய்வு|வளைவு').split('|');
+function scene(block){
+ const {text,marker,page,id}=block;
+ const lines=directions.filter(d=>text.toLowerCase().includes(d));
+ const pose=/\b(?:yoga|a+san[ae]s?|poses?)\b/i.test(text);
+ const geometry=lines.length||/\b(?:thread|straight lines?|lines? and curves?)\b/i.test(text);
+ const compare=/\b(?:compare|versus|vs\.?|difference between|both)\b/i.test(text);
+ const preset=pose?'pose_blocks_3d':geometry?'line_geometry_3d':compare?'split_compare_3d':'page_focus';
+ const topic=pose?'lines in yoga poses':geometry?'line shapes using thread':compare?'comparing two pictures':null;
+ const action=/^circle\b/i.test(text)?'○':/^tick\b/i.test(text)?'✓':/^cross\b/i.test(text)?'✗':/star/i.test(text)?'★':'';
+ const sentences=teachingBeats([text],true);
+ const bullets=(sentences.length?sentences:[text]).flatMap(sentence=>{
+  const words=sentence.split(/\s+/),parts=[];
+  while(words.length>13)parts.push(words.splice(0,Math.min(12,Math.ceil(words.length/2))).join(' '));
+  return parts.concat(words.join(' '))
+ });
+ return {block,source_image_ref:{page,id,top:block.top,bottom:block.bottom},scene_3d_preset:preset,
+  narration_bullets:bullets,topic,action,lines:lines.length?lines:directions}
+}
+function plan(blocks,start,canvas){
+ const frames=[];
+ for(const block of blocks){
+  if(block.type==='teacher_note'||block.type==='heading')continue;
+  const s=scene(block);
+  const prefix=block.marker?block.marker+'. ':'';
+  const heading=prefix+(block.marker?tr('Activity','गतिविधि','ಚಟುವಟಿಕೆ','செயல்பாடு'):names[block.type])+' · '+block.page;
+  if(lang&&s.topic&&s.scene_3d_preset!=='split_compare_3d'){
+   const list=s.lines.map(d=>labels()[directions.indexOf(d)]).join(', ');
+   const cue={'○':['Circle','गोला लगाएँ','ವೃತ್ತ ಹಾಕಿ','வட்டமிடு'],'✓':['Tick','सही का निशान लगाएँ','ಸರಿ ಗುರುತು ಹಾಕಿ','சரி குறி இடு'],'✗':['Cross','क्रॉस लगाएँ','ಗುಣಾಕಾರ ಚಿಹ್ನೆ ಹಾಕಿ','குறுக்குக் குறி இடு'],'★':['Star','तारा लगाएँ','ನಕ್ಷತ್ರ ಹಾಕಿ','நட்சத்திரம் இடு']}[s.action];
+   s.narration_bullets=[(cue?cue[lang]:tr('Find the lines','रेखाएँ खोजें','ಗೆರೆಗಳನ್ನು ಹುಡುಕಿ','கோடுகளைக் கண்டுபிடி'))+' — '+list+'.']
+  }
+  const bullets=block.ai?.language===lang?[...s.narration_bullets,...block.ai.lines]:s.narration_bullets;
+  bullets.forEach((line,step)=>frames.push({...s,narration_bullets:bullets,kind:s.scene_3d_preset,heading,
+   text:prefix+line,labels:labels(),step,source:block.text}))
+ }
+ return {frames,heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:Math.max(0,frames.findIndex(f=>f.block===start))}
+}
+function draw(f,t,image,{ctx:c,line,dot,txt,boxy}){
+ const {top,bottom}=f.source_image_ref,ink='#143657',blue='#2666cd',green='#087866';
+ const fit=Math.min(355/image.width,278/image.height),w=image.width*fit,h=image.height*fit,x=204-w/2;
+ c.save();
+ c.drawImage(image,x,62,w,h);
+ if(Number.isFinite(top)){
+  c.strokeStyle='#ef761c';c.lineWidth=3;
+  c.strokeRect(x,62+top*h,w,Math.max(8,(bottom-top)*h))
+ }
+ const u=Math.min(1,t*1.55),progress=1-(1-u)**3;
+ if(f.kind==='page_focus'||f.kind==='split_compare_3d'){
+  const compare=f.kind==='split_compare_3d';
+  if(compare){
+   for(let i=0;i<2;i++){
+    const scale=Math.min(244/(image.width/2),238/image.height);
+    const dx=395+i*273;
+    boxy(dx,76,254,255,i===Math.min(1,Math.floor(t*2))?'#ffc956':'#9ac9cb');
+    c.drawImage(image,i*image.width/2,0,image.width/2,image.height,dx+5,83,image.width*scale/2,image.height*scale)
+   }
+  }else{
+   const sh=Math.min(image.height,image.width*.48),sy=Math.max(0,Math.min(1-sh/image.height,(top||0)-.11));
+   c.drawImage(image,0,sy*image.height,image.width,sh,405,76,522,244);
+   if(Number.isFinite(top))boxy(405,76+Math.min(1,(bottom-sy)*image.height/sh)*244,520*progress,4,green)
+  }
+ }else{
+  const phase=Math.min(f.lines.length-1,Math.floor(t*f.lines.length));
+  const dir=f.lines[phase],index=directions.indexOf(dir);
+  const cx=660,cy=180;
+  c.shadowColor='#16396445';c.shadowBlur=6;c.shadowOffsetY=5;
+  if(f.kind==='pose_blocks_3d'){
+   const rise=dir==='vertical'?1:dir==='slanting'?.62:0;
+   const reach=progress*rise;
+   line(510,286,808,286,'#86c1b6',12);
+   line(cx,146,cx,222,blue,36);dot(cx,110,25,'#c77e4e');
+   for(const side of [-1,1]){
+    const dx=side*(22+76*(1-reach)),dy=147-reach*75;
+    if(dir==='curved'){
+     c.beginPath();c.moveTo(cx,147);c.quadraticCurveTo(cx+side*138,263,cx+side*142,132);
+     c.strokeStyle=green;c.lineWidth=16;c.stroke()
+    }else line(cx,147,cx+dx,dy,green,16);
+    dot(cx+(dir==='curved'?side*142:dx),dir==='curved'?132:dy,9,'#c77e4e');
+    line(cx,215,cx+side*(dir==='vertical'?14:62),273,ink,18)
+   }
+  }
+  const ends=[[513,147,807,147],[660,82,660,280],[660,147,746,75],[518,132,805,132]][index];
+  const [a,b,d,e]=ends;
+  const gradient=c.createLinearGradient(a,b,d,e);
+  gradient.addColorStop(0,'#b63b20');gradient.addColorStop(.5,'#ffb83c');gradient.addColorStop(1,'#dc4331');
+  c.lineCap='round';c.strokeStyle=gradient;c.lineWidth=10;
+  const part=Math.min(1,(t*f.lines.length-phase)*1.6);
+  c.beginPath();c.moveTo(a,b);
+  for(let j=1;j<=60;j++){
+   const r=part*j/60;c.lineTo(a+(d-a)*r,b+(e-b)*r+(index===3?112*Math.sin(Math.PI*r):0))
+  }
+  c.stroke();dot(a,b,8,ink);dot(d,e,8,ink);c.shadowColor='transparent';
+  txt(f.action+'  '+f.labels[index],660,329,29,ink,472)
+ }
+ c.restore()
+}
+function show(host,blocks,canvas){
+ host.replaceChildren();
+ const make=(p,tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;p.append(el);return el};
+ const play=block=>window.playDocument(plan(blocks,block,canvas));
+ const buttons=[];
+ for(const block of blocks){
+  const {type,marker,text}=block;
+  const row=make(host,type==='teacher_note'?'aside':'div','','docRow para13');row.dataset.type=type;
+  make(row,'strong',names[type]+(marker?' '+marker+'.':''));
+  make(row,type==='heading'?'h4':'span',text);
+  if(type==='heading'||type==='teacher_note')continue;
+  const btn=make(row,'button',tr('Play','चलाएँ','ಆಡಿಸಿ','இயக்கு')+(marker?' '+marker:''),'outline');
+  btn.type='button';btn.onclick=()=>play(block);buttons.push(btn);
+  const s=scene(block);
+  if(s.topic)window.schoolStatus12?.then(status=>{
+   if(!row.isConnected||status?.primary!=='gemini')return;
+   const ai=make(row,'button','Gemini · '+s.topic,'outline');ai.type='button';
+   ai.title='Generate from a preset topic only. Your page stays on this device.';
+   ai.onclick=async()=>{
+    const language=lang;ai.disabled=true;
+    try{
+     // Only allowlisted topic names leave the browser. Never send document text or pixels.
+     const question='Explain '+s.topic+' using '+s.lines.join(', ')+' lines. Give one visual example in short sentences.';
+     const res=await fetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({lesson:true,language,profile:schoolMode(),question}),signal:AbortSignal.timeout(18000)});
+     if(!res.ok)throw Error(res.status);
+     const data=await res.json(),lines=data.scenes?.map(v=>v.narration_female)||data.steps;
+     if(!Array.isArray(lines)||!lines.length||!lines.every(v=>typeof v==='string'&&v.trim()&&v.length<=400))throw Error();
+     block.ai={language,lines:lines.slice(0,3)};ai.textContent='Gemini · Ready'
+    }catch{delete block.ai;ai.textContent='Local lesson · Retry Gemini'}
+    finally{ai.disabled=false}
+    if(row.isConnected&&language===lang&&!$('player').open)play(block)
+   }
+  })
+ }
+ return buttons
+}
+function studentText(blocks){
+ return blocks.filter(b=>b.type!=='teacher_note').map(b=>(b.marker?b.marker+'. ':'')+b.text).join('\n\n')
+}
+window.documentLesson={pdfRows,scanRows,parse,show,plan,draw,studentText};
+})();
+
+;
 (()=>{
 const add=(p,t,s='',c='')=>{const e=document.createElement(t);e.className=c;e.textContent=s;p.append(e);return e};
 const button=(p,s,f,c='outline')=>{const b=add(p,'button',s,c);b.type='button';b.onclick=f;return b};
@@ -1739,8 +1976,9 @@ window.filmButton=(el,title,lines,key,lesson)=>{
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
  button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson),'primary film6')
 };
-function movie(sourceTitle,lines,key,lesson){
- const plan=planMovie(sourceTitle,lines,key,lesson);
+window.playDocument=plan=>movie(null,null,null,null,plan);
+function movie(sourceTitle,lines,key,lesson,documentPlan){
+ const plan=documentPlan||planMovie(sourceTitle,lines,key,lesson);
  const title=plan.heading,scenes=plan.frames.map(f=>f.text);
  if(!scenes.length)return;
  const easy=schoolMode()===1;
@@ -1752,7 +1990,7 @@ function movie(sourceTitle,lines,key,lesson){
  const caption=add(box,'p'),bar=add(box,'progress'),tools=add(box,'div','','links'),msg=add(box,'small');
  bar.max=scenes.length;bar.ariaLabel='Video progress';
  const reduce=$('still').checked||matchMedia('(prefers-reduced-motion: reduce)').matches;
- let frame,i=0,pos=0,last=performance.now(),running=!reduce,rate=schoolMode()===1?.75:1,rec,stream,discard=false;
+ let frame,i=plan.start||0,pos=0,last=performance.now(),running=!reduce,rate=schoolMode()===1?.75:1,rec,stream,discard=false;
  const ink='#e8f1ff',green='#73ead7',gold='#ffd582',red='#ff919f',violet='#ad9dff';
  const txt=(s,x,y,size,color=ink,max=865)=>{ctx.fillStyle=color;ctx.font='bold '+size+'px "DM Sans","DevaEight",sans-serif';ctx.textAlign='center';ctx.fillText(s,x,y,max)};
  const line=(x,y,X,Y,c,w=5)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
@@ -1764,7 +2002,8 @@ function movie(sourceTitle,lines,key,lesson){
  box.dataset.scene=current.kind;
  const g=ctx.createLinearGradient(0,0,0,354);g.addColorStop(0,modern?'#edfaff':'#163559');g.addColorStop(1,modern?'#d3eee9':'#244772');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
  txt(current.kind==='story'||!modern?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
- if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
+ if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy});
+ else if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
  else if(lesson)window.drawChapter({...lesson,lines:scenes},i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
  else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
  else if(window.paint7?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet})){}
@@ -1879,7 +2118,7 @@ function movie(sourceTitle,lines,key,lesson){
  }
  function tick(now){
  if(!$('player').open||!box.isConnected){stop();return}
- if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(easy&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
+ if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if((easy||documentPlan&&plan.frames[i].block!==plan.frames[i+1].block)&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
  last=now
  }
  stop=()=>{clearInterval(frame);hush();discard=true;if(rec?.state==='recording')rec.stop();stop=()=>{}};
@@ -1926,15 +2165,28 @@ window.deviceAnswer=async(q,el,seq)=>{
  output(el,'On-device explanation',text.split(/(?<=[.!?।])\s+|\n+/).filter(Boolean),'Experimental Qwen 0.5B · Check facts with a teacher');return true
 };
 window.pages7=(host,pg,pdf,numbered=!!pdf)=>{
- let n=0;const panel=add(host,'section','','pages7'),bar=add(panel,'div','','links'),view=add(panel,'p');
- const paper=add(panel,'div');bar.after(paper);let ticket=0;
+ let n=0;const panel=add(host,'section','','pages7'),bar=add(panel,'div','','links'),view=add(panel,pdf?'div':'p');
+ const paper=add(panel,'div');bar.after(paper);let ticket=0,active;
  async function paint(j){
-  const id=++ticket;paper.replaceChildren();if(!pdf)return;
+  const id=++ticket;active=null;paper.replaceChildren();if(!pdf)return;
   try{
    const page=await pdf.getPage(j+1);if(id!==ticket||!paper.isConnected)return;
    const raw=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2,1500/Math.max(raw.width,raw.height))});
    const canvas=add(paper,'canvas');canvas.width=viewport.width;canvas.height=viewport.height;canvas.style.width='100%';canvas.style.height='auto';canvas.ariaLabel='Original PDF page '+(j+1);
-   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise
+   await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+   if(id!==ticket||!panel.isConnected)return;
+   let rows=documentLesson.pdfRows((await page.getTextContent().catch(()=>({items:[]}))).items,viewport);
+   if(!rows.some(r=>r.text.length>3&&!/^reprint/i.test(r.text))){
+    try{rows=await scanPrint(canvas,msg=>{if(id===ticket)found.textContent=msg})}
+    catch{if(id===ticket)found.textContent='Unable to read this scan.';return}
+    if(id!==ticket||!panel.isConnected)return;
+    found.textContent=''
+   }
+   const blocks=documentLesson.parse(rows,canvas,j+1);
+   if(!blocks.length)return;
+   active={blocks,canvas};
+   pg[j]=documentLesson.studentText(blocks);
+   view.replaceChildren();actions.replaceChildren();pageActions()
   }catch{if(id===ticket)paper.textContent='Could not render this page. Try the text below.'}
  }
  const unit=numbered?'Page ':'Section ';const prev=btn(bar,numbered?'Previous page':'Previous section',()=>show(n-1)),sel=add(bar,'select'),next=btn(bar,numbered?'Next page':'Next section',()=>show(n+1));
@@ -1953,9 +2205,20 @@ window.pages7=(host,pg,pdf,numbered=!!pdf)=>{
   jump.onchange=()=>{if(jump.value!=='')show(+jump.value);jump.value=''}
  }
  const actions=add(panel,'div','','links');
- function show(j){pause();zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
- if(pg[n]){window.paragraphs13(view,actions,pg[n]);window.answerSigns10?.(actions,unit+(n+1),[pg[n]]);btn(actions,'Explain this page',()=>{nav('book');resetDoc();putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
- filmButton(actions,unit+(n+1),[pg[n]],'page')}}
+ function show(j){pause();found.textContent='';zoom=false;n=j;paint(j);prev.disabled=!j;next.disabled=n===pg.length-1;sel.value=n;view.textContent=pg[n]||'No selectable text on this page.';view.scrollTop=0;actions.replaceChildren();
+ if(pg[n]){if(pdf)window.paragraphs13(view,actions,pg[n]);else pageActions()}}
+ function pageActions(){
+ if(active){
+  documentLesson.show(view,active.blocks,active.canvas);
+  window.paragraphs13(view,actions,pg[n],active.blocks)
+ }
+ else window.paragraphs13(view,actions,pg[n]);
+ const student=active?active.blocks.filter(b=>b.type!=='teacher_note').map(b=>b.text):[pg[n]];
+ if(student.length)window.answerSigns10?.(actions,unit+(n+1),student);btn(actions,'Explain this page',()=>{nav('book');resetDoc();if(active)showDocument(active.blocks,active.canvas);else putText(pg[n]);$('text').dataset.document='page';respond('text','response')},true);
+ if(active){
+  const first=active.blocks.find(b=>!['teacher_note','heading'].includes(b.type));
+  if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas)),true)
+ }else filmButton(actions,unit+(n+1),[pg[n]],'page')}
  show(0)
 };
 
@@ -2894,11 +3157,11 @@ window.pageText13=items=>{
  }
  return text.trim()
 };
-window.paragraphs13=(view,actions,text)=>{
- const list=text.split(/\n\s*\n/).filter(s=>s.trim());
- if(list.length<2)list.splice(0,list.length,...text.split(/(?<=[.!?।])\s+/).filter(Boolean));
- view.replaceChildren();
- const rows=list.map(s=>add(view,'span',s,'para13'));
+window.paragraphs13=(view,actions,text,blocks)=>{
+ const list=blocks?blocks.map(b=>b.text):text.split(/\n\s*\n/).filter(s=>s.trim());
+ if(!blocks&&list.length<2)list.splice(0,list.length,...text.split(/(?<=[.!?।])\s+/).filter(Boolean));
+ if(!blocks)view.replaceChildren();
+ const rows=blocks?[...view.children]:list.map(s=>add(view,'span',s,'para13'));
  let i=0;
  const prev=button(actions,'← ¶',()=>go(i-1)),count=add(actions,'small'),next=button(actions,'¶ →',()=>go(i+1));
  prev.ariaLabel='Previous paragraph';next.ariaLabel='Next paragraph';
@@ -2908,7 +3171,7 @@ window.paragraphs13=(view,actions,text)=>{
   count.textContent=(i+1)+' / '+rows.length;
   view.scrollTop=0;if(rows[i])view.scrollTop=rows[i].getBoundingClientRect().top-view.getBoundingClientRect().top-12
  }
- rows.forEach((row,j)=>row.onclick=()=>{if(getSelection()?.isCollapsed)go(j)});
+ rows.forEach((row,j)=>row.onclick=e=>{if(!e.target.closest('button')&&getSelection()?.isCollapsed)go(j)});
  button(actions,tr('Listen','सुनें','ಕೇಳಿ','கேள்'),()=>{
   if(fits(list[i],lang))listenChapter([list[i]]);else toast(unavailable())
  });
