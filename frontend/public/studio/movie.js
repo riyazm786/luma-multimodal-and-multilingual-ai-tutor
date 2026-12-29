@@ -7,11 +7,15 @@ $('player').addEventListener('close',()=>stop());
 window.filmButton=(el,title,lines,key,lesson)=>{
  const provider=el.dataset?.lessonProvider;
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
- button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson,null,provider),'primary film6')
+ button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=> {
+  if(!lesson?.catalogTopic)return movie(title,lines,key,lesson,null,provider);
+  const plan=planMovie(title,lines,key,lesson);
+  storyboard.play({...plan,catalogTopic:lesson.catalogTopic,pageIndex:0,activeBlockId:0},p=>movie(title,lines,key,lesson,null,provider,p))
+ },'primary film6')
 };
 window.playChapterText=(title,text)=>movie(title,[text],"page");
-window.playDocument=plan=>movie(null,null,null,null,plan);
-window.playEasyCard=plan=>movie(null,null,null,null,null,null,plan);
+window.playDocument=plan=>storyboard.play(plan,p=>movie(null,null,null,null,p));
+window.playEasyCard=plan=>storyboard.play(plan,p=>movie(null,null,null,null,null,null,p));
 function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  const plan=easyPlan||documentPlan||planMovie(sourceTitle,lines,key,lesson);
  const title=plan.heading,scenes=plan.frames.map(f=>f.text);
@@ -35,6 +39,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
   const provider=check.open&&!quizFromModel()?'Fallback':f.provider||lesson?.provider||origin;
   const source=['gemini','vertex','Gemini'].includes(provider)?'Gemini':provider==='local'?'Ollama':'Fallback';
   badge.textContent=tr('Scene','दृश्य','ದೃಶ್ಯ','காட்சி')+': '+type+' · '+tr('Source','स्रोत','ಮೂಲ','ஆதாரம்')+': '+source+' · '+tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+(ref?.page||1)+'/'+(ref?.totalPages||1);
+  badge.title=source==='Fallback'?f.reason||'Local lesson':'';
   badge.dataset.type=type;badge.dataset.source=source;box.dataset.sceneType=type;
   const quiz=lesson?.quiz||plan.quiz;
   const litmus=f.kind==='indicator';
@@ -51,13 +56,15 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  const line=(x,y,X,Y,c,w=5)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
  const dot=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
  const boxy=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ const paintSVG=storyboard.painter(ctx,cv);
  function draw(t){
  const s=caption.textContent,a=reduce?1:Math.min(t*1.6,1),u=1-(1-a)**3;
  const current=plan.frames[i],modern=!plan.model;
  box.dataset.scene=current.kind;
  const g=ctx.createLinearGradient(0,0,0,354);g.addColorStop(0,modern?'#edfaff':'#163559');g.addColorStop(1,modern?'#d3eee9':'#244772');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
  txt(!documentPlan&&(current.kind==='story'||!modern)?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
- if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy},angle,control);
+ if(current.svg_markup)paintSVG(current,reduce?1:t,txt);
+ else if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy},angle,control);
  else if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
  else if(lesson)window.drawChapter({...lesson,lines:scenes},i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
  else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
@@ -85,7 +92,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  }
  let angle=0,questionBox,toggleNames;
  let sound=true,source=null,serial=0,waiting=false,dest=null,duration=0,spoken=null;
- const len=()=>duration||Math.max(3200,scenes[i].length*83);
+ const len=()=>duration||plan.frames[i].duration_ms||Math.max(3200,scenes[i].length*83);
  const audio=()=>lumaAudio();
  const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
@@ -95,11 +102,11 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  hush();if(!running||!sound)return;
  const ticket=serial;waiting=true;msg.textContent=tr('Preparing narration…','आवाज़ तैयार हो रही है…','ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…','குரல் தயாராகிறது…');
  try{
- if(!rec&&preferredVoice(true)){pos=0;return deviceSpeech(ticket)}
+ if(!rec&&preferredVoice(true)){if(!plan.frames[i].svg_markup)pos=0;return deviceSpeech(ticket)}
  const ctx=audio(),buf=await speakFrame(caption.textContent);
  if(ticket!==serial)return;
  if(ctx.state!=='running')throw Error();
- duration=Math.max(2200,buf.duration*1000+270);source=ctx.createBufferSource();source.buffer=buf;
+ duration=Math.max(plan.frames[i].duration_ms||2200,buf.duration*1000+270);source=ctx.createBufferSource();source.buffer=buf;
  source.playbackRate.value=rate;source.connect(ctx.destination);if(dest)source.connect(dest);
  source.start(0,Math.min(pos/1000,buf.duration));last=performance.now();waiting=false;msg.textContent=rec?'Recording narration and captions. Keep this tab visible.':tr('Narration on','आवाज़ चालू','ಧ್ವನಿ ಆನ್','ஒலி இயங்குகிறது');
  if(i+1<scenes.length)speakFrame(scenes[i+1]).catch(()=>{})
@@ -116,7 +123,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  if(window.speechSynthesis&&chosen){
  if(chosen)msg.textContent=chosen.name;
  spoken=new SpeechSynthesisUtterance(caption.textContent);spoken.lang=locale();if(chosen){spoken.voice=chosen;spoken.pitch=1.04}spoken.rate=rate*.91;
- spoken.onend=()=>{if(ticket===serial){spoken=null;pos=len()}};
+ spoken.onend=()=>{if(ticket===serial){spoken=null;if(!plan.frames[i].svg_markup)pos=len()}};
  spoken.onerror=()=>{if(ticket===serial){spoken=null;msg.textContent='Voice unavailable. Captions are on.'}};
  speechSynthesis.speak(spoken)
  }else msg.textContent=tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்')
@@ -173,7 +180,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  }
  function tick(now){
  if(!$('player').open||!box.isConnected){stop();return}
- if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if((easy||documentPlan&&plan.frames[i].block!==plan.frames[i+1].block)&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
+ if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(((easy&&!plan.frames[i].svg_markup)||documentPlan&&plan.frames[i].block!==plan.frames[i+1].block)&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
  last=now
  }
  stop=()=>{clearInterval(frame);hush();discard=true;if(rec?.state==='recording')rec.stop();stop=()=>{}};

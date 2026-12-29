@@ -69,3 +69,5 @@
 
 .easyExamples.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .easyLesson .easyIdea,.easyLesson p strong{color:#103454}
+
+.easyLesson .easyFact{margin:.65rem 0;padding:.55rem;background:#fff;border-left:4px solid #087b70;font-weight:700;text-align:center;overflow-wrap:anywhere}

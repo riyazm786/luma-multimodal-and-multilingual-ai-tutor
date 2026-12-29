@@ -170,5 +170,34 @@ def test_easy_card(site, monkeypatch):
     fields = dict(lesson=True, profile=1, easy_card=True)
     card = ask(site, **fields).json()["card"]
     assert card["visual"] == data["labels"] and card["examples"] == data["examples"]
+    prompts = []
+    monkeypatch.setattr(school, "google_infer", lambda p: prompts.append(json.loads(p["prompt"])) or data)
+    for page, block in [(1, 0), (1, 5), (1, 0)]:
+        assert ask(site, pageIndex=page, activeBlockId=block, **fields).status_code == 200
+    assert [(p["pageIndex"], p["activeBlockId"]) for p in prompts] == [(1, 0), (1, 5)]
+    data["assessment"] = [{"prompt": "Choose the word.", "hint": "Look again."}] * 5
+    easy = ask(site, difficultyLevel="easy", **fields).json()["card"]["assessment"]
+    assert easy["level"] == "easy" and len(easy["items"]) == 5
+    data["assessment"][0]["prompt"] = "too long " * 4
+    assert "assessment" not in ask(site, difficultyLevel="gentle", **fields).json()["card"]
     data["big_idea"] = "long " * 13
     assert ask(site, question="A different topic", **fields).status_code == 503
+
+
+def test_storyboard(site, monkeypatch):
+    educator(site, monkeypatch)
+    calls = []
+    def generate(payload):
+        calls.append(payload)
+        return {"title": "Motion", "scene_type": "physics_motion", "beats": [
+            dict(caption="The ball moves.", highlight_label="ball", duration_ms=4200, sound_cue="none",
+                 svg_markup=f'<svg viewBox="0 0 640 300"><script>bad()</script><circle r="{i+1}" onclick="bad()" fill="url(http://bad)" class="slide"/></svg>')
+            for i in range(4)]}
+    monkeypatch.setattr(school, "google_infer", generate)
+    for page, block in [(0,0),(0,0),(1,0),(1,1)]:
+        response = ask(site, lesson=True, storyboard=True, docHash="a"*64, pageIndex=page, activeBlockId=block)
+        assert response.status_code == 200, response.text
+        assert "bad" not in response.text and "slide" in response.text
+    assert len(calls) == 3
+    monkeypatch.setattr(school, "google_infer", lambda payload: {})
+    assert ask(site, lesson=True, storyboard=True, docHash="b"*64).status_code == 502

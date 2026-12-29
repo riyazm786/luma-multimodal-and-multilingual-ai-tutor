@@ -10,9 +10,10 @@ from pathlib import Path
 from collections import deque, OrderedDict
 from threading import Lock
 from time import monotonic
-from . import lesson_cache
+from . import lesson_cache, storyboard
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
+from typing import Literal
 
 router = APIRouter()
 LANGS = ("English", "Hindi", "Kannada", "Tamil")
@@ -21,7 +22,14 @@ CUES = ("plant", "water", "space", "count", "book", "energy", "animal", "sound",
 
 class SchoolQuestion(BaseModel):
     lesson: bool = False
+    storyboard: bool = False
+    docHash: str = Field(default="", pattern="^[a-f0-9]{64}$")
     easy_card: bool = False
+    # Included in both model_dump cache keys and the Gemini prompt.
+    pageIndex: int = Field(default=0, ge=0)
+    activeBlockId: int = Field(default=0, ge=0)
+    assessmentTopic: Literal["white powder", "magnesium ribbon", "chemical equation", "electric circuit"] | None = None
+    difficultyLevel: Literal["standard", "easy", "gentle"] | None = None
     question: str = Field(min_length=1, max_length=600)
     language: int = Field(ge=0, le=3)
     context: str = Field(default="", max_length=300)
@@ -149,6 +157,8 @@ def google_infer(payload, express=False):
         body = {"systemInstruction":{"parts":[{"text":payload["system"]}]},
                 "contents":[{"role":"user","parts":[{"text":payload["prompt"]}]}],
                 "generationConfig":{"temperature":0.15,"responseMimeType":"application/json","maxOutputTokens":1800}}
+        if payload.get("storyboard"):
+            body["generationConfig"].update(responseSchema=storyboard.SCHEMA, maxOutputTokens=12288)
         path = f"{prefix}{model}:generateContent"
         headers = {"Content-Type": "application/json"}
         if express:
@@ -273,7 +283,9 @@ def _school_help(q, request):
     model = {"gemini":gemini_model(), "local":os.getenv("OLLAMA_MODEL", "qwen2.5:3b"),
              "vertex":os.getenv("LUMA_VERTEX_MODEL")}[provider]
     path = lesson_cache.lesson_path(q, provider, model)
-    saved = lesson_cache.read(path)
+    if q.storyboard and (provider != "gemini" or not path or not q.docHash):
+        raise HTTPException(422, "Storyboard requires Gemini and a document identifier.")
+    saved = lesson_cache.read(path, q.storyboard)
     if saved:
         return saved
     style = ("Use visual comparisons and explain without depending on sound. ",
@@ -299,11 +311,34 @@ def _school_help(q, request):
             raise HTTPException(422, "Easy cards require a Gemini easy lesson.")
         system += (
             " Also include big_idea (one plain sentence, at most 12 words), examples "
-            "(3 or 4 everyday examples, at most 8 words each), and keywords "
+            "(2 to 4 examples tied to the given focus, at most 8 words each), and keywords "
             '(2 or 3 objects {"term":"...", "definition":"..."} with short, simple definitions). '
+            "Focus the idea and quiz on the named concept. The page and block numbers are identifiers only. "
             "Use the three labels for a before, change, after diagram. Use at most four words per label. "
             "Keep quiz choices short. Do not instruct learners to perform experiments.")
+        if q.difficultyLevel:
+            limit = {"standard": 12, "easy": 8, "gentle": 5}[q.difficultyLevel]
+            system += (
+                ' Add "assessment": [{"prompt":"...", "hint":"..."}] with five different localized questions '
+                'in order: missing word, yes/no (do two words occur together in this order?), '
+                'tap to match each word to its next word, missing word, yes/no. '
+                'The reader displays the actual text and choices below each question. '
+                'Never supply page text, examples, facts or answers in these prompts or hints. '
+                f'Use simple words and at most {limit} words per prompt or hint.')
+            if q.assessmentTopic:
+                first, second = q.assessmentTopic.split()
+                system += (
+                    f' Replace only the first prompt with a comprehension question about {second}. '
+                    f'The answer must be {first} translated into the requested language. Never include the answer.')
     try:
+        if q.storyboard:
+            try:
+                board = storyboard.validate(google_infer({"storyboard": True,
+                    "system": storyboard.PROMPT.format(LANGS[q.language]), "prompt": q.model_dump_json()}))
+            except (KeyError, IndexError, TypeError, ValueError, RecursionError):
+                raise HTTPException(502, "Gemini storyboard parse error: invalid JSON, beats or SVG.") from None
+            lesson_cache.save(path, board)
+            return board
         adapter = {"vertex": vertex_infer, "gemini": google_infer, "local": infer}[provider]
         result = adapter({"model": os.getenv("OLLAMA_MODEL", "qwen2.5:3b"), "stream": False, "format": "json",
                         "system": system, "prompt": q.model_dump_json(),
@@ -358,7 +393,7 @@ def _school_help(q, request):
                     return value.strip()
 
                 examples, words = result.get("examples"), result.get("keywords")
-                if (not isinstance(examples, list) or len(examples) not in (3, 4)
+                if (not isinstance(examples, list) or len(examples) not in (2, 3, 4)
                         or not isinstance(words, list) or len(words) not in (2, 3)
                         or not all(isinstance(w, dict) for w in words)):
                     raise ValueError()
@@ -370,6 +405,16 @@ def _school_help(q, request):
                                  for w in words],
                     "quiz": response["quiz"],
                 }
+                items = result.get("assessment")
+                if q.difficultyLevel and isinstance(items, list) and len(items) == 5:
+                    try:
+                        response["card"]["assessment"] = {
+                            "level": q.difficultyLevel,
+                            "items": [{"prompt": short(x["prompt"], limit), "hint": short(x["hint"], limit)}
+                                      for x in items],
+                        }
+                    except (ValueError, TypeError, KeyError):
+                        pass  # Preserve the lesson and use on-device question prompts.
             lesson_cache.save(path, response)
         if cache_key:
             with _lock:

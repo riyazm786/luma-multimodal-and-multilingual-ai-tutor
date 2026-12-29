@@ -53,7 +53,10 @@ const fs=require('node:fs'),path=require('node:path');
    let sent;
    await p.route('**/api/school-help',r=>{
     sent=r.request().postDataJSON();
-    return r.fulfill({json:{scenes:[{narration_female:'Look for a straight vertical line.'}]}})
+    return r.fulfill({json:{provider:'gemini',title:'Lines',scene_type:'math_visual',beats:Array.from({length:4},(_,i)=>({
+     caption:'Look for a straight vertical line.',highlight_label:'vertical',duration_ms:4100,sound_cue:'none',
+     svg_markup:'<svg viewBox="0 0 640 300"><script>bad()</script><path class="draw" onclick="bad()" fill="url(http://bad)" stroke="blue" d="M300 20V'+(200+i)+'"/></svg>'
+    }))}})
    });
    await p.evaluate(()=>{
     window.schoolStatus12=Promise.resolve({primary:'gemini'});
@@ -61,8 +64,10 @@ const fs=require('node:fs'),path=require('node:path');
    });
    await p.locator('#docBlocks button:text("Gemini")').first().click();
    await p.waitForSelector('#player[open]');
-   assert.equal(sent.question,'Explain lines in yoga poses using vertical lines. Give one visual example in short sentences.');
-   assert.deepEqual(Object.keys(sent).sort(),['language','lesson','profile','question']);
+   assert.equal(sent.question,'lines in yoga poses using vertical lines');
+   assert.equal(sent.storyboard,true);
+   assert.match(sent.docHash,/^[a-f0-9]{64}$/);
+   assert.doesNotMatch(await p.evaluate(()=>storyboard.sanitize('<svg viewBox="0 0 640 300"><script>bad()</script><circle r="10" fill="url(http://bad)" onclick="bad()"/></svg>')),/bad/);
    await p.locator('#player').getByText('Next',{exact:true}).click();
    assert.match(await p.locator('#player .cinema6 p').innerText(),/straight vertical/);
    assert.equal(await p.locator('#player .sceneBadge').getAttribute('data-source'),'Gemini');

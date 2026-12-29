@@ -69,6 +69,7 @@ const pdfPaging=(()=>{
      }
      item.rows=rows;
      const blocks=documentLesson.parse(rows,canvas,index+1,doc.numPages);
+     blocks.docHash=state.docHash;
      entry={blocks,text:documentLesson.studentText(blocks),rawText:rows.map(r=>r.text).join('\n'),rows}
     }
    }finally{page.cleanup()}
@@ -80,10 +81,11 @@ const pdfPaging=(()=>{
  return {open,load,select,state:doc=>sessions.get(doc)}
 })();
 let currentPage,explainPages=false;
-function showDocument(blocks,canvas){
+function showDocument(blocks,canvas,imageHash){
  putText('');
- currentPage={blocks,canvas,variant:lang+'-'+schoolMode(),value:$('text').value};
+ currentPage={blocks,canvas,assessment:pdfDoc?{docHash:pdfPaging.state(pdfDoc).docHash,go:n=>scan(()=>pdfPage(n))}:{docHash:imageHash},variant:lang+'-'+schoolMode(),value:$('text').value};
  const view=$('docBlocks'),actions=$('docActions');
+ blocks.docHash=currentPage.assessment.docHash;
  actions.replaceChildren();documentLesson.show(view,blocks,canvas);view.scrollTop=0;
  if(blocks.length){
   const signs=document.createElement('span');
@@ -126,7 +128,11 @@ function preview(){
  $('pages').textContent=pdfDoc?'Page '+pageNum+' of '+pdfDoc.numPages:''
 }
 async function extract(){
- preview();showDocument(documentLesson.parse(await scanPrint(paper),paper,pageNum),paper)
+ preview();
+ const rows=await scanPrint(paper);
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));
+ const hash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+ showDocument(documentLesson.parse(rows,paper,pageNum),paper,hash)
 }
 async function scanPrint(canvas,progress=report,ocr="eng"){
  const path=new URL('./reader/',document.baseURI).href;
@@ -142,7 +148,7 @@ async function scanPrint(canvas,progress=report,ocr="eng"){
 async function pdfPage(n){
  const doc=pdfDoc,index=n-1;
  pdfPaging.select(doc,index);pageNum=n;preview();
- currentPage=null;$('docBlocks').replaceChildren();$('docActions').replaceChildren();$('text').value='';
+ currentPage=null;$('response').replaceChildren();$('docBlocks').replaceChildren();$('docActions').replaceChildren();$('text').value='';
  paper.width=paper.height=1;
  const {blocks,canvas}=await pdfPaging.load(doc,index,report);
  if(doc!==pdfDoc||pageNum!==n)return;

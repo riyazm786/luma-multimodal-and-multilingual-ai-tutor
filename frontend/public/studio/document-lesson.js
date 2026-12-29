@@ -44,8 +44,9 @@ function parse(rows,canvas,page,totalPages=1){
  let prev,blank=true;
  for(const row of rows){
   const {y,h}=row;
-  const text=row.text.replace(/^(.*?)(?:\s+\1)+$/,'$1').replace(/\s+/g,' ').trim().replace(/\b([A-E])\s+([.)])/g,'$1$2');
-  if(!text){blank=true;continue}
+  // PDF shadow lettering can repeat several different titles on one baseline.
+  const text=row.text.replace(/\b((?:Activity|Figure|Chapter|Section)\s+\d+(?:\.\d+)*)(?:\s+\1(?!\d|\.\d))+/gi,'$1').replace(/^(.*?)(?:\s+\1)+$/,'$1').replace(/\s+/g,' ').trim().replace(/\b([A-E])\s+([.)])/g,'$1$2');
+  if(!text||y>.92&&/^(?:\d+\s+Science|Chemical Reactions and Equations\s+\d+)$/i.test(text)){blank=true;continue}
   if(/^Curiosity \||^reprint\s+\d{4}/i.test(text)||(/^\d+$/.test(text)&&(y<.1||y>.92)))continue;
   const gap=blank||y-prev?.y>1.65*Math.max(prev?.h||0,h);
   const tint=shaded(row);
@@ -59,6 +60,7 @@ function parse(rows,canvas,page,totalPages=1){
    else if(tint&&((last?.type==='teacher_note'&&!gap)||/^(?:Guide|Invite|Help|Tell|Remind) (?:the )?(?:class|students|children|learners)\b/i.test(piece)))type='teacher_note';
    else if(/^(let us (?:do|play|try|learn|discuss)|activity\b|project work|chapter \d|section \d|\d+\.\d+\s+\p{L})/iu.test(piece)||h>median*1.18&&piece.length<95)type='heading';
    else if((tint&&(gap||h<median*.9||/^[A-Z]/.test(piece))&&h<=median*1.05&&/\p{L}{3}/u.test(piece))||(last?.type==='teacher_note'&&!gap&&!prev.tint&&h<=prev.h*1.1))type='teacher_note';
+   if(type==='heading'&&last?.type===type&&last.text===piece){last.bottom=y;continue}
    const tail=!item&&last&&((!type&&!gap&&last.type!=='heading'&&last.type!=='teacher_note')||
     (type==='teacher_note'&&last.type===type&&!gap)||(!last.text&&!type));
    if(tail){
@@ -118,12 +120,11 @@ function plan(blocks,start,canvas,resume=false){
   const heading=(block.marker?activity:tr('Page','पृष्ठ','ಪುಟ','பக்கம்'))+' · '+block.page;
   // Keep the page artwork, but teach the concept with the same diagrams as typed lessons.
   if(!s.lines.length){
-   const ai=block.ai?.language===lang?block.ai:null;
    const concept=routeConcept(block.text,block.context);
    const sequence=['reveal','indicator','growth'].includes(concept);
-   const visuals=planMovie(block.context||'',ai?ai.lines:sequence?[block.text.replace(/[.!?।]+/g,' ')]:[block.text],'page',ai).frames;
-   if(!ai&&block.type==='figure_caption'&&visuals.length>1)visuals.splice(0,visuals.length-1);
-   if(!ai&&concept==='indicator'&&visuals.length===3){
+   const visuals=planMovie(block.context||'',sequence?[block.text.replace(/[.!?।]+/g,' ')]:[block.text],'page').frames;
+   if(block.type==='figure_caption'&&visuals.length>1)visuals.splice(0,visuals.length-1);
+   if(concept==='indicator'&&visuals.length===3){
     const action=labAction(block.text);
     if(action){
      visuals.splice(1);visuals[0].labIcon=action[0];visuals[0].text=action[1]
@@ -134,7 +135,7 @@ function plan(blocks,start,canvas,resume=false){
    if(s.scene_3d_preset!=='split_compare_3d'||visuals.some(v=>v.kind!=='story')){
     for(const v of visuals){
      const lines=shortNarration([v.text],limit);
-     for(const line of lines)frames.push({...s,...v,provider:ai?'Gemini':'Fallback',diagram:true,scene_3d_preset:v.kind,
+     for(const line of lines)frames.push({...s,...v,provider:'Fallback',diagram:true,scene_3d_preset:v.kind,
       heading:prefix+v.heading,text:prefix+line,narration_bullets:lines})
     }
     continue
@@ -147,12 +148,12 @@ function plan(blocks,start,canvas,resume=false){
    s.narration_bullets=[(cue?cue[lang]:tr('Find the lines','रेखाएँ खोजें','ಗೆರೆಗಳನ್ನು ಹುಡುಕಿ','கோடுகளைக் கண்டுபிடி'))+' — '+list+'.']
   }
   const local=shortNarration(s.narration_bullets,limit);
-  const bullets=block.ai?.language===lang?local.concat(shortNarration(block.ai.lines,limit)):local;
-  bullets.forEach((line,step)=>frames.push({...s,provider:step>=local.length?'Gemini':'Fallback',narration_bullets:bullets,kind:s.scene_3d_preset,heading,
+  const bullets=local;
+  bullets.forEach((line,step)=>frames.push({...s,provider:'Fallback',narration_bullets:bullets,kind:s.scene_3d_preset,heading,
    text:prefix+line,labels:labels(),step,source:block.text}))
  }
  const saved=resume?framePositions.get(blocks):undefined;
- return {frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
+ return {docHash:blocks.docHash,pageIndex:start.page-1,activeBlockId:start.id,frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
 }
 function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
  const {top,bottom}=f.source_image_ref||{},ink='#143657',blue='#2666cd',green='#087866';
@@ -234,22 +235,7 @@ function show(host,blocks,canvas){
    if(!row.isConnected||status?.primary!=='gemini')return;
    const ai=make(row,'button','Gemini · '+s.topic,'outline');ai.type='button';
    ai.title='Generate from a preset topic only. Your page stays on this device.';
-   ai.onclick=async()=>{
-    const language=lang;ai.disabled=true;
-    try{
-     // Only allowlisted topic names leave the browser. Never send document text or pixels.
-     const question='Explain '+s.topic+(s.lines.length?' using '+s.lines.join(', ')+' lines':'')+'. Give one visual example in short sentences.';
-     const res=await fetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({lesson:true,language,profile:schoolMode(),question}),signal:AbortSignal.timeout(18000)});
-     if(!res.ok)throw Error(res.status);
-     const data=await res.json(),lines=data.scenes?.map(v=>v.narration_female)||data.steps;
-     if(!Array.isArray(lines)||!lines.length||!lines.every(v=>typeof v==='string'&&v.trim()&&v.length<=400))throw Error();
-     if(data.provider&&data.provider!=='gemini')throw Error();
-     block.ai={language,lines:lines.slice(0,3),scenes:data.scenes,generated:true};ai.textContent='Gemini · Ready'
-    }catch{delete block.ai;ai.textContent='Local lesson · Retry Gemini'}
-    finally{ai.disabled=false}
-    if(row.isConnected&&language===lang&&!$('player').open)play(block)
-   }
+   ai.onclick=()=>play(block)
   })
  }
  return buttons

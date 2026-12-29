@@ -15,13 +15,16 @@ def lesson_path(q, provider, model):
     return ROOT / (sha256(key).hexdigest() + ".json")
 
 
-def read(path):
+def read(path, animated=False):
     if path and path.is_file():
         try:
             lesson = json.loads(path.read_text("utf-8"))
+            if animated:
+                from .storyboard import validate
+                return {**validate(lesson), "cached": True}
             if isinstance(lesson, dict) and lesson.get("scenes") and lesson.get("quiz_mcq"):
                 return {**lesson, "cached": True}
-        except (ValueError, OSError):
+        except (ValueError, OSError, KeyError, TypeError, RecursionError):
             pass
 
 

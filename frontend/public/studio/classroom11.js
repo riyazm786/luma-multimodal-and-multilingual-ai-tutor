@@ -1606,6 +1606,7 @@ const pdfPaging=(()=>{
      }
      item.rows=rows;
      const blocks=documentLesson.parse(rows,canvas,index+1,doc.numPages);
+     blocks.docHash=state.docHash;
      entry={blocks,text:documentLesson.studentText(blocks),rawText:rows.map(r=>r.text).join('\n'),rows}
     }
    }finally{page.cleanup()}
@@ -1617,10 +1618,11 @@ const pdfPaging=(()=>{
  return {open,load,select,state:doc=>sessions.get(doc)}
 })();
 let currentPage,explainPages=false;
-function showDocument(blocks,canvas){
+function showDocument(blocks,canvas,imageHash){
  putText('');
- currentPage={blocks,canvas,variant:lang+'-'+schoolMode(),value:$('text').value};
+ currentPage={blocks,canvas,assessment:pdfDoc?{docHash:pdfPaging.state(pdfDoc).docHash,go:n=>scan(()=>pdfPage(n))}:{docHash:imageHash},variant:lang+'-'+schoolMode(),value:$('text').value};
  const view=$('docBlocks'),actions=$('docActions');
+ blocks.docHash=currentPage.assessment.docHash;
  actions.replaceChildren();documentLesson.show(view,blocks,canvas);view.scrollTop=0;
  if(blocks.length){
   const signs=document.createElement('span');
@@ -1663,7 +1665,11 @@ function preview(){
  $('pages').textContent=pdfDoc?'Page '+pageNum+' of '+pdfDoc.numPages:''
 }
 async function extract(){
- preview();showDocument(documentLesson.parse(await scanPrint(paper),paper,pageNum),paper)
+ preview();
+ const rows=await scanPrint(paper);
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));
+ const hash=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+ showDocument(documentLesson.parse(rows,paper,pageNum),paper,hash)
 }
 async function scanPrint(canvas,progress=report,ocr="eng"){
  const path=new URL('./reader/',document.baseURI).href;
@@ -1679,7 +1685,7 @@ async function scanPrint(canvas,progress=report,ocr="eng"){
 async function pdfPage(n){
  const doc=pdfDoc,index=n-1;
  pdfPaging.select(doc,index);pageNum=n;preview();
- currentPage=null;$('docBlocks').replaceChildren();$('docActions').replaceChildren();$('text').value='';
+ currentPage=null;$('response').replaceChildren();$('docBlocks').replaceChildren();$('docActions').replaceChildren();$('text').value='';
  paper.width=paper.height=1;
  const {blocks,canvas}=await pdfPaging.load(doc,index,report);
  if(doc!==pdfDoc||pageNum!==n)return;
@@ -3491,7 +3497,10 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
    if(hot)glow(x,y,125+bob);
    dot(x,y,86,hot?'#ffedbb':'#ffffff');
    if(j<2&&kind!=='acid')arrow(x+100,y,x+200,y,ease((t*3-j)*1.15));
-   if(kind==='reaction'){
+   if(kind==='reaction'&&frame.diagram){
+    const symbols=frame.diagram==='magnesium'?['Mg','🔥','MgO']:frame.diagram==='reaction'?['🔩','💧','🟤']:['①','②','③'];
+    label(symbols[j],x,y+18+(hot?bob:0),56,ink,145)
+   }else if(kind==='reaction'){
     // Two hydrogen pairs plus an oxygen pair regroup as two water molecules.
     for(const side of [-1,1]){
      const d=j===1?ease(t):j/2;
@@ -3713,8 +3722,9 @@ function parse(rows,canvas,page,totalPages=1){
  let prev,blank=true;
  for(const row of rows){
   const {y,h}=row;
-  const text=row.text.replace(/^(.*?)(?:\s+\1)+$/,'$1').replace(/\s+/g,' ').trim().replace(/\b([A-E])\s+([.)])/g,'$1$2');
-  if(!text){blank=true;continue}
+  // PDF shadow lettering can repeat several different titles on one baseline.
+  const text=row.text.replace(/\b((?:Activity|Figure|Chapter|Section)\s+\d+(?:\.\d+)*)(?:\s+\1(?!\d|\.\d))+/gi,'$1').replace(/^(.*?)(?:\s+\1)+$/,'$1').replace(/\s+/g,' ').trim().replace(/\b([A-E])\s+([.)])/g,'$1$2');
+  if(!text||y>.92&&/^(?:\d+\s+Science|Chemical Reactions and Equations\s+\d+)$/i.test(text)){blank=true;continue}
   if(/^Curiosity \||^reprint\s+\d{4}/i.test(text)||(/^\d+$/.test(text)&&(y<.1||y>.92)))continue;
   const gap=blank||y-prev?.y>1.65*Math.max(prev?.h||0,h);
   const tint=shaded(row);
@@ -3728,6 +3738,7 @@ function parse(rows,canvas,page,totalPages=1){
    else if(tint&&((last?.type==='teacher_note'&&!gap)||/^(?:Guide|Invite|Help|Tell|Remind) (?:the )?(?:class|students|children|learners)\b/i.test(piece)))type='teacher_note';
    else if(/^(let us (?:do|play|try|learn|discuss)|activity\b|project work|chapter \d|section \d|\d+\.\d+\s+\p{L})/iu.test(piece)||h>median*1.18&&piece.length<95)type='heading';
    else if((tint&&(gap||h<median*.9||/^[A-Z]/.test(piece))&&h<=median*1.05&&/\p{L}{3}/u.test(piece))||(last?.type==='teacher_note'&&!gap&&!prev.tint&&h<=prev.h*1.1))type='teacher_note';
+   if(type==='heading'&&last?.type===type&&last.text===piece){last.bottom=y;continue}
    const tail=!item&&last&&((!type&&!gap&&last.type!=='heading'&&last.type!=='teacher_note')||
     (type==='teacher_note'&&last.type===type&&!gap)||(!last.text&&!type));
    if(tail){
@@ -3787,12 +3798,11 @@ function plan(blocks,start,canvas,resume=false){
   const heading=(block.marker?activity:tr('Page','पृष्ठ','ಪುಟ','பக்கம்'))+' · '+block.page;
   // Keep the page artwork, but teach the concept with the same diagrams as typed lessons.
   if(!s.lines.length){
-   const ai=block.ai?.language===lang?block.ai:null;
    const concept=routeConcept(block.text,block.context);
    const sequence=['reveal','indicator','growth'].includes(concept);
-   const visuals=planMovie(block.context||'',ai?ai.lines:sequence?[block.text.replace(/[.!?।]+/g,' ')]:[block.text],'page',ai).frames;
-   if(!ai&&block.type==='figure_caption'&&visuals.length>1)visuals.splice(0,visuals.length-1);
-   if(!ai&&concept==='indicator'&&visuals.length===3){
+   const visuals=planMovie(block.context||'',sequence?[block.text.replace(/[.!?।]+/g,' ')]:[block.text],'page').frames;
+   if(block.type==='figure_caption'&&visuals.length>1)visuals.splice(0,visuals.length-1);
+   if(concept==='indicator'&&visuals.length===3){
     const action=labAction(block.text);
     if(action){
      visuals.splice(1);visuals[0].labIcon=action[0];visuals[0].text=action[1]
@@ -3803,7 +3813,7 @@ function plan(blocks,start,canvas,resume=false){
    if(s.scene_3d_preset!=='split_compare_3d'||visuals.some(v=>v.kind!=='story')){
     for(const v of visuals){
      const lines=shortNarration([v.text],limit);
-     for(const line of lines)frames.push({...s,...v,provider:ai?'Gemini':'Fallback',diagram:true,scene_3d_preset:v.kind,
+     for(const line of lines)frames.push({...s,...v,provider:'Fallback',diagram:true,scene_3d_preset:v.kind,
       heading:prefix+v.heading,text:prefix+line,narration_bullets:lines})
     }
     continue
@@ -3816,12 +3826,12 @@ function plan(blocks,start,canvas,resume=false){
    s.narration_bullets=[(cue?cue[lang]:tr('Find the lines','रेखाएँ खोजें','ಗೆರೆಗಳನ್ನು ಹುಡುಕಿ','கோடுகளைக் கண்டுபிடி'))+' — '+list+'.']
   }
   const local=shortNarration(s.narration_bullets,limit);
-  const bullets=block.ai?.language===lang?local.concat(shortNarration(block.ai.lines,limit)):local;
-  bullets.forEach((line,step)=>frames.push({...s,provider:step>=local.length?'Gemini':'Fallback',narration_bullets:bullets,kind:s.scene_3d_preset,heading,
+  const bullets=local;
+  bullets.forEach((line,step)=>frames.push({...s,provider:'Fallback',narration_bullets:bullets,kind:s.scene_3d_preset,heading,
    text:prefix+line,labels:labels(),step,source:block.text}))
  }
  const saved=resume?framePositions.get(blocks):undefined;
- return {frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
+ return {docHash:blocks.docHash,pageIndex:start.page-1,activeBlockId:start.id,frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
 }
 function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
  const {top,bottom}=f.source_image_ref||{},ink='#143657',blue='#2666cd',green='#087866';
@@ -3903,22 +3913,7 @@ function show(host,blocks,canvas){
    if(!row.isConnected||status?.primary!=='gemini')return;
    const ai=make(row,'button','Gemini · '+s.topic,'outline');ai.type='button';
    ai.title='Generate from a preset topic only. Your page stays on this device.';
-   ai.onclick=async()=>{
-    const language=lang;ai.disabled=true;
-    try{
-     // Only allowlisted topic names leave the browser. Never send document text or pixels.
-     const question='Explain '+s.topic+(s.lines.length?' using '+s.lines.join(', ')+' lines':'')+'. Give one visual example in short sentences.';
-     const res=await fetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({lesson:true,language,profile:schoolMode(),question}),signal:AbortSignal.timeout(18000)});
-     if(!res.ok)throw Error(res.status);
-     const data=await res.json(),lines=data.scenes?.map(v=>v.narration_female)||data.steps;
-     if(!Array.isArray(lines)||!lines.length||!lines.every(v=>typeof v==='string'&&v.trim()&&v.length<=400))throw Error();
-     if(data.provider&&data.provider!=='gemini')throw Error();
-     block.ai={language,lines:lines.slice(0,3),scenes:data.scenes,generated:true};ai.textContent='Gemini · Ready'
-    }catch{delete block.ai;ai.textContent='Local lesson · Retry Gemini'}
-    finally{ai.disabled=false}
-    if(row.isConnected&&language===lang&&!$('player').open)play(block)
-   }
+   ai.onclick=()=>play(block)
   })
  }
  return buttons
@@ -3927,6 +3922,253 @@ function studentText(blocks){
  return blocks.filter(b=>b.type!=='teacher_note').map(b=>(b.marker?b.marker+(b.marker==='•'?' ':'. '):'')+b.text).join('\n\n')
 }
 window.documentLesson={pdfRows,scanRows,parse,show,plan,draw,studentText};
+})();
+
+;
+// Keep first-try scores separate from practice. Store no document text or answers.
+window.pageAssessment=(()=>{
+const levels=['standard','easy','gentle'],memory=new Map();
+const fresh=()=>({difficultyLevel:'standard',consecutiveWeakPages:0,consecutiveStrongPages:0,
+ recentWrongCount:0,recent:[],lastPage:null,pages:{}});
+function load(key){
+ if(!memory.has(key)){
+  let data;
+  try{data=JSON.parse(localStorage.getItem(key))}catch{}
+  memory.set(key,levels.includes(data?.difficultyLevel)&&data.pages&&Array.isArray(data.recent)?data:fresh())
+ }
+ return memory.get(key)
+}
+function level(state,next){
+ state.difficultyLevel=next;
+ state.consecutiveWeakPages=state.consecutiveStrongPages=state.recentWrongCount=0;
+ state.recent=[];state.lastPage=null
+}
+function record(state,num,page,index,right){
+ const first=page.results[index]==null;
+ if(first)page.results[index]=right;
+ if(right)page.done[index]=true;
+ state.recent.push(!right);
+ if(state.recent.length>10)state.recent.shift();
+ state.recentWrongCount=state.recent.filter(Boolean).length;
+ const complete=page.results.filter(x=>x!=null).length===page.count;
+ if(!page.rated&&(!right||complete)){
+  page.rated=true;
+  const adjacent=state.lastPage===num-1;
+  state.lastPage=num;
+  state.consecutiveWeakPages=right?0:1+(adjacent?state.consecutiveWeakPages:0);
+  state.consecutiveStrongPages=!right?0:1+(adjacent?state.consecutiveStrongPages:0)
+ }
+ const i=levels.indexOf(state.difficultyLevel);
+ if(state.recentWrongCount>=6||state.consecutiveWeakPages>=3)level(state,levels[Math.min(2,i+1)]);
+ else if(state.consecutiveStrongPages>=2)level(state,levels[Math.max(0,i-1)])
+}
+const copy=()=>tr(
+ 'Page quiz|Level|Standard|Easy|Gentle|Extra hints on|Reset level|Listen to question|Next question|Well done!|Try again. You can do it.|Chapter Assessment|First try|Review|No missed questions yet.|Page|Question|Yes|No|Look at the picture and the words.|Tap the matching ending.|Not enough readable words for a quiz.|Listen to feedback|Page complete|Check the page again.',
+ 'पृष्ठ अभ्यास|स्तर|सामान्य|आसान|बहुत आसान|अतिरिक्त संकेत चालू|स्तर रीसेट करें|सवाल सुनें|अगला सवाल|शाबाश!|फिर कोशिश करें। आप कर सकते हैं।|अध्याय मूल्यांकन|पहली कोशिश|दोहराएँ|अभी कोई गलती नहीं।|पृष्ठ|सवाल|हाँ|नहीं|चित्र और शब्द देखें।|सही जोड़ी चुनें।|अभ्यास के लिए पर्याप्त शब्द नहीं हैं।|जवाब सुनें|पृष्ठ पूरा हुआ|पृष्ठ फिर देखें।',
+ 'ಪುಟದ ಅಭ್ಯಾಸ|ಹಂತ|ಸಾಮಾನ್ಯ|ಸುಲಭ|ಅತಿ ಸುಲಭ|ಹೆಚ್ಚುವರಿ ಸುಳಿವುಗಳು|ಹಂತ ಮರುಹೊಂದಿಸಿ|ಪ್ರಶ್ನೆ ಕೇಳಿ|ಮುಂದಿನ ಪ್ರಶ್ನೆ|ಶಾಬಾಶ್!|ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ. ನಿಮ್ಮಿಂದ ಸಾಧ್ಯ.|ಅಧ್ಯಾಯ ಮೌಲ್ಯಮಾಪನ|ಮೊದಲ ಪ್ರಯತ್ನ|ಮತ್ತೆ ನೋಡಿ|ಇನ್ನೂ ತಪ್ಪುಗಳಿಲ್ಲ.|ಪುಟ|ಪ್ರಶ್ನೆ|ಹೌದು|ಇಲ್ಲ|ಚಿತ್ರ ಮತ್ತು ಪದಗಳನ್ನು ನೋಡಿ.|ಸರಿಯಾದ ಜೋಡಿ ಆರಿಸಿ.|ಅಭ್ಯಾಸಕ್ಕೆ ಸಾಕಷ್ಟು ಪದಗಳಿಲ್ಲ.|ಉತ್ತರ ಕೇಳಿ|ಪುಟ ಮುಗಿದಿದೆ|ಪುಟ ಮತ್ತೆ ನೋಡಿ.',
+ 'பக்கப் பயிற்சி|நிலை|இயல்பு|எளிது|மிக எளிது|கூடுதல் குறிப்புகள்|நிலையை மீட்டமை|கேள்வியைக் கேள்|அடுத்த கேள்வி|அருமை!|மீண்டும் முயலுங்கள். உங்களால் முடியும்.|அத்தியாய மதிப்பீடு|முதல் முயற்சி|மீள்பார்வை|இன்னும் தவறுகள் இல்லை.|பக்கம்|கேள்வி|ஆம்|இல்லை|படத்தையும் சொற்களையும் பார்.|சரியான இணையைத் தொடு.|பயிற்சிக்குப் போதிய சொற்கள் இல்லை.|பதிலைக் கேள்|பக்கம் முடிந்தது|பக்கத்தை மீண்டும் பார்.'
+).split('|');
+const prompts=()=>[
+ tr('Which word completes this line from the page?|Do these words appear together on this page?|Tap the word that follows this one on the page.',
+ 'पंक्ति किस शब्द से पूरी होगी?|क्या ये शब्द पृष्ठ पर साथ हैं?|पृष्ठ पर इसके बाद का शब्द चुनें।',
+ 'ಸಾಲನ್ನು ಯಾವ ಪದ ಪೂರ್ಣಗೊಳಿಸುತ್ತದೆ?|ಈ ಪದಗಳು ಪುಟದಲ್ಲಿ ಒಟ್ಟಿಗೆ ಇವೆಯೇ?|ಪುಟದಲ್ಲಿ ಇದರ ನಂತರದ ಪದ ಆರಿಸಿ.',
+ 'வரியை நிறைவு செய்யும் சொல் எது?|இச்சொற்கள் பக்கத்தில் ஒன்றாக உள்ளனவா?|பக்கத்தில் அடுத்து வரும் சொல்லைத் தொடு.'),
+ tr('Choose the missing word.|Are these words together?|Match the next word.',
+ 'छूटा शब्द चुनें।|क्या ये शब्द साथ हैं?|अगला शब्द मिलाएँ।',
+ 'ಬಿಟ್ಟ ಪದ ಆರಿಸಿ.|ಈ ಪದಗಳು ಒಟ್ಟಿಗಿವೆಯೇ?|ಮುಂದಿನ ಪದ ಜೋಡಿಸಿ.',
+ 'விடுபட்ட சொல்லைத் தேர்ந்தெடு.|இவை இணைந்துள்ளனவா?|அடுத்த சொல்லை இணை.'),
+ tr('Fill the gap.|Together?|Find the pair.',
+ 'खाली जगह भरें।|साथ हैं?|जोड़ी खोजें।','ಪದ ತುಂಬಿ.|ಒಟ್ಟಿಗಿವೆಯೇ?|ಜೋಡಿ ಹುಡುಕಿ.','நிரப்பு.|ஒன்றாகவா?|இணையைக் கண்டுபிடி.')
+].map(s=>s.split('|'));
+const kinds=['mcq','yes_no','match','mcq','yes_no'];
+const tokenize=s=>s.match(/[\p{L}\p{M}\d]+/gu)||[];
+const skip=/^(other|some|your|does|think|happens|must|than|these|through|next|about|a|an|the|from|this|that|was|and|into|of|with|in|on|as|is|are|or|by|to|have|has|for|it|we|you|can|will|which|its|when|what|how|figure|activity|chapter|following|they|their|would|such|our|then|also|any|were|consider|there|each|been|had|may|at)$/i;
+// Prefer salient pairs, but require each pair to occur in the student's page.
+const cues=['magnesium ribbon','white powder','magnesium oxide','white flame','chemical reactions','chemical change','room temperature','daily life','iron pan','food gets','chemical equation','balanced chemical','number of atoms','electric circuit','water vapour','green leaves','food chain','equal parts','horizontal line','vertical line'];
+// These cues are public vocabulary, not excerpts. Only ask when the source phrase is present.
+const topics=[
+ ['white powder','What colour is the powder?|Powder colour?','चूर्ण किस रंग का है?|चूर्ण का रंग?','ಪುಡಿಯ ಬಣ್ಣ ಯಾವುದು?|ಪುಡಿಯ ಬಣ್ಣ?','பொடியின் நிறம் என்ன?|பொடியின் நிறம்?'],
+ ['magnesium ribbon','What is the ribbon made of?|Ribbon material?','पट्टी किसकी बनी है?|पट्टी किसकी है?','ಪಟ್ಟಿ ಯಾವುದರಿಂದ ಮಾಡಿದೆ?|ಪಟ್ಟಿಯ ವಸ್ತು?','நாடா எதனால் ஆனது?|நாடாவின் பொருள்?'],
+ ['chemical equation','What kind of equation does this page describe?|Which equation?','कैसा समीकरण बताया है?|कौन सा समीकरण?','ಯಾವ ರೀತಿಯ ಸಮೀಕರಣ ಇಲ್ಲಿದೆ?|ಯಾವ ಸಮೀಕರಣ?','எந்த வகைச் சமன்பாடு இங்கு உள்ளது?|எந்தச் சமன்பாடு?'],
+ ['electric circuit','What kind of circuit is on this page?|Which circuit?','कैसा परिपथ है?|कौन सा परिपथ?','ಇದು ಯಾವ ರೀತಿಯ ಮಂಡಲ?|ಯಾವ ಮಂಡಲ?','எந்த வகைச் சுற்று இது?|எந்தச் சுற்று?']
+];
+const glossary={
+ white:'सफेद|ಬಿಳಿ|வெள்ளை',powder:'चूर्ण|ಪುಡಿ|பொடி',magnesium:'मैग्नीशियम|ಮೆಗ್ನೀಸಿಯಂ|மெக்னீசியம்',
+ ribbon:'पट्टी|ಪಟ್ಟಿ|நாடா',flame:'लौ|ಜ್ವಾಲೆ|சுடர்',oxide:'ऑक्साइड|ಆಕ್ಸೈಡ್|ஆக்சைடு',
+ chemical:'रासायनिक|ರಾಸಾಯನಿಕ|வேதி',equation:'समीकरण|ಸಮೀಕರಣ|சமன்பாடு',reactions:'अभिक्रियाएँ|ಕ್ರಿಯೆಗಳು|வினைகள்',
+ electric:'विद्युत|ವಿದ್ಯುತ್|மின்',circuit:'परिपथ|ಮಂಡಲ|சுற்று',milk:'दूध|ಹಾಲು|பால்',
+ iron:'लोहा|ಕಬ್ಬಿಣ|இரும்பு',air:'हवा|ಗಾಳಿ|காற்று',water:'पानी|ನೀರು|நீர்',oxygen:'ऑक्सीजन|ಆಮ್ಲಜನಕ|ஆக்சிஜன்',
+ colour:'रंग|ಬಣ್ಣ|நிறம்',gas:'गैस|ಅನಿಲ|வாயு',temperature:'तापमान|ತಾಪಮಾನ|வெப்பநிலை',change:'बदलाव|ಬದಲಾವಣೆ|மாற்றம்'
+};
+const translate=w=>lang&&Object.hasOwn(glossary,w.toLowerCase())?glossary[w.toLowerCase()].split('|')[lang-1]:w;
+function evidence(rows){
+ const lines=rows.filter(r=>!r.heading).flatMap(r=>r.text.split(/[.!?।;:\n]+/)).map(tokenize).filter(a=>a.length);
+ const all=lines.flat(),vocab=[...new Set(all.filter(w=>!skip.test(w)&&w.length>1))];
+ const pairs=[],seen=new Set();
+ for(const line of lines)for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i],pair=(a+' '+b).toLowerCase();
+  if(seen.has(pair)||skip.test(b)||b.length<2)continue;
+  seen.add(pair);
+  const rank=cues.indexOf(pair);
+  pairs.push({line,i,a,b,rank:rank>=0?rank:skip.test(a)?100:50})
+ }
+ pairs.sort((a,b)=>a.rank-b.rank);
+ const topic=topics.find(([phrase])=>seen.has(phrase));
+ return {topic,pairs,vocab,size:all.length,source:lines.map(line=>line.join(' ').toLowerCase()).join('\n')}
+}
+function build(data,num,index,levelIndex,remote){
+ const {pairs,vocab,source}=data,kind=kinds[index],t=copy();
+ if(index===0&&data.topic){
+  const [target,noun]=data.topic[0].split(' ');
+  const others=[...new Set(vocab.map(w=>w.toLowerCase()).filter(w=>w!==target&&w!==noun&&!source.includes(w+' '+noun)))];
+  if(others.length>=3){
+   if(lang)others.sort((a,b)=>Number(Object.hasOwn(glossary,b))-Number(Object.hasOwn(glossary,a)));
+   const options=others.slice(0,3-levelIndex).map(translate);
+   options.splice(num%(options.length+1),0,translate(target));
+   return {kind,stem:remote?.[0]?.prompt||data.topic[1+lang].split('|')[levelIndex?1:0],
+    clue:'',target:translate(target),options,hint:'💡 '+(remote?.[0]?.hint||t[24])+' '+translate(target)+' '+translate(noun)}
+  }
+ }
+ const p=pairs[index%pairs.length],{line,i,a,b}=p;
+ const stem=remote?.[index]?.prompt||prompts()[levelIndex][index%3];
+ const span=3-levelIndex;
+ const phrase=line.slice(Math.max(0,i-span),i+span+1);
+ const gap=Math.min(span,i);
+ const distractors=vocab.filter(w=>w.toLowerCase()!==b.toLowerCase()&&!source.includes((a+' '+w).toLowerCase()));
+ if(!distractors.length)distractors.push(...vocab.filter(w=>w.toLowerCase()!==b.toLowerCase()));
+ const offset=(num*3+index)%Math.max(1,distractors.length);
+ let options=distractors.slice(offset).concat(distractors.slice(0,offset)).slice(0,3-levelIndex);
+ let target=b,clue;
+ if(kind==='yes_no'){
+  const replace=options.length&&(num+index)%2===0&&!source.includes((a+" "+options[0]).toLowerCase());
+  clue=a+' '+(replace?options[0]:b);options=[t[17],t[18]];target=options[replace?1:0]
+ }else{
+  if(kind==='match')clue=a+' → ?';
+  else{phrase[gap]='___';clue=phrase.join(' ')}
+  options.splice((num+index)% (options.length+1),0,b)
+ }
+ if(kind==='match'){
+  const matches=[p];
+  for(const candidate of pairs){
+   if(matches.length>=4-levelIndex)break;
+   if(matches.every(x=>x.a!==candidate.a&&x.b!==candidate.b&&
+     !source.includes((x.a+' '+candidate.b).toLowerCase())&&!source.includes((candidate.a+' '+x.b).toLowerCase())))matches.push(candidate)
+  }
+  if(matches.length>1)return {kind,stem,clue:'',matches,options:matches.flatMap(x=>[x.a,x.b]),target:matches.map(x=>x.a+' '+x.b).join(' · '),hint:'🧩 '+(remote?.[index]?.hint||t[20])}
+ }
+ const icon=kind==='match'?'🧩':kind==='yes_no'?'🔍':'💡';
+ const hint=icon+' '+(remote?.[index]?.hint||t[24])+' “'+a+' '+b+'”';
+ return {kind,stem,clue,options,target,hint}
+}
+
+function mount(host,doc,num,total,rows,remote){
+ const key='luma-assessment-v1:'+learnerKey+':'+doc.docHash;
+ const state=load(key),data=evidence(rows),t=copy();
+ const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+ const page=state.pages[num]??={results:[],done:[],index:0};
+ const el=(parent,tag,text='',cls='')=>{
+  const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node
+ };
+ const btn=(parent,text,fn,cls='outline')=>{
+  const b=el(parent,'button',text,cls);b.type='button';b.onclick=fn;return b
+ };
+ const check=el(host,'section','','easyCheck');
+ const title=el(check,'div','','links');
+ el(title,'h3',t[0]);
+ const pill=el(title,'small','','sceneBadge');
+ const settings=el(check,'div','','links');
+ const select=el(settings,'select');select.ariaLabel=t[1];
+ levels.forEach((v,i)=>select.add(new Option(t[2+i],v)));
+ function setLevel(next){
+  pause();level(state,next);
+  if(!page.results.length)delete page.count;
+  save();draw()
+ }
+ select.onchange=()=>setLevel(select.value);
+ btn(settings,t[6],()=>setLevel('standard'));
+ const body=el(check,'div'),recap=el(check,'div');
+ function summary(){
+  recap.replaceChildren();
+  if(num!==total)return;
+  const details=el(recap,'details');el(details,'summary',t[11]);
+  const missed=[];let answered=0,correct=0;
+  for(const [n,row] of Object.entries(state.pages)){
+   row.results.forEach((ok,i)=>{
+    if(ok==null)return;
+    answered++;if(ok)correct++;else missed.push([+n,i])
+   })
+  }
+  el(details,'strong',t[12]+' · '+correct+' / '+answered+(answered?' ('+Math.round(100*correct/answered)+'%)':''));
+  if(!missed.length){el(details,'p',t[14]);return}
+  const list=el(details,'div','','links');
+  for(const [n,i] of missed)btn(list,t[13]+' · '+t[15]+' '+n+' · '+t[16]+' '+(i+1),()=>{
+   const row=state.pages[n];row.index=i;row.review=true;save();
+   if(n===num)draw();else doc.go(n)
+  })
+ }
+ function draw(){
+  body.replaceChildren();summary();
+  const difficulty=levels.indexOf(state.difficultyLevel);
+  pill.textContent=t[1]+': '+t[2+difficulty]+(difficulty?' · '+t[5]:'');
+  select.value=state.difficultyLevel;
+  if(!data.pairs.length||data.vocab.length<2){el(body,'p',t[21]);return}
+  page.count??=Math.min(5-difficulty,data.size>=140?5:data.size>=50?4:3);
+  const i=page.index;
+  const q=build(data,num,i,difficulty,remote?.level===state.difficultyLevel?remote.items:null);
+  body.dataset.kind=q.kind;
+  el(body,'small',t[16]+' '+(i+1)+' / '+page.count);
+  el(body,'p',q.stem);
+  if(q.clue)el(body,'strong',q.clue);
+  const tools=el(body,'div','','links');
+  btn(tools,t[7],()=>listenChapter([q.stem,q.clue.replace('___','…'),...q.options]));
+  const choices=el(body,'div','','quizChoices'+(q.matches?'':' links'));
+  const message=el(body,'p');message.role='status';
+  const actions=el(body,'div','','links');
+  const done=page.done[i]&&!page.review;
+  const retry=page.results[i]===false&&!done;
+  if(retry)message.textContent=t[10]+' '+q.hint;
+  else if(difficulty)message.textContent=q.matches?q.hint:'💡 '+t[19];
+  function answer(word){
+   if(!body.isConnected||done)return;
+   pause();
+   const right=word===q.target;
+   if(!page.review)record(state,num,page,i,right);
+   if(right){page.review=false;page.done[i]=true}
+   else if(page.review){message.textContent=t[10]+' '+q.hint;return}
+   save();draw()
+  }
+  if(q.matches&&!done){
+   const left=el(choices,'div','','links'),right=el(choices,'div','','links');
+   let selected,remaining=q.matches.length;
+   const buttons=q.matches.map(m=>btn(left,m.a,()=>{
+    selected=m;
+    buttons.forEach((b,j)=>{b.className=q.matches[j]===m?'primary':'outline';b.setAttribute('aria-pressed',q.matches[j]===m)});
+    if(retry)message.textContent=q.hint+' '+m.a+' → '+m.b
+   }));
+   const shuffled=q.matches.slice(1).concat(q.matches[0]);
+   for(const m of shuffled){
+    const b=btn(right,m.b,()=>{
+     if(!selected){message.textContent='🧩 '+t[20];return}
+     if(selected!==m)return answer(null);
+     buttons[q.matches.indexOf(m)].disabled=b.disabled=true;
+     selected=null;message.textContent='✓ '+t[9];
+     if(--remaining===0)answer(q.target)
+    })
+   }
+  }else if(!q.matches)for(const word of q.options){
+   const button=btn(choices,word,()=>answer(word),done&&word===q.target?'primary':'outline');
+   button.disabled=!!done
+  }
+  if(done){
+   message.textContent='✓ '+t[9]+' '+q.target;
+   if(i+1<page.count)btn(actions,t[8],()=>{pause();page.index++;save();draw()},'primary');
+   else el(actions,'strong',t[23])
+  }
+  if(message.textContent)btn(actions,t[22],()=>listenChapter([message.textContent]));
+ }
+ draw()
+}
+return {mount,topic:rows=>evidence(rows).topic?.[0],difficulty:hash=>load('luma-assessment-v1:'+learnerKey+':'+hash).difficultyLevel}
 })();
 
 ;
@@ -4009,6 +4251,106 @@ function local(kind,focus){
  }
  return card
 }
+// Match the selected text first. Page context is a fallback for short prompts.
+function magnesium(text){
+ const parts=tr(
+  'Magnesium burns in oxygen and forms white magnesium oxide.|Silver ribbon|White flame|White powder|Magnesium|A light, silvery metal.|Magnesium oxide|The white powder formed after burning.|What remains after magnesium burns?|White powder|A rusty nail|Look at the powder in the dish.|Oxygen joins magnesium to make magnesium oxide.|Which gas joins magnesium?|Oxygen|Hydrogen|The left side shows what we start with.',
+  'मैग्नीशियम ऑक्सीजन में जलकर सफेद मैग्नीशियम ऑक्साइड बनाता है।|चमकीली पट्टी|सफेद लौ|सफेद चूर्ण|मैग्नीशियम|एक हल्की चमकीली धातु।|मैग्नीशियम ऑक्साइड|जलने के बाद बना सफेद चूर्ण।|मैग्नीशियम जलने के बाद क्या बचता है?|सफेद चूर्ण|जंग लगी कील|कटोरी में चूर्ण देखें।|ऑक्सीजन और मैग्नीशियम मिलकर मैग्नीशियम ऑक्साइड बनाते हैं।|कौन सी गैस मैग्नीशियम से मिलती है?|ऑक्सीजन|हाइड्रोजन|बाईं ओर शुरुआती पदार्थ देखें।',
+  'ಮೆಗ್ನೀಸಿಯಂ ಆಮ್ಲಜನಕದಲ್ಲಿ ಉರಿದು ಬಿಳಿ ಮೆಗ್ನೀಸಿಯಂ ಆಕ್ಸೈಡ್ ಆಗುತ್ತದೆ.|ಬೆಳ್ಳಿಯ ಬಣ್ಣದ ಪಟ್ಟಿ|ಬಿಳಿ ಜ್ವಾಲೆ|ಬಿಳಿ ಪುಡಿ|ಮೆಗ್ನೀಸಿಯಂ|ಹಗುರವಾದ ಹೊಳೆಯುವ ಲೋಹ.|ಮೆಗ್ನೀಸಿಯಂ ಆಕ್ಸೈಡ್|ಉರಿದ ನಂತರ ಉಳಿಯುವ ಬಿಳಿ ಪುಡಿ.|ಮೆಗ್ನೀಸಿಯಂ ಉರಿದ ಬಳಿಕ ಏನು ಉಳಿಯುತ್ತದೆ?|ಬಿಳಿ ಪುಡಿ|ತುಕ್ಕು ಹಿಡಿದ ಮೊಳೆ|ಬಟ್ಟಲಿನ ಪುಡಿ ನೋಡಿ.|ಆಮ್ಲಜನಕ ಮತ್ತು ಮೆಗ್ನೀಸಿಯಂ ಸೇರಿ ಮೆಗ್ನೀಸಿಯಂ ಆಕ್ಸೈಡ್ ಆಗುತ್ತದೆ.|ಯಾವ ಅನಿಲ ಮೆಗ್ನೀಸಿಯಂ ಜೊತೆ ಸೇರುತ್ತದೆ?|ಆಮ್ಲಜನಕ|ಜಲಜನಕ|ಎಡಭಾಗದ ವಸ್ತುಗಳನ್ನು ನೋಡಿ.',
+  'மெக்னீசியம் ஆக்சிஜனில் எரிந்து வெள்ளை மெக்னீசியம் ஆக்சைடாக மாறும்.|வெள்ளி நிற நாடா|வெள்ளைச் சுடர்|வெள்ளைப் பொடி|மெக்னீசியம்|எடை குறைந்த உலோகம்.|மெக்னீசியம் ஆக்சைடு|எரிந்த பின் கிடைக்கும் வெள்ளைப் பொடி.|மெக்னீசியம் எரிந்த பின் எது மிஞ்சும்?|வெள்ளைப் பொடி|துருப்பிடித்த ஆணி|கிண்ணத்தில் உள்ள பொடியைப் பார்.|ஆக்சிஜனும் மெக்னீசியமும் சேர்ந்து மெக்னீசியம் ஆக்சைடு உருவாகிறது.|எந்த வாயு மெக்னீசியத்துடன் சேரும்?|ஆக்சிஜன்|ஹைட்ரஜன்|இடப்புறம் உள்ள பொருள்களைப் பார்.'
+ ).split('|');
+ const equation=/→|reactants?|word.equation|converted to/i.test(text);
+ const i=equation?13:8;
+ return {big_idea:parts[equation?12:0],visual:parts.slice(1,4),examples:equation?[parts[4],parts[14],parts[6]]:parts.slice(1,4),
+  keywords:[{term:parts[4],definition:parts[5]},{term:parts[6],definition:parts[7]}],
+  quiz:{question:parts[i],options:parts.slice(i+1,i+3),correct_index:0,hint:parts[i+3]},
+  fact:'2Mg + O₂ → 2MgO',diagram:'magnesium',topic:equation?'Magnesium and oxygen as reactants forming magnesium oxide':'Magnesium ribbon burning with white light and forming white magnesium oxide powder'}
+}
+const clues=[
+ [/change in state/i,'change of state','🧊 💧','Ice melts into water.|Ice|Melting|Water|A solid becomes a liquid.|Does melting ice become liquid?','बर्फ पिघलकर पानी बनती है।|बर्फ|पिघलना|पानी|ठोस द्रव बनता है।|क्या बर्फ पिघलकर द्रव बनती है?','ಮಂಜುಗಡ್ಡೆ ಕರಗಿ ನೀರಾಗುತ್ತದೆ.|ಮಂಜುಗಡ್ಡೆ|ಕರಗುವುದು|ನೀರು|ಘನ ದ್ರವವಾಗುತ್ತದೆ.|ಕರಗಿದ ಮಂಜುಗಡ್ಡೆ ದ್ರವವೇ?','பனி உருகி நீராகிறது.|பனி|உருகுதல்|நீர்|திண்மம் திரவமாகிறது.|பனி உருகினால் திரவமாகுமா?'],
+ [/change in colou?r/i,'colour change','🍎 🟤','A cut apple can turn brown in air.|Apple|Air|Brown apple|The colour changes.|Can an apple turn brown?','कटा सेब हवा में भूरा पड़ सकता है।|सेब|हवा|भूरा सेब|रंग बदलता है।|क्या सेब भूरा हो सकता है?','ಕತ್ತರಿಸಿದ ಸೇಬು ಗಾಳಿಯಲ್ಲಿ ಕಂದು ಬಣ್ಣಕ್ಕೆ ತಿರುಗಬಹುದು.|ಸೇಬು|ಗಾಳಿ|ಕಂದು ಸೇಬು|ಬಣ್ಣ ಬದಲಾಗುತ್ತದೆ.|ಸೇಬು ಕಂದು ಬಣ್ಣಕ್ಕೆ ತಿರುಗಬಹುದೇ?','வெட்டிய ஆப்பிள் காற்றில் பழுப்பாகலாம்.|ஆப்பிள்|காற்று|பழுப்பு ஆப்பிள்|நிறம் மாறுகிறது.|ஆப்பிள் பழுப்பாகுமா?'],
+ [/evolution of a gas|gas bubbles/i,'gas formation','🫧 🎈','Bubbles can show that a gas is forming.|Liquid|Bubbles|Gas|Bubbles hold gas.|Can bubbles hold gas?','बुलबुले गैस बनने का संकेत हो सकते हैं।|द्रव|बुलबुले|गैस|बुलबुलों में गैस होती है।|क्या बुलबुलों में गैस होती है?','ಗುಳ್ಳೆಗಳು ಅನಿಲ ಹುಟ್ಟುವ ಸೂಚನೆಯಾಗಿರಬಹುದು.|ದ್ರವ|ಗುಳ್ಳೆಗಳು|ಅನಿಲ|ಗುಳ್ಳೆಗಳಲ್ಲಿ ಅನಿಲ ಇದೆ.|ಗುಳ್ಳೆಗಳಲ್ಲಿ ಅನಿಲ ಇದೆಯೇ?','குமிழ்கள் வாயு உருவாவதைக் காட்டலாம்.|திரவம்|குமிழ்கள்|வாயு|குமிழ்களில் வாயு உள்ளது.|குமிழ்களில் வாயு உள்ளதா?'],
+ [/change in temperature/i,'temperature change','🌡️ ☀️','Some reactions give off heat.|Cool|Heat|Warm|Temperature can rise.|Can a reaction release heat?','कुछ क्रियाओं में गर्मी निकलती है।|ठंडा|गर्मी|गर्म|तापमान बढ़ सकता है।|क्या क्रिया से गर्मी निकल सकती है?','ಕೆಲವು ಕ್ರಿಯೆಗಳಲ್ಲಿ ಶಾಖ ಬಿಡುಗಡೆಯಾಗುತ್ತದೆ.|ತಂಪು|ಶಾಖ|ಬೆಚ್ಚಗೆ|ತಾಪಮಾನ ಏರಬಹುದು.|ಕ್ರಿಯೆಯಲ್ಲಿ ಶಾಖ ಬರಬಹುದೇ?','சில வினைகள் வெப்பத்தை வெளியிடும்.|குளிர்|வெப்பம்|சூடு|வெப்பநிலை உயரலாம்.|வினையில் வெப்பம் வெளிவருமா?']
+];
+function equationCard(fact){
+ const [left,right]=fact.split(/→|->|=/).map(x=>x.trim());
+ if(!left||!right)return;
+ const [start,change,end,idea,question,hint]=tr(
+  'Reactants|Change|Products|An equation shows what we start with and what forms.|Which side shows the products?|Look after the arrow.',
+  'अभिकारक|बदलाव|उत्पाद|समीकरण शुरुआती पदार्थ और नए पदार्थ दिखाता है।|उत्पाद किस ओर हैं?|तीर के बाद देखें।',
+  'ಕ್ರಿಯಾಕಾರಿಗಳು|ಬದಲಾವಣೆ|ಉತ್ಪನ್ನಗಳು|ಸಮೀಕರಣವು ಮೊದಲಿನ ಮತ್ತು ಹೊಸ ವಸ್ತುಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.|ಉತ್ಪನ್ನಗಳು ಯಾವ ಕಡೆ ಇವೆ?|ಬಾಣದ ನಂತರ ನೋಡಿ.',
+  'வினைபடு பொருள்கள்|மாற்றம்|விளைபொருள்கள்|சமன்பாடு தொடக்கப் பொருள்களையும் புதிய பொருள்களையும் காட்டுகிறது.|விளைபொருள்கள் எந்தப் பக்கம் உள்ளன?|அம்புக்குறிக்குப் பின் பார்.'
+ ).split('|');
+ return {topic:'Reading reactants and products on opposite sides of a chemical equation',diagram:'steps',
+  big_idea:idea,examples:[left,right],visual:[start,change,end],fact,keywords:[{term:start,definition:left},{term:end,definition:right}],
+  quiz:{question,options:[left,right],correct_index:1,hint}}
+}
+function focused(kind,text,context,initial){
+ if(!initial&&/milk/i.test(text)&&/iron|rust/i.test(text)){
+  const card=reaction();
+  card.big_idea=tr('Sour milk and rusty iron are signs of chemical changes.','दूध का खट्टा होना और जंग लगना रासायनिक बदलाव हैं।','ಹಾಲು ಹುಳಿಯಾಗುವುದು ಮತ್ತು ತುಕ್ಕು ಹಿಡಿಯುವುದು ರಾಸಾಯನಿಕ ಬದಲಾವಣೆಗಳು.','பால் புளிப்பதும் இரும்பு துருப்பிடிப்பதும் வேதி மாற்றங்கள்.');
+  card.topic='Milk souring and iron rusting as everyday chemical changes';
+  card.quiz={question:tr('What happens to milk?','दूध में क्या बदलाव आता है?','ಹಾಲಿಗೆ ಏನಾಗುತ್ತದೆ?','பாலுக்கு என்ன ஆகிறது?'),options:card.examples.slice(0,2),correct_index:0,hint:card.examples[0]};
+  return card
+ }
+
+ const clue=clues.find(([pattern])=>pattern.test(text));
+ if(clue){
+  const [big_idea,a,b,c,definition,question]=clue[3+lang].split('|');
+  const before=tr('Before','पहले','ಮೊದಲು','முன்பு'),after=tr('After','बाद में','ನಂತರ','பின்பு');
+  return {topic:clue[1],icons:clue[2],diagram:'steps',big_idea,examples:[a,c],visual:[a,b,c],fact:definition,keywords:[{term:before,definition:a},{term:after,definition:c}],
+   quiz:{question,options:tr('Yes|No','हाँ|नहीं','ಹೌದು|ಇಲ್ಲ','ஆம்|இல்லை').split('|'),correct_index:0,hint:definition}}
+ }
+ const mg=/magnesium|MgO|मैग्नीशियम|ಮೆಗ್ನೀಸಿಯಂ|மெக்னீசியம்/i;
+ if(initial&&/writing a chemical equation|representing chemical equations/i.test(context)&&/→/.test(context)){
+  const formula=context.match(/(?:[A-Z][a-z]?\s*\d*\s*\+\s*)[A-Z][a-z]?\s*\d*\s*→\s*[A-Z][A-Za-z0-9]*/)?.[0];
+  if(formula)return equationCard(formula.replace(/Mg\s*\+\s*O\s*2\s*→\s*MgO/,'2Mg + O₂ → 2MgO'))
+ }
+ if(mg.test(text)&&!/caution/i.test(text))return magnesium(text);
+ if(initial&&/milk|rust|iron tawa/i.test(context)&&kind==='reaction')return reaction();
+ const card=local(kind,text);
+
+ const equation=text.match(/[^.!?()\n]{1,44}(?:→|->|=)[^.!?()\n]{1,42}/)?.[0].trim();
+ if(equation&&/→|->/.test(equation)){
+  const result=equationCard(equation);
+  if(result)return result
+ }
+ const lines=teachingBeats([text],true).filter(s=>fits(s,lang)&&!/[?→=]|^activity\b/i.test(s));
+ const plain=lines.flatMap(s=>s.split(/[,;:]|\s+(?:and then|because|which|that)\s+/i))
+  .map(s=>s.trim()).filter(s=>s.split(/\s+/).length>=3&&s.split(/\s+/).length<=12);
+ if(kind==='reaction'){
+  // Do not reuse the rust illustration for a different reaction.
+  const pack=easyPack(kind).slice(1);
+  card.visual=pack.slice(0,3);
+  card.examples=pack.slice(3,6);card.diagram='steps';
+  card.quiz={question:words()[14]+' '+card.keywords[1].definition,options:[card.keywords[0].term,card.keywords[1].term],correct_index:1,hint:card.keywords[1].definition}
+ }
+ if(equation)card.fact=equation;
+ const main=plain.find(line=>!/^(?:consider|you must|as we|in all|let us|take |caution|from the above|figure |the following)/i.test(line));
+ if(main){
+  card.big_idea=main.replace(/[.।]?$/,lang===1?'।':'.');
+  const terms=[...new Set(main.match(/[\p{L}\p{M}]{4,}/gu)||[])].filter(w=>!/^(this|that|from|with|have|will|they|their|into|when|your|what|which|there|some|would|these|been|more|than|also|were|only|does|other|such|each)$/i.test(w));
+  if(terms.length>=2){
+   const [answer,other]=terms;
+   card.quiz={question:main.replace(answer,'___'),options:[answer,other],correct_index:0,hint:card.big_idea};
+   if(kind==='story'&&terms.length>=3)card.visual=terms.slice(0,3)
+  }
+  const otherFacts=plain.filter(line=>line!==main);
+  if(otherFacts.length>=2)card.examples=otherFacts.slice(0,4)
+ }else if(fits(text,lang)){
+  // Long or incomplete passages become a word check, never a cut-off sentence.
+  const terms=[...new Set(text.match(/[\p{L}\p{M}]{5,}/gu)||[])].filter(w=>!/^(?:above|below|following|consider|which|there|their|these|those|would|could|might|about|other|after|before|activity|figure|chapter|using|where|should|being|while|think|happens|something|during|through|different|observation|observations|situations|daily|initial|changes|around|nature|determine|whether|variety|taking|place|notice|given|learn|understand|change|first|second|shorter|description|observed|anything|repeat|discuss|answer|questions)$/i.test(w));
+  if(terms.length>=2){
+   const [a,b,c]=terms;
+   const stem=tr('Look for the link between','इनका संबंध खोजें','ಇವುಗಳ ಸಂಬಂಧ ಹುಡುಕಿ','தொடர்பைக் கண்டுபிடி');
+   card.big_idea=stem+' '+a+' '+tr('and','और','ಮತ್ತು','மற்றும்')+' '+b+'.';
+   const pair=tr('Which word appears with','किसके साथ यह शब्द आया है','ಯಾವ ಪದದ ಜೊತೆ ಬರುತ್ತದೆ','எந்தச் சொல்லுடன் வருகிறது');
+   card.quiz={question:pair+' “'+a+'”?',options:[b,tr('None','कोई नहीं','ಯಾವುದೂ ಇಲ್ಲ','எதுவும் இல்லை')],correct_index:0,hint:card.big_idea};
+   if(c)card.visual=[a,b,c]
+  }
+ }
+ return card
+}
 function add(parent,tag,text='',cls=''){
  const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n
 }
@@ -4017,10 +4359,14 @@ function diagram(host,labels,kind){
  labels.forEach((label,i)=>{
   if(i)add(bar,'span','→','easyArrow').ariaHidden='true';
   const node=add(bar,'div');
-  if(kind==='reaction'){
+  if(kind==='reaction'||kind==='magnesium'){
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
    svg.setAttribute('viewBox','0 0 80 50');svg.setAttribute('aria-hidden','true');
-   svg.innerHTML=i===1?'<path fill="#2876b7" d="M23 6Q0 41 23 41Q46 41 23 6"/><path d="M44 19h23q9 0 6-7M40 27h27m-22 8h15q9 0 7 7" fill="none" stroke="#2876b7" stroke-width="4" stroke-linecap="round"/>':
+   svg.innerHTML=kind==='magnesium'?[
+    '<path d="M9 33Q28 4 44 19T72 11L71 25Q57 45 40 32T10 46Z" fill="#c6d2df" stroke="#4e6581" stroke-width="2"/>',
+    '<circle cx="40" cy="25" r="24" fill="#ffcb55"/><path d="M40 3Q40 15 51 23C70 48 17 56 25 26L32 16L34 28Z" fill="white"/>',
+    '<path d="M10 31L31 19L44 12L68 31Z" fill="white" stroke="#899aae"/><path d="M5 30H75Q40 62 5 30" fill="#2876b7"/>'
+   ][i]:i===1?'<path fill="#2876b7" d="M23 6Q0 41 23 41Q46 41 23 6"/><path d="M44 19h23q9 0 6-7M40 27h27m-22 8h15q9 0 7 7" fill="none" stroke="#2876b7" stroke-width="4" stroke-linecap="round"/>':
     '<g transform="rotate(38 40 25)" fill="'+(i?'#b95224':'#637687')+'"><path d="M36 5h8v36l-4 8-4-8z"/><rect x="28" width="24" height="7" rx="3"/>'+(i?'<path stroke="#773b20" stroke-width="4" d="M35 12l10 4m-9 13 8-4m-9 10h10"/>':'')+'</g>';
    node.append(svg)
   }else add(node,'strong',String(i+1));
@@ -4038,7 +4384,7 @@ function figure(host,page,label){
  crop.getContext('2d').drawImage(canvas,0,y*canvas.height,crop.width,crop.height,0,0,crop.width,crop.height);
  crop.ariaLabel=label
 }
-function render(el,page,card,kind,quote,num,total,provider){
+function render(el,page,card,kind,quote,num,total,provider,activeBlockId){
  el.replaceChildren();
  const labels=words(),host=add(el,'section','','easyLesson');
  host.lang=locale();host.dataset.provider=provider;
@@ -4055,12 +4401,12 @@ function render(el,page,card,kind,quote,num,total,provider){
  };
  button(controls,labels[7],()=>{
   const pack=easyPack(kind);
-  const frames=pack.slice(4).map((text,i)=>({
-   kind,step:Math.min(2,i),text,source:text,heading:pack[0],labels:pack.slice(1,4),examples:card.examples,
-   provider:'Fallback',motion:'read',source_image_ref:{page:num,totalPages:total}
+  const frames=[card.big_idea,...card.examples].map((text,i)=>({
+   kind,diagram:card.diagram||kind,step:Math.min(2,i),text,source:text,heading:pack[0],labels:card.visual,examples:card.examples,
+   provider,motion:'read',source_image_ref:{page:num,totalPages:total}
   }));
   const {question,options,correct_index,hint}=card.quiz;
-  window.playEasyCard({heading:pack[0],frames,quiz:[question,options[correct_index],options[1-correct_index]],hint})
+  window.playEasyCard({docHash:page.assessment.docHash,pageIndex:num-1,activeBlockId,heading:pack[0],frames,quiz:[question,options[correct_index],options[1-correct_index]],hint})
  });
  button(controls,labels[6],()=>listenChapter(spoken));
  const signs=answerSigns10(controls,labels[0],spoken);signs.textContent=labels[8];
@@ -4069,35 +4415,44 @@ function render(el,page,card,kind,quote,num,total,provider){
  if(card.examples.length===4)chips.classList.add('four');
  card.examples.forEach((text,i)=>{
   const chip=add(chips,'div');
-  add(chip,'span',provider==='Gemini'?'✦':icons[kind].split(' ')[i]||'✦').ariaHidden='true';
+  add(chip,'span',(card.icons||(card.diagram==='magnesium'?'〰️ 🔥 ⚪':card.diagram||provider==='Gemini'?'✦':icons[kind])).split(' ')[i]||'✦').ariaHidden='true';
   add(chip,'span',text)
  });
- add(host,'h3',labels[2]);diagram(host,card.visual,provider==='Gemini'?'custom':kind);figure(host,page,labels[11]);
+ add(host,'h3',labels[2]);diagram(host,card.visual,card.diagram||kind);
+ if(card.fact)add(host,'p',card.fact,'easyFact');
+ figure(host,page,labels[11]);
  add(host,'h3',labels[3]);
  for(const {term,definition} of card.keywords){
   const line=add(host,'p');add(line,'strong',term+' ');line.append(definition)
  }
- const check=add(host,'section','','easyCheck'),q=card.quiz;
- add(check,'h3',labels[4]);add(check,'p',q.question);
- const choices=add(check,'div','','links'),message=add(check,'div');message.role='status';
- q.options.forEach((option,i)=>button(choices,option,()=>{
-  const right=i===q.correct_index;
-  message.textContent=right?'✓ '+labels[9]:labels[10]+' '+q.hint;
-  if(right)for(const b of choices.children)b.disabled=true
- }));
+ pageAssessment.mount(host,page.assessment,num,total,prepare(page.blocks).rows,card.assessment)
 }
+const generated=new WeakMap();
 async function show(el,page,num,total){
  const {rows,quote}=prepare(page.blocks);
  const focus=rows.find(r=>r.ids.includes(page.selected?.id))||rows.find(r=>!r.heading);
  const context=rows.map(r=>r.text).join(' ');
  const reaction=/chemical reactions?|chemical equations?|rusting|magnesium ribbon|रासायनिक अभिक्रिया|ರಾಸಾಯನಿಕ ಕ್ರಿಯೆ|வேதிவினை/i;
- const direct=routeConcept(focus?.text||'');
+ const pageIndex=num-1,activeBlockId=page.selected?.id??focus?.block.id??0;
+ const text=focus?.ids.includes(activeBlockId)?clean(page.selected?.text||focus.text):focus?.text||'';
+ const direct=routeConcept(text);
  let kind=direct==='story'?routeConcept(context):direct;
- if(reaction.test(focus?.text||'')||reaction.test(context)&&/^(story|number|digestion|reaction)$/.test(kind))kind='reaction';
+ if(reaction.test(text)||reaction.test(context)&&/^(story|number|digestion|reaction)$/.test(kind))kind='reaction';
  if(!Object.hasOwn(icons,kind))kind='story';
+ if(/magnesium|MgO|→/i.test(text))kind='reaction';
  const language=lang,seq=el.seq;
- const draw=(card,provider)=>render(el,page,card,kind,quote,num,total,provider);
- draw(local(kind,focus?.text),'Fallback');
+ const initial=activeBlockId===page.blocks.find(b=>!['teacher_note','heading'].includes(b.type))?.id;
+ const fallback=focused(kind,text,context,initial);
+ const cache=generated.get(page.blocks)||new Map();
+ generated.set(page.blocks,cache);
+ const difficultyLevel=pageAssessment.difficulty(page.assessment.docHash);
+ const key=[pageIndex,activeBlockId,language,schoolMode(),difficultyLevel].join(':');
+ const draw=(card,provider)=>{
+  render(el,page,card,kind,quote,num,total,provider,activeBlockId);
+  Object.assign(el.firstElementChild.dataset,{pageIndex,activeBlockId})
+ };
+ if(cache.has(key))return draw(cache.get(key),'Gemini');
+ draw(fallback,'Fallback');
  const first=el.firstElementChild;
  let engaged=false;
  first.addEventListener('click',()=>{engaged=true},{once:true,capture:true});
@@ -4107,19 +4462,226 @@ async function show(el,page,num,total){
  const controller=el.pending=new AbortController(),timer=setTimeout(()=>controller.abort(),16000);
  try{
   const response=await fetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
-   body:JSON.stringify({profile:1,language,lesson:true,easy_card:true,question:'Explain '+easyPack(kind,0)[0]+' using familiar everyday examples.'})});
+   body:JSON.stringify({profile:1,language,lesson:true,easy_card:true,difficultyLevel,assessmentTopic:pageAssessment.topic(rows),pageIndex,activeBlockId,question:'Explain '+(fallback.topic||easyPack(kind,0)[0])+' using familiar everyday examples.'})});
   if(!response.ok)return;
   const {provider,card}=await response.json();
   if(!valid()||engaged||provider!=='gemini'||!card)return;
   const {big_idea,examples,visual,keywords,quiz}=card;
-  if(![3,4].includes(examples.length)||visual.length!==3||![2,3].includes(keywords.length)||
+  if(![2,3,4].includes(examples.length)||visual.length!==3||![2,3].includes(keywords.length)||
    quiz.options.length!==2||![0,1].includes(quiz.correct_index)||big_idea.trim().split(/\s+/).length>12)return;
   const text=[big_idea,...examples,...visual,...keywords.flatMap(w=>[w.term,w.definition]),quiz.question,quiz.hint,...quiz.options];
-  if(text.every(s=>typeof s==='string'&&s.trim()&&s.length<=220&&fits(s,language)))draw(card,'Gemini')
+  if(text.every(s=>typeof s==='string'&&s.trim()&&s.length<=220&&fits(s,language))){
+   card.fact=fallback.fact;
+   card.diagram=fallback.diagram||kind;
+   if(card.diagram==='magnesium'||kind==='reaction'&&!fallback.diagram)card.visual=fallback.visual;
+   cache.set(key,card);draw(card,'Gemini')
+  }
  }catch{/* The local lesson remains usable on timeout or invalid JSON. */}
  finally{clearTimeout(timer)}
 }
 return {show,prepare}
+})();
+
+;
+// A paused CSS timeline is sampled by the player's clock, including during captureStream.
+window.storyboard=(()=>{
+const css=`
+@keyframes reveal{from{opacity:.15;transform:scale(.55)}60%,to{opacity:1;transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:1}80%,to{stroke-dashoffset:0}}
+@keyframes slide{from{transform:translateX(-110px)}to{transform:translateX(70px)}}
+@keyframes drop{from{transform:translateY(-74px)}to{transform:translateY(54px)}}
+@keyframes pulse{50%{transform:scale(1.17);opacity:.65}}
+@keyframes shift{from{fill:#2666ce}to{fill:#df4259}}
+.reveal,.pulse,.draw,.slide,.shift,.drop{transform-box:fill-box;transform-origin:center;animation:reveal 1s ease-out both paused;animation-delay:var(--seek)}
+.draw{animation-name:draw;stroke-dasharray:1}.slide{animation-name:slide}.drop{animation-name:drop}
+.shift{animation-name:shift}.pulse{animation-name:pulse}`;
+const svg=art=>`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><style>${css}</style>${art}</svg>`;
+function sanitize(raw){
+ if(typeof raw!=='string'||raw.length>10000||/<[!?]/.test(raw))throw Error('Invalid SVG markup');
+ const root=new DOMParser().parseFromString(raw,'image/svg+xml').documentElement;
+ if(root.localName!=='svg'||root.getAttribute('viewBox')!=='0 0 640 300')throw Error('SVG parse error');
+ function shapes(node,depth){
+  if(depth>10)throw Error('SVG nesting limit');
+  return Array.from(node.children,n=>{
+   const name=n.localName;
+   if(!/^(g|path|rect|circle|ellipse|line|polygon|polyline)$/.test(name))return '';
+   const attrs=Array.from(n.attributes).filter(a=>/^(x|y|width|height|x1|x2|y1|y2|cx|cy|r|rx|ry|d|points|transform|fill|stroke|stroke-width|stroke-linecap|stroke-linejoin|opacity|class)$/.test(a.name)&&/^[a-zA-Z0-9.,# +()%-]+$/.test(a.value)&&!/url/i.test(a.value));
+   return '<'+name+attrs.map(a=>' '+a.name+'="'+a.value+'"').join('')+(name==='path'?' pathLength="1"':'')+'>'+(name==='g'?shapes(n,depth+1):'')+'</'+name+'>'
+  }).join('')
+ }
+ const art=shapes(root,0);
+ if(!/<(circle|path|rect|ellipse|polygon|line|polyline) /.test(art))throw Error('Empty SVG');
+ return svg('<g class="reveal">'+art+'</g>')
+}
+const topicMap={reaction:'chemical reactions',indicator:'litmus',acid:'litmus',reveal:'litmus',ph:'pH scale',water:'water cycle',growth:'germination',chain:'food chain',digestion:'digestion',plant:'plant parts',lines:'line geometry',line_geometry_3d:'line geometry',power:'powers',number:'numbers',fraction:'fractions',space:'planetary motion',circuit:'electric circuit',yoga:'yoga',pose_blocks_3d:'yoga'};
+function concept(f){
+ const s=f.block?.text||f.source||'';
+ if(f.diagram==='magnesium'||/magnesium|MgO/i.test(s))return 'magnesium burning';
+ if(/rust/i.test(s)||f.kind==='reaction'&&f.diagram==='reaction')return 'rusting iron';
+ if(/gravity|velocity|motion|force/i.test(s))return 'motion';
+ return topicMap[f.kind]||'story'
+}
+function type(topic){
+ if(/litmus|rust|magnesium|chemical|pH/.test(topic))return 'chemistry_reaction';
+ if(/water|plant|germination|food|digestion/.test(topic))return 'biology_process';
+ if(/motion|circuit/.test(topic))return 'physics_motion';
+ return /powers|numbers|fractions|geometry/.test(topic)?'math_visual':'story_scene'
+}
+const ink='#194769',blue='#2b91d4',leaf='#079476',amber='#ffba39',coral='#eb664c';
+const path=(d,fill,cls='',stroke='none',w=8)=>`<path d="${d}" fill="${fill}" class="${cls}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/>`;
+const dot=(x,y,r,c,k='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" class="${k}"/>`;
+const rect=(x,y,w,h,c,k='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${c}" class="${k}"/>`;
+const repeat=(n,fn)=>Array.from({length:n},(_,j)=>fn(j)).join('');
+const drop=x=>path(`M${x} 90 q-39 50 0 52 q39 -2 0 -52`,blue,'drop');
+function art(topic,i){
+ const stage=type(topic),arrow=path('M120 246 H510 l-22 -18 M510 246 l-22 18','none','draw',ink);
+ let a='';
+ if(topic==='rusting iron'){
+  a=path('M97 134 H480 L556 163 L480 192 H97Z','#7998ae','reveal')+rect(83,100,36,126,ink)+rect(133,144,332,9,'#bfdde8','reveal');
+  if(i>0&&i<3)a+=drop(200+i*72)+drop(338+i*65);
+  a+=repeat(i<2?0:3+i*6,j=>dot(146+j*16,169+11*Math.sin(j*7),6+i*2,j%2?'#b44626':'#ef893c','reveal'))
+ }else if(topic==='magnesium burning'){
+  a=path('M130 214 H510 Q485 280 320 270 Q155 280 130 214',ink)+rect(119,200,402,20,'#85adbf');
+  if(i<3)a+=path('M85 60 L268 141 L355 128','none','draw','#708498',18);
+  if(i===1||i===2)a+=dot(353,121,85,amber,'pulse')+path('M352 13 L373 79 L444 44 L397 112 L462 155 L384 145 L359 205 L325 149 L254 177 L302 119 L272 52 L331 80Z','white','reveal');
+  if(i>1)a+=repeat(i===2?9:32,j=>dot(225+j*6,195-38*Math.sin(j/10)+j%3*6,11,'white','reveal'))
+ }else if(stage==='chemistry_reaction'){
+  a=repeat(3,j=>{
+   const x=120+j*164;
+   return path(`M${x} 64 v138 a39 39 0 0 0 78 0 V64`,'white','',ink)+rect(x+6,132,66,87,[coral,leaf,blue][j])+rect(x+28,20,22,158,j===2?blue:'#afcce2',j===0?'shift':j===i%3?'drop':'reveal')+dot(x+13,175-i*13,8,'white','pulse')
+  })
+ }else if(topic==='water cycle'){
+  a=dot(115,87,49,amber,'pulse')+path('M40 236 Q165 195 320 232 T600 218 V275 H40Z',blue)+path('M142 201 Q186 72 324 67 l-25 -18','none','draw',leaf);
+  a+=repeat(3,j=>dot(355+j*60,80-j%2*28,47,'white','reveal'))+repeat(i+1,j=>drop(340+j*53))
+ }else if(topic==='food chain'||topic==='digestion'){
+  const food=topic==='food chain';
+  a=path('M192 148 H265 l-15 -15 M265 148 l-15 15 M373 148 H443 l-15 -15 M443 148 l-15 15','none','draw',ink);
+  if(food){
+   a+=path('M95 206 L56 113 L103 163 L114 70 L131 167 L165 117 L147 206Z',leaf);
+   if(i)a+='<g class="reveal">'+rect(281,54,22,90,'white')+rect(327,54,22,90,'white')+dot(315,158,46,'white')+dot(333,148,6,ink)+dot(352,169,7,coral)+'</g>';
+   if(i>1)a+=path('M454 84 L495 111 H522 L567 84 L552 166 L509 211 L464 164Z',coral,'reveal')+dot(489,145,6,ink)+dot(531,145,6,ink)+dot(509,188,9,ink)
+  }else{
+   a+=path('M49 146 Q111 104 170 146 Q111 226 49 146Z',coral)+path('M310 70 V137 Q379 87 354 183 Q332 215 278 192 Q304 182 286 76Z','#f29474','reveal');
+   a+=path('M466 95 H536 q24 0 0 22 H476 q-24 0 0 22 H536 q24 0 0 22 H476 q-24 0 0 22 H536','none','draw',coral,14)
+  }
+  a+=dot(111+Math.min(i,2)*201,240,11,amber,'pulse')
+ }else if(topic==='electric circuit'){
+  a=path('M140 216 V80 H500 V216 H140','none','draw',ink,10)+rect(238,190,160,54,blue);
+  a+=rect(380,190,26,54,amber)+dot(320,80,54,i>1?amber:'white','pulse')+path('M296 116 L305 69 L320 89 L335 69 L345 116','none','draw',ink)
+ }else if(stage==='biology_process'){
+  a=rect(112,232,416,34,'#935d40')+dot(320,224,23,amber)+path('M320 228 Q296 158 320 38','none','draw',leaf,12);
+  a+=repeat(i+1,j=>path(`M312 ${190-j*40} q${j%2?98:-98} 20 ${j%2?130:-130} -50 q${j%2?-87:87} -30 ${j%2?-130:130} 50`,j%2?leaf:'#6fbb39','reveal'))+drop(452)
+ }else if(stage==='physics_motion'){
+  const x=175+i*55;
+  a=arrow+'<g class="slide">'+rect(x,127,147,56,coral)+rect(x+21,82,82,55,amber)+dot(x+33,189,24,ink)+dot(x+116,189,24,ink)+'</g>'
+ }else if(topic==='line geometry'){
+  a=path(['M110 150 H530','M320 30 V270','M105 252 L535 48','M80 142 Q210 -66 320 148 T560 144'][i%4],'none','draw',leaf,17)
+ }else if(stage==='math_visual'){
+  a=repeat(8,j=>rect(85+j%4*122,35+Math.floor(j/4)*110,108,98,j<=i?blue:'white',j<=i?'reveal':''))+path('M82 261 H557','none','draw',ink)
+ }else{
+  const x=206+i*63;
+  a=path('M35 237 Q186 188 317 229 T610 218 V282 H35Z','#70c9a3')+path('M105 237 Q318 210 537 251','none','draw','white');
+  a+=path(`M${x-35} 228 l35 -68 35 68 M${x-54} ${120-i*19} L${x} 129 l62 -39`,'none','',ink,15)+rect(x-26,100,52,78,coral)+dot(x,71,34,'#b86339')+dot(x+12,68,5,ink)+path('M419 66 l119 -42 -36 66 -20 -21 -30 10Z',blue,'slide')
+ }
+ return svg(a)
+}
+
+function local(plan,topic){
+ const f=plan.frames[0], labels=f.labels||[];
+ const scripts={
+  'rusting iron':tr('Start with an iron nail.|Water touches the iron.|Air and water react with iron.|Brown rust covers the nail.','लोहे की कील देखो।|पानी लोहे को छूता है।|हवा और पानी लोहे से मिलते हैं।|कील पर भूरी जंग लगती है।','ಕಬ್ಬಿಣದ ಮೊಳೆಯನ್ನು ನೋಡಿ.|ನೀರು ಕಬ್ಬಿಣವನ್ನು ತಾಗುತ್ತದೆ.|ಗಾಳಿ ಮತ್ತು ನೀರು ಕಬ್ಬಿಣದೊಂದಿಗೆ ಬೆರೆಯುತ್ತವೆ.|ಮೊಳೆಗೆ ಕಂದು ತುಕ್ಕು ಹಿಡಿಯುತ್ತದೆ.','இரும்பு ஆணியைப் பார்.|நீர் இரும்பைத் தொடுகிறது.|காற்றும் நீரும் இரும்புடன் வினைபுரிகின்றன.|ஆணியில் பழுப்பு துரு படிகிறது.'),
+  'magnesium burning':tr('The magnesium ribbon is silver.|Magnesium burns with a bright white light.|Magnesium combines with oxygen.|White magnesium oxide powder remains.','मैग्नीशियम की पट्टी चमकीली है।|यह तेज सफेद रोशनी के साथ जलती है।|मैग्नीशियम ऑक्सीजन से मिलता है।|सफेद मैग्नीशियम ऑक्साइड बचता है।','ಮೆಗ್ನೀಸಿಯಂ ಪಟ್ಟಿಯು ಬೆಳ್ಳಗಿದೆ.|ಅದು ಪ್ರಕಾಶಮಾನವಾಗಿ ಉರಿಯುತ್ತದೆ.|ಮೆಗ್ನೀಸಿಯಂ ಆಮ್ಲಜನಕದೊಂದಿಗೆ ಸೇರುತ್ತದೆ.|ಬಿಳಿ ಮೆಗ್ನೀಸಿಯಂ ಆಕ್ಸೈಡ್ ಉಳಿಯುತ್ತದೆ.','மெக்னீசியம் நாடா வெள்ளி நிறம்.|அது பிரகாசமாக எரிகிறது.|மெக்னீசியம் ஆக்சிஜனுடன் சேர்கிறது.|வெள்ளை மெக்னீசியம் ஆக்சைடு எஞ்சுகிறது.')
+ };
+ const lines=scripts[topic]?.split('|')||plan.frames.slice(0,6).map(v=>v.text);
+ for(let i=0;lines.length<4;i++)lines.push(labels[i%labels.length]||lines[i]);
+ return {title:plan.heading,scene_type:type(topic),beats:lines.map((caption,i)=>{
+  const words=caption.replace(/[.,।?!]/g,'').split(/\s+/);
+  return {caption,highlight_label:words.sort((a,b)=>b.length-a.length)[0],duration_ms:Math.max(3800,caption.length*83),sound_cue:'none',svg_markup:art(topic,i)}
+ })}
+}
+async function generate(plan,topic){
+ const status=await window.schoolStatus12;
+ if(status?.primary!=='gemini')throw Error(status?.primary==='restricted'?'Gemini access restricted':status?'Gemini key missing or disabled':'Static/offline build · Gemini backend unavailable');
+ const {pageIndex,activeBlockId}=plan;
+ let docHash=plan.docHash;
+ if(plan.catalogTopic){
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(plan.catalogTopic));
+  docHash=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+  topic=plan.catalogTopic
+ }else if(plan.preset)topic=plan.preset;
+ if(!docHash)throw Error('Missing document identifier');
+ const response=await fetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(50000),
+  body:JSON.stringify({lesson:true,storyboard:true,language:lang,profile:schoolMode(),question:topic,docHash,pageIndex,activeBlockId})});
+ const data=await response.json().catch(()=>null);
+ if(!response.ok)throw Error('HTTP '+response.status+' · '+(data?.detail?.error?.message||data?.error?.message||JSON.stringify(data?.detail)||response.statusText));
+ if(data?.provider!=='gemini'||!Array.isArray(data.beats)||data.beats.length<4||data.beats.length>6||typeof data.title!=='string'||!['chemistry_reaction','biology_process','physics_motion','math_visual','story_scene'].includes(data.scene_type))throw Error('Storyboard JSON parse error');
+ for(const b of data.beats){
+  if(!Number.isInteger(b.duration_ms)||b.duration_ms<2500||b.duration_ms>12000||![b.caption,b.highlight_label,b.sound_cue].every(x=>typeof x==='string'&&x.trim()))throw Error('Invalid storyboard beat');
+  b.svg_markup=sanitize(b.svg_markup)
+ }
+ return data
+}
+let request=0;
+async function play(plan,open){
+ const seq=++request,language=lang,mode=schoolMode(),trigger=document.activeElement;
+ const first=plan.frames[plan.start||0];
+ if(!first)return;
+ const group=first.block?plan.frames.filter(f=>f.block===first.block):plan.frames;
+ const topic=concept(first);
+ let board,reason='';
+ const pending=trigger?.tagName==='BUTTON'?trigger:null,old=pending?.textContent;
+ if(pending){pending.disabled=true;pending.textContent=old+' …'}
+ const preset=first.topic?first.topic+(first.lines?.length?' using '+first.lines.join(', ')+' lines':''):null;
+ try{board=await generate({...plan,preset,activeBlockId:first.block?.id??plan.activeBlockId},topic)}
+ catch(e){
+  reason=e.name==='TimeoutError'?'Gemini timeout (50s)':e.message;
+  console.warn('Source: Fallback · '+reason);
+  if(!first.block||!first.block.marker)board=local({...plan,frames:group},topic)
+ }finally{if(pending){pending.disabled=false;pending.textContent=old}}
+ if(seq!==request||lang!==language||mode!==schoolMode()||trigger&&!trigger.isConnected)return;
+ // Activities retain their original item boundaries and pose/line interactions.
+ const preview=(f,j)=>{
+  const fallback={...f,reason:reason||'Local preview · select this block for Gemini'};
+  if(['pose_blocks_3d','line_geometry_3d','ph','acid','plant','power'].includes(f.kind))return fallback;
+  return {...fallback,svg_markup:art(concept(f),j%4),highlight_label:f.text.split(/\s+/).sort((a,b)=>b.length-a.length)[0]}
+ };
+ if(!board)return open({...plan,frames:plan.frames.map(preview)});
+ const frames=board.beats.map((b,i)=>({...first,...b,text:b.caption,heading:board.title,kind:board.scene_type,step:i,labels:[],provider:reason?'Fallback':'Gemini',reason}));
+ if(!first.block)return open({...plan,model:false,heading:board.title,start:0,frames});
+ const start=plan.frames.indexOf(group[0]);
+ const sequence=plan.frames.map(preview);
+ sequence.splice(start,group.length,...frames);
+ open({...plan,frames:sequence,start,onFrame:i=>plan.onFrame?.(i<start?i:i<start+frames.length?start:i-frames.length+group.length)})
+}
+// The image is a static sample of the SVG's keyframes. Never let a late decode paint over a newer beat.
+function painter(ctx,canvas){
+ let serial=0,lastImage,previous,active;
+ return (frame,t,txt)=>{
+  if(active!==frame){previous=lastImage;active=frame;lastImage=null}
+  const id=++serial,fade=previous?Math.min(1,.12+t*6):1;
+  const image=new Image();
+  const background=ctx.fillStyle;
+  function paint(){
+   ctx.save();ctx.beginPath();ctx.rect(0,56,960,295);ctx.clip();ctx.fillStyle=background;ctx.fillRect(0,56,960,295);
+   if(previous&&fade<1){ctx.globalAlpha=1-fade;ctx.drawImage(previous,160,53,640,300)}
+   if(lastImage){
+    const scale=.94+.06*fade+.03*t;
+    ctx.globalAlpha=fade;ctx.drawImage(lastImage,480-320*scale,202-150*scale,640*scale,300*scale)
+   }
+   ctx.restore();
+   ctx.save();ctx.fillStyle='#075f63';ctx.beginPath();ctx.roundRect(20,66,212,43,20);ctx.fill();
+   txt(frame.highlight_label,126,95,22,'white',193);ctx.restore()
+  }
+  image.onload=()=>{
+   if(active!==frame||serial!==id&&lastImage)return;
+   lastImage=image;paint()
+  };
+  image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(frame.svg_markup.replace('<svg ','<svg style="--seek:-'+Math.round(t*1000)+'ms" '));
+  canvas.dataset.topic=frame.heading;
+  paint()
+ }
+}
+return {play,painter,sanitize}
 })();
 
 ;
@@ -4132,11 +4694,15 @@ $('player').addEventListener('close',()=>stop());
 window.filmButton=(el,title,lines,key,lesson)=>{
  const provider=el.dataset?.lessonProvider;
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
- button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=>movie(title,lines,key,lesson,null,provider),'primary film6')
+ button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=> {
+  if(!lesson?.catalogTopic)return movie(title,lines,key,lesson,null,provider);
+  const plan=planMovie(title,lines,key,lesson);
+  storyboard.play({...plan,catalogTopic:lesson.catalogTopic,pageIndex:0,activeBlockId:0},p=>movie(title,lines,key,lesson,null,provider,p))
+ },'primary film6')
 };
 window.playChapterText=(title,text)=>movie(title,[text],"page");
-window.playDocument=plan=>movie(null,null,null,null,plan);
-window.playEasyCard=plan=>movie(null,null,null,null,null,null,plan);
+window.playDocument=plan=>storyboard.play(plan,p=>movie(null,null,null,null,p));
+window.playEasyCard=plan=>storyboard.play(plan,p=>movie(null,null,null,null,null,null,p));
 function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  const plan=easyPlan||documentPlan||planMovie(sourceTitle,lines,key,lesson);
  const title=plan.heading,scenes=plan.frames.map(f=>f.text);
@@ -4160,6 +4726,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
   const provider=check.open&&!quizFromModel()?'Fallback':f.provider||lesson?.provider||origin;
   const source=['gemini','vertex','Gemini'].includes(provider)?'Gemini':provider==='local'?'Ollama':'Fallback';
   badge.textContent=tr('Scene','दृश्य','ದೃಶ್ಯ','காட்சி')+': '+type+' · '+tr('Source','स्रोत','ಮೂಲ','ஆதாரம்')+': '+source+' · '+tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+(ref?.page||1)+'/'+(ref?.totalPages||1);
+  badge.title=source==='Fallback'?f.reason||'Local lesson':'';
   badge.dataset.type=type;badge.dataset.source=source;box.dataset.sceneType=type;
   const quiz=lesson?.quiz||plan.quiz;
   const litmus=f.kind==='indicator';
@@ -4176,13 +4743,15 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  const line=(x,y,X,Y,c,w=5)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
  const dot=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
  const boxy=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ const paintSVG=storyboard.painter(ctx,cv);
  function draw(t){
  const s=caption.textContent,a=reduce?1:Math.min(t*1.6,1),u=1-(1-a)**3;
  const current=plan.frames[i],modern=!plan.model;
  box.dataset.scene=current.kind;
  const g=ctx.createLinearGradient(0,0,0,354);g.addColorStop(0,modern?'#edfaff':'#163559');g.addColorStop(1,modern?'#d3eee9':'#244772');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
  txt(!documentPlan&&(current.kind==='story'||!modern)?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
- if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy},angle,control);
+ if(current.svg_markup)paintSVG(current,reduce?1:t,txt);
+ else if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy},angle,control);
  else if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
  else if(lesson)window.drawChapter({...lesson,lines:scenes},i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
  else if(window.draw8?.(key,i,scenes,u,{txt,line,dot,boxy,green,gold,ink,violet,ctx})){}
@@ -4210,7 +4779,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  }
  let angle=0,questionBox,toggleNames;
  let sound=true,source=null,serial=0,waiting=false,dest=null,duration=0,spoken=null;
- const len=()=>duration||Math.max(3200,scenes[i].length*83);
+ const len=()=>duration||plan.frames[i].duration_ms||Math.max(3200,scenes[i].length*83);
  const audio=()=>lumaAudio();
  const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
@@ -4220,11 +4789,11 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  hush();if(!running||!sound)return;
  const ticket=serial;waiting=true;msg.textContent=tr('Preparing narration…','आवाज़ तैयार हो रही है…','ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ…','குரல் தயாராகிறது…');
  try{
- if(!rec&&preferredVoice(true)){pos=0;return deviceSpeech(ticket)}
+ if(!rec&&preferredVoice(true)){if(!plan.frames[i].svg_markup)pos=0;return deviceSpeech(ticket)}
  const ctx=audio(),buf=await speakFrame(caption.textContent);
  if(ticket!==serial)return;
  if(ctx.state!=='running')throw Error();
- duration=Math.max(2200,buf.duration*1000+270);source=ctx.createBufferSource();source.buffer=buf;
+ duration=Math.max(plan.frames[i].duration_ms||2200,buf.duration*1000+270);source=ctx.createBufferSource();source.buffer=buf;
  source.playbackRate.value=rate;source.connect(ctx.destination);if(dest)source.connect(dest);
  source.start(0,Math.min(pos/1000,buf.duration));last=performance.now();waiting=false;msg.textContent=rec?'Recording narration and captions. Keep this tab visible.':tr('Narration on','आवाज़ चालू','ಧ್ವನಿ ಆನ್','ஒலி இயங்குகிறது');
  if(i+1<scenes.length)speakFrame(scenes[i+1]).catch(()=>{})
@@ -4241,7 +4810,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  if(window.speechSynthesis&&chosen){
  if(chosen)msg.textContent=chosen.name;
  spoken=new SpeechSynthesisUtterance(caption.textContent);spoken.lang=locale();if(chosen){spoken.voice=chosen;spoken.pitch=1.04}spoken.rate=rate*.91;
- spoken.onend=()=>{if(ticket===serial){spoken=null;pos=len()}};
+ spoken.onend=()=>{if(ticket===serial){spoken=null;if(!plan.frames[i].svg_markup)pos=len()}};
  spoken.onerror=()=>{if(ticket===serial){spoken=null;msg.textContent='Voice unavailable. Captions are on.'}};
  speechSynthesis.speak(spoken)
  }else msg.textContent=tr('Captions only','केवल पाठ','ಪಠ್ಯ ಮಾತ್ರ','உரை மட்டும்')
@@ -4298,7 +4867,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  }
  function tick(now){
  if(!$('player').open||!box.isConnected){stop();return}
- if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if((easy||documentPlan&&plan.frames[i].block!==plan.frames[i+1].block)&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
+ if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(((easy&&!plan.frames[i].svg_markup)||documentPlan&&plan.frames[i].block!==plan.frames[i+1].block)&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
  last=now
  }
  stop=()=>{clearInterval(frame);hush();discard=true;if(rec?.state==='recording')rec.stop();stop=()=>{}};
@@ -5151,6 +5720,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
  const show=model=>{
   content.replaceChildren();
   const lesson=prepare(n||[b.g,b.s,topic,'','','','',''],model,mark);
+  if(lesson.provider==='gemini')lesson.catalogTopic=topic;
   if(!lesson){
    add(content,'p',unavailable());
    if(n){const original=add(content,'details');add(original,'summary',tr('Original study notes','मूल टिप्पणी','ಮೂಲ ಟಿಪ್ಪಣಿ','மூலக் குறிப்பு'));add(original,'p',n.slice(3,5).join(' '))}

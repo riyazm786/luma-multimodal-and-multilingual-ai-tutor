@@ -95,7 +95,10 @@ window.drawTeachingScene=(frame,t,angle,control,{ctx:c,txt,line,dot,boxy})=>{
    if(hot)glow(x,y,125+bob);
    dot(x,y,86,hot?'#ffedbb':'#ffffff');
    if(j<2&&kind!=='acid')arrow(x+100,y,x+200,y,ease((t*3-j)*1.15));
-   if(kind==='reaction'){
+   if(kind==='reaction'&&frame.diagram){
+    const symbols=frame.diagram==='magnesium'?['Mg','🔥','MgO']:frame.diagram==='reaction'?['🔩','💧','🟤']:['①','②','③'];
+    label(symbols[j],x,y+18+(hot?bob:0),56,ink,145)
+   }else if(kind==='reaction'){
     // Two hydrogen pairs plus an oxygen pair regroup as two water molecules.
     for(const side of [-1,1]){
      const d=j===1?ease(t):j/2;

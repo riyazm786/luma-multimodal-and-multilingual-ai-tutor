@@ -17,7 +17,7 @@ const fs=require('node:fs'),path=require('node:path');
    const f=path.join(__dirname,'public/studio',url.slice(base.length).split('?')[0]||'index.html');
    return fs.existsSync(f)?r.fulfill({path:f}):r.abort()
   });
-  await p.goto(base+'?easy=31');
+  await p.goto(base+'?easy=32');
   await p.evaluate(()=>{choosePath(1);nav('book')});
   const waitScan=n=>p.waitForFunction(n=>!scanning&&pageNum===n&&currentPage?.blocks.length,n);
   await p.setInputFiles('#file',file);
@@ -36,12 +36,33 @@ const fs=require('node:fs'),path=require('node:path');
   assert.equal(await card.locator('.easyFlow svg').count(),3);
   assert.equal(await card.locator('.easyExamples>div').count(),4);
   if(process.env.LUMA_EASY_SHOT)await card.screenshot({path:process.env.LUMA_EASY_SHOT});
-  const options=card.locator('.easyCheck button');
-  await options.last().click();assert.match(await card.innerText(),/Try again/);
-  await options.first().click();assert.match(await card.innerText(),/Well done/);
+  const options=card.locator('.easyCheck .quizChoices button');
+  await options.first().click();assert.match(await card.innerText(),/Try again/);
+  await options.nth(1).click();assert.match(await card.innerText(),/Well done/);
+  await p.evaluate(()=>{
+   const draw=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(img,...args){
+    if(this.canvas.closest('.cinema6')&&img.src?.startsWith('data:image/svg+xml')){
+     const c=document.createElement('canvas');c.width=640;c.height=300;
+     draw.call(c.getContext('2d'),img,0,0);
+     window.sample={svg:decodeURIComponent(img.src),pixels:c.toDataURL()}
+    }
+    return draw.call(this,img,...args)
+   }
+  });
+  async function artwork(page){
+   await p.waitForFunction(()=>window.sample);
+   const first=await p.evaluate(()=>window.sample);
+   assert.match(first.svg,/@keyframes reveal/);
+   await p.waitForFunction(pixels=>window.sample.pixels!==pixels,first.pixels,{timeout:3500});
+   assert.match(await p.innerText('#player .sceneBadge'),new RegExp('Page '+page+'/16'));
+   await p.evaluate(()=>{window.sample=null});
+   return first.svg.split('</style>')[1]
+  }
   await card.getByText('Play',{exact:true}).click();
   await p.waitForSelector('#player[open] .sceneBadge');
   assert.match(await p.innerText('#player .sceneBadge'),/Page 1\/16/);
+  const rust=await artwork(1);
   await p.evaluate(()=>$('player').close());
   await card.getByText('Sign & read answer',{exact:true}).click();
   await p.waitForSelector('#player[open] .follow10');
@@ -66,22 +87,107 @@ const fs=require('node:fs'),path=require('node:path');
     window.fetch=async(url,opts)=>{sent=JSON.parse(opts.body);return Response.json({provider:'gemini',card:data})};
     await respond('text','response');
     const provider=$('response').firstElementChild.dataset.provider;
-    window.fetch=async()=>new Response('',{status:429});
+    const first=sent;
+    currentPage.selected=currentPage.blocks.find(b=>b.text.includes('milk'));
+    window.fetch=async(url,opts)=>{sent=JSON.parse(opts.body);return new Response('',{status:429})};
     await respond('text','response');
     let finish;
     window.fetch=()=>new Promise(resolve=>{finish=resolve});
     const pending=respond('text','response');
     await Promise.resolve();
-    $('response').querySelector('.easyCheck button').click();
+    $('response').querySelector('.easyCheck [data-kind] button').click();
     finish(Response.json({provider:'gemini',card:data}));
     await pending;
     window.fetch=saved;window.schoolStatus12=null;
-    return [provider,sent.question,$('response').firstElementChild.dataset.provider]
+    return [provider,first.pageIndex,first.activeBlockId,sent.activeBlockId,first.question,$('response').firstElementChild.dataset.provider]
    });
-   assert.deepEqual(generated,['Gemini','Explain Chemical reaction using familiar everyday examples.','Fallback'])
+   assert.deepEqual(generated,['Gemini',0,0,5,'Explain Chemical reaction using familiar everyday examples.','Fallback'])
   }
   await p.click('#later');await waitScan(2);await card.waitFor();
   assert.match(await card.innerText(),/Page 2 of 16/);
+  assert.match(await card.innerText(),/white magnesium oxide/i);
+  await card.getByText('Play',{exact:true}).click();
+  const ribbon=await artwork(2);
+  assert.notEqual(rust,ribbon);
+  await p.evaluate(()=>$('player').close());
+  console.log('PASS distinct animated SVG pixels on pages 1 and 2');
+  assert.match(await card.innerText(),/2Mg \+ O₂ → 2MgO/);
+  assert.equal(await card.locator('.easyFlow svg').count(),3);
+  assert.equal(await card.getAttribute('data-page-index'),'1');
+  const heading=await p.locator('#docBlocks [data-type=heading]').first().innerText();
+  assert.equal(heading.match(/Activity 1\.2/g)?.length,1);
+  assert.equal(heading.match(/Activity 1\.3/g)?.length,1);
+  const select=async pattern=>{
+   const row=p.locator('#docBlocks .docRow').filter({hasText:pattern}).first();
+   await row.locator('span').first().click();
+   assert.equal(await card.getAttribute('data-active-block-id'),await row.getAttribute('data-block-id'))
+  };
+  await select(/Magnesium \+ Oxygen/i);
+  assert.match(await card.innerText(),/Oxygen joins magnesium/);
+  await select(/change in colour/i);
+  assert.match(await card.innerText(),/apple/i);
+  await select(/evolution of a gas/i);
+  assert.match(await card.innerText(),/bubbles/i);
+  await p.click('#later');await waitScan(3);await card.waitFor();
+  assert.match(await card.innerText(),/equation/i);
+  await p.click('#earlier');await waitScan(2);await card.waitFor();
+  assert.match(await card.innerText(),/white magnesium oxide/i);
+  await p.click('#earlier');await waitScan(1);await card.waitFor();
+  assert.match(await card.innerText(),/rust/i);
+  assert.doesNotMatch(await card.locator('.easyIdea').innerText(),/magnesium/i);
+  await select(/milk is left/i);
+  assert.match(await card.innerText(),/Sour milk and rusty iron/i);
+  // Three adjacent first-try misses, including a page revisit, must trigger just one step.
+  const quiz=card.locator('.easyCheck'),choices=quiz.locator('.quizChoices button');
+  const wrong=async()=>{
+   assert.equal(await choices.count(),4);
+   await choices.first().click();
+   assert.match(await quiz.innerText(),/Try again/)
+  };
+  await p.click('#later');await waitScan(2);await wrong();
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('luma-assessment-v1:'+learnerKey+':'+pdfPaging.state(pdfDoc).docHash)).consecutiveWeakPages),2);
+  await p.click('#earlier');await waitScan(1);
+  await p.click('#later');await waitScan(2);
+  assert.match(await quiz.innerText(),/Level: Standard/);
+  await p.click('#later');await waitScan(3);await wrong();
+  assert.match(await quiz.innerText(),/Level: Easy · Extra hints on/);
+  assert.equal(await choices.count(),3);
+  const progress=await p.evaluate(()=>JSON.parse(localStorage.getItem('luma-assessment-v1:'+learnerKey+':'+pdfPaging.state(pdfDoc).docHash)));
+  assert.equal(progress.difficultyLevel,'easy');
+  assert.deepEqual(Object.keys(progress.pages),['1','2','3']);
+  await p.evaluate(async()=>{await scan(()=>pdfPage(pdfDoc.numPages))});
+  await waitScan(16);await quiz.locator('summary').click();
+  assert.match(await quiz.innerText(),/0 \/ 3/);
+  assert.equal(await quiz.locator('details button').count(),3);
+  await quiz.locator('details button').first().click();await waitScan(1);
+  await quiz.locator('select').selectOption('gentle');
+  assert.equal(await choices.count(),2);
+  await quiz.getByText('Reset level',{exact:true}).click();
+  assert.equal(await choices.count(),4);
+  console.log('PASS consecutive pages 1, 2, 3: standard -> easy; recap, review, override and reset');
+  const levels=await p.evaluate(()=>{
+   const doc={docHash:'synthetic-quiz'},sample=[{text:'Blue flowers. Tall trees. Small birds. Red apples.'}];
+   const host=document.body.appendChild(document.createElement('section'));
+   const open=n=>{host.replaceChildren();pageAssessment.mount(host,doc,n,3,sample)};
+   const button=name=>[...host.querySelectorAll('button')].find(b=>b.textContent===name&&!b.disabled).click();
+   const status=()=>pageAssessment.difficulty(doc.docHash);
+   const miss=()=>[...host.querySelectorAll('.quizChoices button')].find(b=>b.textContent!=='flowers').click();
+   open(1);
+   for(let i=0;i<6;i++)miss();
+   const steps=[status()];
+   for(let i=0;i<6;i++)miss();
+   steps.push(status());
+   for(const n of [2,3]){
+    open(n);
+    button('flowers');button('Next question');
+    button(n===2?'Yes':'No');button('Next question');
+    button('Small');button('birds');button('Blue');button('flowers');
+    if(!host.innerText.includes('Page complete'))throw Error(host.innerText)
+    steps.push(status())
+   }
+   host.remove();return steps
+  });
+  assert.deepEqual(levels,['easy','gentle','gentle','easy']);
   assert.deepEqual(errors,[]);
   console.log('PASS jesc101 page 1, OCR cleanup, quiz, Play, ISL, localized speech text, page 2 sync');
  }finally{await browser.close()}

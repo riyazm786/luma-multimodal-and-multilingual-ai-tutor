@@ -58,6 +58,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
  const show=model=>{
   content.replaceChildren();
   const lesson=prepare(n||[b.g,b.s,topic,'','','','',''],model,mark);
+  if(lesson.provider==='gemini')lesson.catalogTopic=topic;
   if(!lesson){
    add(content,'p',unavailable());
    if(n){const original=add(content,'details');add(original,'summary',tr('Original study notes','मूल टिप्पणी','ಮೂಲ ಟಿಪ್ಪಣಿ','மூலக் குறிப்பு'));add(original,'p',n.slice(3,5).join(' '))}
