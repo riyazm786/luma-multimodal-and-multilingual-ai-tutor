@@ -89,7 +89,8 @@ function showDocument(blocks,canvas){
   const signs=document.createElement('span');
   window.paragraphs13(view,actions,'',blocks,block=>{
    const prompt=documentLesson.studentText([block]);
-   putText(prompt);currentPage.value=$('text').value;
+   putText(prompt);currentPage.value=$('text').value;currentPage.selected=block;
+   if(!scanning&&schoolMode()===1&&$('response').querySelector('.easyLesson'))respond('text','response');
    signs.replaceChildren();
    window.answerSigns10?.(signs,'Page '+pageNum,[prompt])
   });
@@ -151,7 +152,11 @@ async function pdfPage(n){
  if(explainPages&&blocks.length)respond('text','response')
 }
 function refreshScan(){
- if(!pdfDoc||scanning)return;
+ if(scanning)return;
+ if(!pdfDoc){
+  if(currentPage?.explained&&currentPage.value===$('text').value)respond('text','response');
+  return
+ }
  const index=pdfPaging.state(pdfDoc).activePageIndex;
  if(index!==pageNum-1||currentPage?.variant!==lang+'-'+schoolMode())scan(()=>pdfPage(index+1))
 }
@@ -225,7 +230,8 @@ async function respond(input,dest){
  el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;delete el.dataset.lessonProvider;
  const lab=el.id==='response'&&$('vertex7')?.checked;
  if(!lab&&input==='text'&&currentPage&&currentPage.value===$(input).value&&currentPage.blocks.length){
-  explainPages=!!pdfDoc;el.seq=(el.seq||0)+1;
+  currentPage.explained=true;explainPages=!!pdfDoc;el.seq=(el.seq||0)+1;
+  if(schoolMode()===1)return easyCards.show(el,currentPage,pageNum,pdfDoc?.numPages||1);
   documentLesson.show(el,currentPage.blocks,currentPage.canvas);return
  }
  if(!lab&&!$(input).dataset.document)q=window.languageRequest?.(q,el)??q;

@@ -11,8 +11,9 @@ window.filmButton=(el,title,lines,key,lesson)=>{
 };
 window.playChapterText=(title,text)=>movie(title,[text],"page");
 window.playDocument=plan=>movie(null,null,null,null,plan);
-function movie(sourceTitle,lines,key,lesson,documentPlan,origin){
- const plan=documentPlan||planMovie(sourceTitle,lines,key,lesson);
+window.playEasyCard=plan=>movie(null,null,null,null,null,null,plan);
+function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
+ const plan=easyPlan||documentPlan||planMovie(sourceTitle,lines,key,lesson);
  const title=plan.heading,scenes=plan.frames.map(f=>f.text);
  if(!scenes.length)return;
  const easy=schoolMode()===1;

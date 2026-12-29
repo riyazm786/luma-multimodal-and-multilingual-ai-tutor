@@ -155,3 +155,20 @@ def test_scene_disk_cache(site, monkeypatch):
     school._cache.clear()
     monkeypatch.setattr(school, "google_infer", lambda p: pytest.fail("unexpected provider request"))
     assert ask(site,lesson=True).json()["cached"]
+
+
+def test_easy_card(site, monkeypatch):
+    educator(site, monkeypatch)
+    data = {"steps": ["Look at iron.", "Rust forms."], "labels": ["Iron", "Change", "Rust"],
+            "big_idea": "A reaction makes something new.",
+            "examples": ["Rusting nail", "Sour milk", "Cooking food"],
+            "keywords": [{"term": "Rust", "definition": "A new substance on iron."},
+                         {"term": "Iron", "definition": "A metal."}],
+            "quiz": {"question": "Is rust new?", "options": ["Yes", "No"],
+                     "correct_index": 0, "hint": "Look at the change."}}
+    monkeypatch.setattr(school, "google_infer", lambda payload: data)
+    fields = dict(lesson=True, profile=1, easy_card=True)
+    card = ask(site, **fields).json()["card"]
+    assert card["visual"] == data["labels"] and card["examples"] == data["examples"]
+    data["big_idea"] = "long " * 13
+    assert ask(site, question="A different topic", **fields).status_code == 503

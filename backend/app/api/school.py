@@ -21,6 +21,7 @@ CUES = ("plant", "water", "space", "count", "book", "energy", "animal", "sound",
 
 class SchoolQuestion(BaseModel):
     lesson: bool = False
+    easy_card: bool = False
     question: str = Field(min_length=1, max_length=600)
     language: int = Field(ge=0, le=3)
     context: str = Field(default="", max_length=300)
@@ -293,6 +294,15 @@ def _school_help(q, request):
             "Use the selected language for every caption, label and quiz. Include an additional JSON field "
             '"quiz":{"question":"...","options":["...","..."],"correct_index":0,"hint":"..."}. '
             "The index is zero-based. Use one helpful hint and a single correct choice.")
+    if q.easy_card:
+        if not q.lesson or q.profile != 1 or provider != "gemini":
+            raise HTTPException(422, "Easy cards require a Gemini easy lesson.")
+        system += (
+            " Also include big_idea (one plain sentence, at most 12 words), examples "
+            "(3 or 4 everyday examples, at most 8 words each), and keywords "
+            '(2 or 3 objects {"term":"...", "definition":"..."} with short, simple definitions). '
+            "Use the three labels for a before, change, after diagram. Use at most four words per label. "
+            "Keep quiz choices short. Do not instruct learners to perform experiments.")
     try:
         adapter = {"vertex": vertex_infer, "gemini": google_infer, "local": infer}[provider]
         result = adapter({"model": os.getenv("OLLAMA_MODEL", "qwen2.5:3b"), "stream": False, "format": "json",
@@ -340,6 +350,26 @@ def _school_help(q, request):
                        "quiz_mcq": response["quiz"] if i == len(steps)-1 else None}
                       for i, line in enumerate(steps)]
             response.update(title=title, language=language, scenes=scenes, quiz_mcq=response["quiz"])
+            if q.easy_card:
+                def short(value, limit):
+                    if (not isinstance(value, str) or not value.strip() or len(value) > 140
+                            or len(value.split()) > limit or (script and not re.search(script, value))):
+                        raise ValueError()
+                    return value.strip()
+
+                examples, words = result.get("examples"), result.get("keywords")
+                if (not isinstance(examples, list) or len(examples) not in (3, 4)
+                        or not isinstance(words, list) or len(words) not in (2, 3)
+                        or not all(isinstance(w, dict) for w in words)):
+                    raise ValueError()
+                response["card"] = {
+                    "big_idea": short(result.get("big_idea"), 12),
+                    "examples": [short(x, 8) for x in examples],
+                    "visual": [short(x, 4) for x in labels],
+                    "keywords": [{"term": short(w["term"], 4), "definition": short(w["definition"], 12)}
+                                 for w in words],
+                    "quiz": response["quiz"],
+                }
             lesson_cache.save(path, response)
         if cache_key:
             with _lock:

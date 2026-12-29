@@ -174,6 +174,7 @@ function action(s){
  if(/throw|catch|ball|खेल|ಚೆಂಡು|பந்து/i.test(s))return 'ball';
  return 'read'
 }
+window.easyPack=(kind,language=lang)=>(packs[kind]||packs.story)[language].split('|');
 window.planMovie=(title,lines,key,lesson)=>{
  const easy=schoolMode()===1,beats=teachingBeats(lines,easy),body=lines.join(' ');
  const forced={ph:'ph',food:'plant',carbon:'carbon'}[lesson?.kind];
