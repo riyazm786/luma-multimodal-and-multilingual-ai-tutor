@@ -44,3 +44,28 @@
 #media .cinema6>p{margin:.3rem 0;padding:.35rem .65rem;line-height:1.35}
 #media .cinema6 progress{margin-bottom:.24rem}
 #media .cinema6>.links{gap:.35rem}
+
+.easyLesson{color:#173653;line-height:1.5;overflow-wrap:anywhere}
+.easyLesson h3{font-size:1rem;margin:1rem 0 .4rem;color:#075f60}
+.easyLesson p{margin:.3rem 0}
+.easyLesson .easyIdea{font-size:1.25rem;font-weight:700;line-height:1.4;margin-bottom:.7rem}
+.easyHeader,.easyFlow,.easyExamples>div{display:flex;align-items:center;gap:.45rem}
+.easyHeader{justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+.easyHeader details{font-size:.9rem;max-width:100%}
+.easyLesson blockquote{margin:.6rem;font-style:italic}
+.easyExamples{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:.45rem}
+.easyExamples>div,.easyFlow>div,.easyCheck{border-radius:12px;background:#fff;padding:.65rem;border:1px solid #d8e2ef}
+.easyExamples>div span:first-child{font-size:1.55rem}
+.easyFlow>div{flex:1;min-width:0;text-align:center;background:#e7f2ff;padding:.45rem .2rem;font-size:.94rem;font-weight:600}
+.easyFlow>div:last-child{background:#d9f5e9}
+.easyFlow strong,.easyFlow svg{display:block;width:100%;max-height:50px;margin-bottom:.2rem}
+.easyArrow{color:#186566;font-weight:bold;font-size:1.2rem}
+.easyLesson canvas{width:100%;height:auto}
+.easyCheck{margin-top:1rem;background:#fffae6}
+.easyCheck h3{margin-top:0}
+.easyCheck [role=status]{color:#115348;font-weight:bold}
+.easyLesson .links{display:flex;flex-wrap:wrap;gap:.4rem}
+.easyLesson .links button{margin:0;white-space:normal}
+
+.easyExamples.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.easyLesson .easyIdea,.easyLesson p strong{color:#103454}
