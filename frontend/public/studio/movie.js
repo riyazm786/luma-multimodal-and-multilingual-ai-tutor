@@ -6,15 +6,35 @@ window.endMovie=()=>stop();
 $('player').addEventListener('close',()=>stop());
 window.filmButton=(el,title,lines,key,lesson)=>{
  const provider=el.dataset?.lessonProvider;
+ const cell=storyboard.isCell(el.lastQuestion||title);
  if(!lines.length||!window.teachingBeats(lines).length&&!/[0-9].*[+^²³=\/]/.test(lines.join(' ')))return;
  button(el,/[\u0900-\u097f]/.test(title)?'वीडियो देखें':tr('Play animation','एनिमेशन देखें','ಅನಿಮೇಷನ್ ನೋಡಿ','அசைவூட்டம் பார்'),()=> {
+  if(cell){
+   const data=storyboard.cellLesson();
+   return window.playChapterText(data.title,data.lines.join(' '),{chapter_title:'Animal cell structure',chapter_id:'cell_structure',chapter_index:0})
+  }
+  if(!lesson&&el.lastQuestion&&!cell&&!el.dataset.document&&provider==='gemini')return visualLessons.play({title:el.lastQuestion,text:lines.join(' ')});
   if(!lesson?.catalogTopic)return movie(title,lines,key,lesson,null,provider);
   const plan=planMovie(title,lines,key,lesson);
-  storyboard.play({...plan,catalogTopic:lesson.catalogTopic,pageIndex:0,activeBlockId:0},p=>movie(title,lines,key,lesson,null,provider,p))
+  storyboard.play({...plan,chapter:lesson.chapter,catalogTopic:lesson.catalogTopic,pageText:lines.join(" "),pageIndex:0,activeBlockId:0},p=>movie(title,lines,key,lesson,null,provider,p))
  },'primary film6')
 };
-window.playChapterText=(title,text)=>movie(title,[text],"page");
-window.playDocument=plan=>storyboard.play(plan,p=>movie(null,null,null,null,p));
+window.playChapterText=(title,text,chapter,pageIndex=0,totalPages=1)=>{
+ const plan=planMovie(title,[text],'page');
+ for(const f of plan.frames)f.source_image_ref={page:pageIndex+1,totalPages};
+ window.playEasyCard({...plan,chapter,pageText:text,pageIndex,activeBlockId:0})
+};
+window.playDocument=plan=>storyboard.play(plan,p=>{
+ if(!p.textOnly)return movie(null,null,null,null,p);
+ stop();pause();schoolPlayer(p.heading);
+ const card=add($('media'),'article','','box');
+ add(card,'h3',tr('Simple visual not available for this line yet','इस पंक्ति के लिए अभी चित्र उपलब्ध नहीं है','ಈ ಸಾಲಿಗೆ ಇನ್ನೂ ಚಿತ್ರ ಲಭ್ಯವಿಲ್ಲ','இந்த வரிக்கு இன்னும் படம் கிடைக்கவில்லை'));
+ const text=add(card,'p',p.textOnly);text.tabIndex=-1;
+ const actions=add(card,'div','','links');
+ button(actions,tr('Listen','सुनें','ಕೇಳಿ','கேள்'),()=>listenChapter([p.textOnly]),'primary');
+ button(actions,tr('Read','पढ़ें','ಓದಿ','படி'),()=>text.focus());
+ stop=()=>{pause();stop=()=>{}}
+});
 window.playEasyCard=plan=>storyboard.play(plan,p=>movie(null,null,null,null,null,null,p));
 function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  const plan=easyPlan||documentPlan||planMovie(sourceTitle,lines,key,lesson);
@@ -30,14 +50,15 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  bar.max=scenes.length;bar.ariaLabel='Video progress';
  const badge=add(box,'small','','sceneBadge'),check=add(box,'details','','sceneCheck');
  box.prepend(badge);tools.after(check);
+ if(plan.scope)box.prepend(add(box,'small',plan.scope,'lessonScope'));
  const prompt=add(check,'summary',tr('Quick check · tap to reveal','जाँचें · उत्तर देखें','ಪರೀಕ್ಷೆ · ಉತ್ತರ ನೋಡಿ','சோதனை · விடையைக் காண்க'));
  const answer=add(check,'div');
  function quizFromModel(){return lesson?.generated&&lesson?.quiz}
  function describe(f){
   const ref=f.source_image_ref;
-  const type=check.open?'quiz_check':sceneType(f.kind);
+  const type=check.open?'quiz_check':f.paragraphScene||sceneType(f.kind);
   const provider=check.open&&!quizFromModel()?'Fallback':f.provider||lesson?.provider||origin;
-  const source=['gemini','vertex','Gemini'].includes(provider)?'Gemini':provider==='local'?'Ollama':'Fallback';
+  const source=provider==='Curated'?'Curated':['gemini','vertex','Gemini'].includes(provider)?'Gemini':provider==='local'?'Ollama':'Fallback';
   badge.textContent=tr('Scene','दृश्य','ದೃಶ್ಯ','காட்சி')+': '+type+' · '+tr('Source','स्रोत','ಮೂಲ','ஆதாரம்')+': '+source+' · '+tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+(ref?.page||1)+'/'+(ref?.totalPages||1);
   badge.title=source==='Fallback'?f.reason||'Local lesson':'';
   badge.dataset.type=type;badge.dataset.source=source;box.dataset.sceneType=type;
@@ -56,14 +77,58 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  const line=(x,y,X,Y,c,w=5)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
  const dot=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()};
  const boxy=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
- const paintSVG=storyboard.painter(ctx,cv);
+ let view='both';
+ const photos=new Map(),switcher=add(box,'div','','links'),credit=add(box,'small');
+ box.insertBefore(switcher,cv);cv.after(credit);
+ switcher.setAttribute('role','group');switcher.ariaLabel=tr('View','दृश्य','ನೋಟ','காட்சி');
+ const views=['both','photo','animation'];
+ const labels=tr('Both|Photo|Animation','दोनों|फ़ोटो|एनिमेशन','ಎರಡೂ|ಚಿತ್ರ|ಅನಿಮೇಷನ್','இரண்டும்|படம்|அசைவூட்டம்').split('|');
+ const redraw=()=>draw(Math.min(1,pos/len()));
+ const buttons=views.map((v,j)=>button(switcher,labels[j],()=>{
+  view=v;selectView();redraw()
+ }));
+ function selectView(){
+  buttons.forEach((b,j)=>{const chosen=views[j]===view;b.className=chosen?'primary':'outline';b.setAttribute('aria-pressed',String(chosen))})
+ }
+ selectView();
+ for(const f of plan.frames){
+  if(!f.photo_key||photos.has(f.photo_key))continue;
+  const image=new Image();
+  photos.set(f.photo_key,image);
+  image.onload=()=>{if(box.isConnected&&plan.frames[i].photo_key===f.photo_key)redraw()};
+  image.onerror=()=>{photos.delete(f.photo_key);if(box.isConnected)redraw()};
+  image.src=lessonMedia[f.photo_key].photo_url
+ }
+ const pageImage=plan.pageCanvas;
+ switcher.hidden=!photos.size&&!pageImage;
+ function photoFor(f){
+  const image=photos.get(f.photo_key);
+  const photo=view==='animation'?null:image?.naturalWidth?image:pageImage;
+  const key=photo&&photo!==pageImage?f.photo_key:'';
+  if(credit.dataset.key!==key){
+   credit.dataset.key=key;credit.hidden=!key;credit.replaceChildren();
+   if(key){
+    const m=lessonMedia[key];
+    const author=add(credit,'a',m.author);author.href=m.source;
+    const license=add(credit,'a',' · '+m.license.split('/licenses/')[1].slice(0,-1).replace('/',' ').toUpperCase().replace('BY','CC BY'));
+    license.href=m.license;
+    for(const a of [author,license]){a.target='_blank';a.rel='noopener noreferrer'}
+   }
+  }
+  cv.dataset.view=photo?view:'animation';
+  return photo
+ }
+ const hotspots=window.diagramHotspots(cv,plan.frames,()=>{running=false;hush();sync()});
+ const paintSVG=storyboard.painter(ctx,cv,hotspots?.place);
  function draw(t){
  const s=caption.textContent,a=reduce?1:Math.min(t*1.6,1),u=1-(1-a)**3;
  const current=plan.frames[i],modern=!plan.model;
  box.dataset.scene=current.kind;
  const g=ctx.createLinearGradient(0,0,0,354);g.addColorStop(0,modern?'#edfaff':'#163559');g.addColorStop(1,modern?'#d3eee9':'#244772');ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
  txt(!documentPlan&&(current.kind==='story'||!modern)?title:current.heading,438,46,30,modern?'#113857':ink,755);txt((i+1)+' / '+scenes.length,892,44,20,modern?'#087b70':green,100);
- if(current.svg_markup)paintSVG(current,reduce?1:t,txt);
+ hotspots?.update(current,!!rec);
+ const photo=photoFor(current);
+ if(current.svg_markup)paintSVG(current,reduce?1:t,txt,view,photo);
  else if(documentPlan)documentLesson.draw(current,reduce?1:t,plan.canvas,{ctx,txt,line,dot,boxy},angle,control);
  else if(modern)window.drawTeachingScene(current,reduce?1:t,angle,control,{ctx,txt,line,dot,boxy});
  else if(lesson)window.drawChapter({...lesson,lines:scenes},i,u,angle,{ctx,txt,line,dot,boxy,green,gold,ink,violet});
@@ -96,7 +161,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  const audio=()=>lumaAudio();
  const speakFrame=text=>lumaSpeech(text,locale().slice(0,2)+'+f3');
  function hush(){serial++;waiting=false;if(source){source.onended=null;try{source.stop()}catch{}source=null}if(spoken){speechSynthesis.cancel();spoken=null}}
- function sync(){plan.onFrame?.(i);if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
+ function sync(){if(running)hotspots?.close();plan.onFrame?.(i);if(running)check.open=false;describe(plan.frames[i]);interact();if(questionBox){questionBox.hidden=i!==scenes.length-1;if(questionBox.hidden)questionBox.open=false}const f=plan.frames[i],picked=f.kind==='ph'?(control===7?1:control<7?0:2):control;
  caption.textContent=control==null?scenes[i]:f.examples[picked];cv.ariaLabel=title+' · '+caption.textContent;toggle.textContent=toggleNames?toggleNames[running?1:pos>=len()&&i===scenes.length-1?7:2]:running?'Pause':pos>=len()?'Replay':'Play';prev.disabled=!!rec||i===0;next.disabled=!!rec||i===scenes.length-1;draw(Math.min(1,pos/len()))}
  async function voiceNow(){
  hush();if(!running||!sound)return;
@@ -183,7 +248,7 @@ function movie(sourceTitle,lines,key,lesson,documentPlan,origin,easyPlan){
  if(running&&!waiting){pos+=Math.max(0,now-last)*rate;if(pos>=len()&&(!spoken||pos>len()*3)){if(i+1<scenes.length){if(((easy&&!plan.frames[i].svg_markup)||documentPlan&&plan.frames[i].block!==plan.frames[i+1].block)&&!rec){pos=len();running=false;hush();sync()}else jump(i+1)}else{pos=len();running=false;hush();if(rec?.state==='recording')rec.stop();sync()}}else draw(Math.min(1,pos/len()))}
  last=now
  }
- stop=()=>{clearInterval(frame);hush();discard=true;if(rec?.state==='recording')rec.stop();stop=()=>{}};
+ stop=()=>{hotspots?.destroy();clearInterval(frame);hush();discard=true;if(rec?.state==='recording')rec.stop();stop=()=>{}};
  sync();voiceNow();frame=setInterval(()=>tick(performance.now()),42)
 }
 })();

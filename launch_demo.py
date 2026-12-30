@@ -26,11 +26,10 @@ if __name__=='__main__':
         os.environ['OLLAMA_BASE_URL']=''
     if '--google-lab' in sys.argv:
         os.environ['LUMA_LOCAL_HELP']='0'
-        from dotenv import load_dotenv
-        from pathlib import Path
-        load_dotenv(Path(__file__).with_name('.env'), override=False)
+        from backend.app.core.google_key import load_environment
+        load_environment()
         from google_lab import configure
-        configure(lab_key, prompt_key="--prompt-key" in sys.argv)
+        configure(lab_key, persist=True)
     server=uvicorn.Server(uvicorn.Config('backend.app.main:app',host='127.0.0.1',port=8010,proxy_headers=False,access_log=False))
     threading.Thread(target=open_when_ready,args=(server,),daemon=True).start()
     server.run()

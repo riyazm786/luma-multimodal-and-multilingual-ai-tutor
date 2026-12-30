@@ -232,10 +232,9 @@ function render(el,page,card,kind,quote,num,total,provider,activeBlockId){
    provider,motion:'read',source_image_ref:{page:num,totalPages:total}
   }));
   const {question,options,correct_index,hint}=card.quiz;
-  window.playEasyCard({docHash:page.assessment.docHash,pageIndex:num-1,activeBlockId,heading:pack[0],frames,quiz:[question,options[correct_index],options[1-correct_index]],hint})
+  window.playEasyCard({blocks:page.blocks,docHash:page.assessment.docHash,pageIndex:num-1,activeBlockId,heading:pack[0],frames,quiz:[question,options[correct_index],options[1-correct_index]],hint})
  });
  button(controls,labels[6],()=>listenChapter(spoken));
- const signs=answerSigns10(controls,labels[0],spoken);signs.textContent=labels[8];
  add(host,'h3',labels[1]);
  const chips=add(host,'div','','easyExamples');
  if(card.examples.length===4)chips.classList.add('four');
@@ -287,7 +286,7 @@ async function show(el,page,num,total){
 
  const controller=el.pending=new AbortController(),timer=setTimeout(()=>controller.abort(),16000);
  try{
-  const response=await fetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
+  const response=await window.aiFetch('/api/school-help',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
    body:JSON.stringify({profile:1,language,lesson:true,easy_card:true,difficultyLevel,assessmentTopic:pageAssessment.topic(rows),pageIndex,activeBlockId,question:'Explain '+(fallback.topic||easyPack(kind,0)[0])+' using familiar everyday examples.'})});
   if(!response.ok)return;
   const {provider,card}=await response.json();

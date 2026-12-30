@@ -58,12 +58,12 @@ window.chapterLesson=(host,b,j,n,mark)=>{
  const show=model=>{
   content.replaceChildren();
   const lesson=prepare(n||[b.g,b.s,topic,'','','','',''],model,mark);
-  if(lesson.provider==='gemini')lesson.catalogTopic=topic;
   if(!lesson){
    add(content,'p',unavailable());
    if(n){const original=add(content,'details');add(original,'summary',tr('Original study notes','मूल टिप्पणी','ಮೂಲ ಟಿಪ್ಪಣಿ','மூலக் குறிப்பு'));add(original,'p',n.slice(3,5).join(' '))}
    return
   }
+  lesson.catalogTopic=topic;lesson.chapter={grade:b.g,subject:b.s,chapter_title:b.rows[j][0],chapter_index:j,chapter_id:[b.g,b.s,b.c||b.t,j].join(':')};
   window.depthPane(content,b,j,lesson)
  };
  add(wrap,'strong',profile===1?tr('One idea at a time','एक समय में एक विचार','ಒಂದೊಂದು ವಿಚಾರ','ஒரு நேரத்தில் ஒரு கருத்து'):tr('Explore · Predict · Check','खोजें · अनुमान लगाएँ · जाँचें','ಅನ್ವೇಷಿಸಿ · ಊಹಿಸಿ · ಪರಿಶೀಲಿಸಿ','ஆராயுங்கள் · கணியுங்கள் · சரிபாருங்கள்'));
@@ -71,7 +71,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
  show();
  const lab=!!$('vertex7')&&!$('vertex7').disabled;
  let gemini=false;
- if(!lab&&!backend)return;
+ if(!lab&&!window.aiAvailable)return;
  const generate=button(wrap,lab?'Gemini · Adult lab · Generate from title only':tr('Generate with local AI','स्थानीय एआई से बनाएँ','ಸ್ಥಳೀಯ ಎಐ ಬಳಸಿ','உள்ளூர் செயற்கை நுண்ணறிவு'),async()=>{
   generate.disabled=true;
   status.textContent=tr('Preparing…','तैयार हो रहा है…','ತಯಾರಾಗುತ್ತಿದೆ…','தயாராகிறது…');
@@ -80,7 +80,8 @@ window.chapterLesson=(host,b,j,n,mark)=>{
    const hdr={'Content-Type':'application/json'};
    if(lab)hdr['X-Luma-Provider']='vertex';
    const question='Teach a fictional Class '+b.g+' learner about '+topic+'. Use three short scenes and three short topic labels. '+(profile===1?'Use one familiar object per step.':'Invite a prediction and give a worked example.');
-   const r=await fetch('/api/school-help',{method:'POST',headers:hdr,signal:controller.signal,body:JSON.stringify({lesson:true,question,profile,language:selected})});
+   const r=await window.aiFetch('/api/school-help',{method:'POST',headers:hdr,signal:controller.signal,body:JSON.stringify({lesson:true,question,profile,language:selected})});
+   if(window.aiOfflineResponse(r)){status.textContent='';return}
    if(!r.ok){const error=await r.json().catch(()=>null);status.textContent=window.studioText('Generation unavailable')+' · '+(error?.error?.message?r.status+' · '+error.error.message:window.providerError(r.status,error?.detail));return}
    const data=await r.json(),scenes=data.scenes;
    const steps=scenes?scenes.map(s=>s.narration_female):data.steps;
@@ -99,7 +100,7 @@ window.chapterLesson=(host,b,j,n,mark)=>{
   finally{clearTimeout(timeout);generate.disabled=false}
  });
  const status=add(wrap,'small');status.role='status';
- if(!lab){generate.hidden=true;window.schoolStatus12?.then(s=>{gemini=s?.primary==='gemini';generate.hidden=!(s?.primary==='local'&&s.local)&&!gemini;if(gemini)generate.textContent='Gemini · Generate from title only';if(['restricted','missing-key'].includes(s?.primary))status.textContent=providerConfig(s.primary)})}
+ if(!lab){generate.hidden=true;window.schoolStatus12?.then(s=>{gemini=s?.primary==='gemini';generate.hidden=!(s?.primary==='local'&&s.local)&&!gemini;if(gemini)generate.textContent='Gemini · Generate from title only';if(s?.primary==='restricted')status.textContent=providerConfig(s.primary)})}
 };
 let speechJob=0,source;
 window.stopChapterSpeech=()=>{speechJob++;if(source){source.onended=null;source.stop();source=null}};

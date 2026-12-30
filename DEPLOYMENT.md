@@ -1,5 +1,18 @@
 # Deployment and local modes
 
+## GitHub Pages and a hosted backend
+
+The single public build setting is `API_BASE_URL`. Set it to the HTTPS origin of the hosted educator server, without a path, credentials or query string. For example, from the repository root in PowerShell run
+
+```powershell
+$env:API_BASE_URL = "https://tutor-api.example.org"
+npm --prefix frontend run build
+```
+
+Replace the example origin with your server and publish the contents of `frontend/build/studio/` to Pages. Rebuild after changing the setting. In CI, pass a GitHub Actions repository variable named `API_BASE_URL` into the build environment. Leave it unset for offline Pages or same-origin FastAPI at `/studio/`.
+
+The studio uses this origin for AI status, Q&A and generated lessons. The hosted server allows credentialed requests from `https://riyazm786.github.io` and still requires educator authentication. Sign in at the hosted server first. If the browser blocks cross-site credentials, use the hosted server's own `/studio/` URL. Keep `GEMINI_API_KEY` and `LUMA_ADULT_PASSWORD` exclusively on the backend. Never publish the project root or `.env`.
+
 ## Hosted Studio
 
 Run separate deployments for students and adult educators. Serve through HTTPS and preserve the Host header. Keep credentials in the host secret store. The Ollama launcher clears hosted credentials. Run `START-GOOGLE-LAB.cmd` with just GEMINI_API_KEY for a private Gemini session without an Express prompt. The AI Studio key always takes priority over Vertex Express.
@@ -42,7 +55,7 @@ Name each file using the displayed chapter code. Use the displayed local identif
 
 The backend serves imported PDFs to everyone with access to the site. Keep personal copies off shared servers. Compose mounts the local library read-only. Only deploy files licensed for that audience.
 
-With the regular launcher, project-root .env values load at startup. Process variables take precedence. Check GET /api/health/ai for Developer API key presence, model and the latest sanitized Gemini error. This check does not call Google. A configured key still requires educator authentication. GET /api/school-status shows which adapter is active. Restart the server after configuration changes.
+With the regular launcher, project-root .env values load at startup. Gemini key lookup checks the process, the Windows User environment and the project-root .env in that order. Check GET /api/health/ai for Developer API key presence, model and the latest sanitized Gemini error. This check does not call Google. A configured key still requires educator authentication. GET /api/school-status shows which adapter is active. Restart the server after configuration changes.
 
 POST /api/school-help with lesson set to true returns scenes and a final multiple-choice check. Generated title-only lessons are cached under data/lesson_cache by provider, model, language, profile and prompt. This local cache holds up to 256 entries. Only use nonpersonal lesson topics. Uploaded excerpts and standard Q&A are excluded from disk caching.
 
@@ -66,7 +79,7 @@ If the demonstration is already running in the background, run `.\STOP-DEMO.ps1`
 
 - **Standard Studio** run `.\START-DEMO.cmd`. Open http://127.0.0.1:8010/studio/. Keep the terminal open. Prepared lessons, local arithmetic and browser media do not require a cloud account.
 - **Supervised local inference** run `.\START-LOCAL-AI.cmd` when Ollama and qwen2.5:3b are already installed. The launcher checks availability. No automatic model download is performed. Use Ask anything and direct AI to bypass prepared lessons.
-- **Private adult testing** run `.\START-GOOGLE-LAB.cmd` in an interactive private terminal. To replace a configured credential for one session, run `.\START-GOOGLE-LAB.cmd --prompt-key` after stopping the old server. If no credentials are configured, enter a Google AI Studio API key at the hidden prompt. Use /studio/ for typed questions. Check /api/health/ai for provider gemini. Keep the server private and close it when finished.
+- **Private adult testing** run `.\START-GOOGLE-LAB.cmd` in an interactive private terminal. A configured key skips the prompt. On first setup, the hidden prompt saves a nonempty key in the gitignored project-root .env as plain text. Keep this file private. Enter skips setup. To rotate an expired key, update the highest-priority source and restart. Use /studio/ for typed questions. Check /api/health/ai for provider gemini. Keep the server private and close it when finished.
 
 GET /api/health checks the backend. GET /api/school-status reports enabled adapters, without checking upstream health. POST /api/school-help accepts question, language index 0–3, optional profile 0–2 and bounded local excerpt/context. The loopback Express path requires a matching loopback origin and X-Luma-Provider set to vertex. Unavailable providers return a failure. There is no automatic cross-provider retry for the lab. Check quota after 429, launcher or model after 503 and network after 504.
 

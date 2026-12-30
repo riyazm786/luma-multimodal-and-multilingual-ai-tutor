@@ -23,9 +23,40 @@ $('dismiss').onclick=()=>$('player').close();
 $('player').onclose=()=>{clearInterval(flashTimer);$('media').replaceChildren()};
 function demo(){
  openPlayer('How to use Luma');
- $('media').innerHTML='<video controls playsinline autoplay src="./guide9.mp4" aria-label="Captioned Luma platform tour"></video><div class="tools"></div>';
- make($('media').querySelector('.tools'),'Open sign library',()=>{$('player').close();nav('guide')});
- make($('media').querySelector('.tools'),'Choose a path',()=>{$('player').close();nav('home')})
+ const media=$('media'),video=document.createElement('video');
+ video.controls=video.playsInline=video.autoplay=true;
+ video.muted=false;
+ const captions=document.createElement('track');
+ captions.kind='captions';captions.srclang='en';captions.label='English';captions.default=true;
+ captions.src='./guide9.vtt?v=1';
+ video.append(captions);
+ $('player').addEventListener('close',()=>video.pause(),{once:true});
+ video.setAttribute('aria-label','Captioned Luma platform tour');
+ const tools=document.createElement('div'),chapters=document.createElement('div'),notice=document.createElement('div');
+ tools.className=chapters.className='tools';
+ notice.setAttribute('role','status');
+ media.append(video,notice,chapters,tools);
+ const src='./guide9.mp4?v=3';
+ const load=()=>{
+  notice.hidden=chapters.hidden=true;
+  video.hidden=false;
+  video.src=src;
+ };
+ video.onloadedmetadata=()=>{chapters.hidden=false};
+ video.onerror=()=>{
+  video.hidden=chapters.hidden=true;
+  notice.hidden=false;
+  notice.textContent='The walkthrough could not load. You can still explore Luma below. ';
+  make(notice,'Retry',load);
+  const link=document.createElement('a');
+  link.href=src;link.textContent='Open MP4';link.download='Luma-tour.mp4';notice.append(link)
+ };
+ for(const [time,label] of [[0,'Simplified Tutor'],[9,'Add a PDF'],[17,'Sign & ask'],[30,'Down Syndrome Learning'],[39,'Visual lesson']]){
+  make(chapters,label,()=>{video.currentTime=time;video.play().catch(()=>{})})
+ }
+ load();
+ make(tools,'Open sign library',()=>{$('player').close();nav('guide')});
+ make(tools,'Choose a path',()=>{$('player').close();nav('home')})
 }
 for(let k of ['startTour','watchHelp','demoFoot'])$(k).onclick=demo;
 const abc=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -85,7 +116,16 @@ function spell(value,caption=''){
 }
 $('showWord').onclick=()=>spell($('spellInput').value);
 $('shortcutSheet').innerHTML=[['☝️','I','Raise just your index finger.'],['✋','Space','Show an open palm.'],['✌️','am','Lift index and middle fingers.'],['✊','happy','Make a fist with thumb tucked.'],['👍','good','Point only the thumb up.'],['👎','bad','Point only the thumb down.'],['5th','sleep','Raise only your little finger. Tuck the thumb in.'],['🤘','sad','Raise index and little fingers.'],['Ⅲ','Spell','Lift index, middle and ring fingers.']].map(([e,w,h])=>'<div><b>'+e+'</b><span><strong>'+w+'</strong><p>'+h+'</p></span></div>').join('');
-function enterPath(i){mode=state.mode=i;persist();$('find').value='';$('subjectPick').value='';$('gradePick').value='';only=false;nav('catalog')}
+function syncSigns(){
+ $('signNav').hidden=mode!==0;
+ if(mode!==0){
+  window.halt10?.();
+  $('signReply').replaceChildren();
+  document.querySelectorAll('.signAnswer').forEach(b=>b.remove())
+ }
+}
+syncSigns();
+function enterPath(i){mode=state.mode=i;syncSigns();persist();$('find').value='';$('subjectPick').value='';$('gradePick').value='';only=false;nav('catalog')}
 all('.path').forEach((b,i)=>b.onclick=()=>enterPath(i));
 $('pathlink').onclick=()=>nav('catalog');
 function languageUI(){
@@ -146,7 +186,7 @@ function showUnit(){
  side.innerHTML='<h2>Study tools</h2>';make(side,'Jump to a concept',()=>window.pickConcept(),'outline','library');
  let lines=summary(r);if(r.visual===0)make(side,'Photosynthesis lab',()=>plant11(mode),'primary','leaf');
  make(side,'Play visual lesson',()=>{if(part){part=0;showUnit()}$('unitBody').querySelector('.oldplayer')?.scrollIntoView({block:'center'})},'primary','circle-play');
- head.querySelector('small').textContent+=' · '+lessonScenes[active][0];
+ head.querySelector('small').textContent+=' · Curated · '+lessonScenes[active][0];
  if(mode===0){
   make(side,'Sign & read',()=>{schoolPlayer(title);follow10($('media'),title,lines,'Study notes')},'primary','video');
   make(side,'Fingerspell topic',()=>spell(name(r,0),title),'outline','hand');
@@ -228,7 +268,7 @@ window.choosePath=enterPath;window.catalogResponse=(el,q,match)=>{
  const [r,score]=rank[0];if(!score||score<100&&query.split(' ').length>5&&score<12)return false;
  output(el,name(r),mode===1&&r.visual>=0?(lang?easyText[lang-1][r.visual].split('|'):simple[r.visual]):summary(r),'Related Luma lesson · '+grade(r),r.visual);
  make(el,'Play visual lesson',()=>scenePlay(r.id));make(el,'Study full lesson',()=>openLesson(r.id));
- if(el===$('signReply')||mode===0){
+ if(mode===0){
   previewWord(el,name(r,0));
   if(el!==$('signReply')||lang)make(el,'Fingerspell answer',()=>spell(summary(r,0).join(' '),summary(r).join(' ')));
   make(el,'Spell key term',()=>spell(name(r,0),name(r)));

@@ -69,7 +69,7 @@ const pdfPaging=(()=>{
      }
      item.rows=rows;
      const blocks=documentLesson.parse(rows,canvas,index+1,doc.numPages);
-     blocks.docHash=state.docHash;
+     blocks.docHash=state.docHash;blocks.chapter=state.chapter;
      entry={blocks,text:documentLesson.studentText(blocks),rawText:rows.map(r=>r.text).join('\n'),rows}
     }
    }finally{page.cleanup()}
@@ -167,7 +167,7 @@ function refreshScan(){
  if(index!==pageNum-1||currentPage?.variant!==lang+'-'+schoolMode())scan(()=>pdfPage(index+1))
 }
 async function openScan(file,explain=false,context){
- pdfDoc=await pdfPaging.open(file,Infinity,context?.scope,context?.ocr);explainPages=explain;
+ pdfDoc=await pdfPaging.open(file,Infinity,context?.scope,context?.ocr);pdfPaging.state(pdfDoc).chapter=context?.chapter;explainPages=explain;
  return pdfPage(pdfPaging.state(pdfDoc).activePageIndex+1)
 }
 $('earlier').onclick=()=>scan(()=>pdfPage(pageNum-1));$('later').onclick=()=>scan(()=>pdfPage(pageNum+1));
@@ -232,8 +232,9 @@ function output(el,title,lines,source,topic=-1){
  }
 }
 async function respond(input,dest){
+ if(dest==='signReply'&&schoolMode()!==0)return;
  const el=$(dest);let q=$(input).value.trim().normalize('NFC').replace(/\.$/,'');pause();
- el.pending?.abort();delete el.failure;delete el.dataset.cue;delete el.dataset.visual;delete el.dataset.lessonProvider;
+ el.pending?.abort();delete el.failure;delete el.offline;delete el.dataset.cue;delete el.dataset.visual;delete el.dataset.lessonProvider;
  const lab=el.id==='response'&&$('vertex7')?.checked;
  if(!lab&&input==='text'&&currentPage&&currentPage.value===$(input).value&&currentPage.blocks.length){
   currentPage.explained=true;explainPages=!!pdfDoc;el.seq=(el.seq||0)+1;
@@ -255,13 +256,16 @@ async function respond(input,dest){
  if(el.seq!==seq)return;
  const primary=config?.primary;
  const useGemini=primary==='gemini'&&!$(input).dataset.document;
- if(config?.error)el.failure=config.error;
- if(primary==='restricted'||primary==='missing-key')el.failure=window.providerConfig(primary);
+ if(primary==='restricted')el.failure=window.providerConfig(primary);
  if(useGemini){
   el.lastQuestion=q;
   if(input==='text'&&window.preparedDemo?.(q,el))return;
   el.textContent='Gemini…';
   if(await window.schoolLocal(q,el,seq)||el.seq!==seq)return
+ }
+ if(storyboard.isCell(q)&&/^(?:(?:what (?:is|are)|explain|define|describe) )?(?:an? )?(?:cells?|cell structure|mitochondri(?:a|on))\s*[?!.]*$/i.test(q)){
+  const {title,lines}=storyboard.cellLesson();
+  el.lastQuestion=q;return output(el,title,lines,'Luma')
  }
  if(!el.failure&&!$(input).dataset.document&&window.followLesson?.(el,q))return;
  delete el.lesson;
@@ -308,6 +312,11 @@ async function respond(input,dest){
  }
  el.textContent='Checking available on-device help…';
  if(!el.failure&&!useGemini&&!$(input).dataset.document&&await window.schoolLocal?.(q,el,seq)||el.seq!==seq)return;
+ if(el.offline&&!$(input).dataset.document){
+  el.textContent='No prepared lesson matched. Try a chapter keyword. ';
+  const link=document.createElement('a');link.textContent=window.studioText('Search Wikipedia');
+  link.href='https://'+['en','hi','kn','ta'][lang]+'.wikipedia.org/wiki/Special:Search?search='+encodeURIComponent(q);link.target='_blank';link.rel='noopener noreferrer';el.append(link);visualLessons.queryButton(el,q);return
+ }
  if(useGemini&&el.failure){
   el.replaceChildren();window.providerNotice(el,q);return
  }

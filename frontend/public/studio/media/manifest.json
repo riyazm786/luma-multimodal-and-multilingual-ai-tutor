@@ -1,0 +1,50 @@
+{
+  "rusted_nail": {
+    "photo_url": "./media/rusted_nail.jpg",
+    "photo_caption": [
+      "Rust on an iron nail",
+      "लोहे की कील पर जंग",
+      "ಕಬ್ಬಿಣದ ಮೊಳೆಗೆ ತುಕ್ಕು",
+      "இரும்பு ஆணியில் துரு"
+    ],
+    "author": "320d",
+    "source": "https://commons.wikimedia.org/wiki/File:Rusted_Nails.jpeg",
+    "license": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "magnesium_flame": {
+    "photo_url": "./media/magnesium_flame.jpg",
+    "photo_caption": [
+      "Burning magnesium",
+      "जलता मैग्नीशियम",
+      "ಉರಿಯುವ ಮೆಗ್ನೀಸಿಯಂ",
+      "எரியும் மெக்னீசியம்"
+    ],
+    "author": "Capt. John Yossarian",
+    "source": "https://commons.wikimedia.org/wiki/File:Magnesium_ribbon_burning.jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "milk_curdling": {
+    "photo_url": "./media/milk_curdling.jpg",
+    "photo_caption": [
+      "Curds and whey",
+      "दूध के थक्के और पानी",
+      "ಹಾಲಿನ ಗಟ್ಟಿ ಮತ್ತು ದ್ರವ",
+      "பால் திரளும் நீரும்"
+    ],
+    "author": "leesean",
+    "source": "https://commons.wikimedia.org/wiki/File:Homemade_fresh_cheese_(22413233226).jpg",
+    "license": "https://creativecommons.org/licenses/by-sa/2.0/"
+  },
+  "digestion_tract": {
+    "photo_url": "./media/digestion_tract.jpg",
+    "photo_caption": [
+      "Digestive system",
+      "पाचन तंत्र",
+      "ಜೀರ್ಣಾಂಗ ವ್ಯವಸ್ಥೆ",
+      "செரிமான அமைப்பு"
+    ],
+    "author": "OpenStax College",
+    "source": "https://commons.wikimedia.org/wiki/File:2401_Components_of_the_Digestive_System.jpg",
+    "license": "https://creativecommons.org/licenses/by/3.0/"
+  }
+}

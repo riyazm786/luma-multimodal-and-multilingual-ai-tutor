@@ -47,7 +47,7 @@ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}ca
 const marks=read('marks5'+learnerKey,{}),mark=(i,correct)=>{let m=marks[i]??={attempts:0,passed:false};m.attempts++;m.passed||=correct;m.last=correct;write('marks5'+learnerKey,marks)};
 window.clearNotes=()=>{for(let k of Object.keys(marks))delete marks[k];write('marks5'+learnerKey,marks);report()};
 const scene=(i)=>{
- schoolPlayer(schoolTitle(i));let host=add($('media'),'div','','oldplayer');window.showScenes(host,lessonScenes[i][1],courses[i].title[0])
+ schoolPlayer(schoolTitle(i));add($('media'),'small','Curated','sceneBadge');let host=add($('media'),'div','','oldplayer');window.showScenes(host,lessonScenes[i][1],courses[i].title[0])
 };
 window.scenePlay=scene;
 $('player').addEventListener('close',()=>window.stopScenes());

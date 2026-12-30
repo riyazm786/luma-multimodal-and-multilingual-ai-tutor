@@ -100,6 +100,7 @@ async function beyond(q,el,seq){
 window.discoverMore=(q,el,seq)=>{
  el.replaceChildren();add(el,'strong',el.failure?'Could not generate an answer':'No matching prepared lesson');add(el,'p','Search a public reference in your selected language. Only the topic below is sent to Wikipedia. Leave out personal details.');
  if(el.failure)window.providerNotice?.(el,q);
+ if(!$('text').dataset.document)visualLessons.queryButton(el,q);
  const suggestion=material[window.matchTopic(q)];
  if(suggestion&&q.length<160)btn(el,'Related lesson · '+suggestion[2].split('|')[0],()=>window.curiousAnswer(['trading','deep learning','integers','adjectives','blue sky','machine learning','internet','simile','tenses','percentages'][material.indexOf(suggestion)],el));
  const form=add(el,'form' ,'','links'),input=add(form,'input','');input.ariaLabel='Reference topic';input.maxLength=90;input.value=q.replace(/^(what (is|are)|who (is|was)|explain|tell me about|how does)\s+/i,'').replace(/[?.!]+$/,'').slice(0,90);

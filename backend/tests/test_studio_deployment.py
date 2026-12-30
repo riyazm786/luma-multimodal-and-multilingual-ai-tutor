@@ -190,7 +190,8 @@ def test_storyboard(site, monkeypatch):
     def generate(payload):
         calls.append(payload)
         return {"title": "Motion", "scene_type": "physics_motion", "beats": [
-            dict(caption="The ball moves.", highlight_label="ball", duration_ms=4200, sound_cue="none",
+            dict(caption="The ball moves.", photo_key="rusted_nail" if i==0 else "unknown",
+                 photo_url="https://bad.example/p.jpg", photo_caption="Rust on iron", highlight_label="ball", duration_ms=4200, sound_cue="none",
                  svg_markup=f'<svg viewBox="0 0 640 300"><script>bad()</script><circle r="{i+1}" onclick="bad()" fill="url(http://bad)" class="slide"/></svg>')
             for i in range(4)]}
     monkeypatch.setattr(school, "google_infer", generate)
@@ -198,6 +199,59 @@ def test_storyboard(site, monkeypatch):
         response = ask(site, lesson=True, storyboard=True, docHash="a"*64, pageIndex=page, activeBlockId=block)
         assert response.status_code == 200, response.text
         assert "bad" not in response.text and "slide" in response.text
+        beats = response.json()["beats"]
+        assert beats[0]["photo_url"] == "./media/rusted_nail.jpg"
+        assert "photo_url" not in beats[1]
     assert len(calls) == 3
     monkeypatch.setattr(school, "google_infer", lambda payload: {})
     assert ask(site, lesson=True, storyboard=True, docHash="b"*64).status_code == 502
+
+
+def test_shared_storyboard_cache_and_topic(site, monkeypatch):
+    educator(site, monkeypatch)
+    fields = dict(lesson=True, storyboard=True, docHash="c"*64, chapter_id="jesc101",
+                  chapter_title="Chemical Reactions and Equations", page_text="A reaction")
+    calls = []
+    def generate(payload):
+        calls.append(payload)
+        return {"title": "Reaction", "scene_type": "biology_process" if len(calls)==1 else "chemistry_reaction",
+                "beats": [dict(caption="The liquid changes.", highlight_label="liquid", duration_ms=3500,
+                               sound_cue="none", svg_markup=f'<svg viewBox="0 0 640 300"><circle r="{i+1}"/></svg>')
+                          for i in range(4)]}
+    monkeypatch.setattr(school, "google_infer", generate)
+    assert "topic mismatch" in ask(site, **fields).text
+    for mode in range(3):
+        assert ask(site, profile=mode, **fields).status_code == 200
+    assert len(calls)==2
+    for key, value in [("page_number",2), ("chapter_id","other"), ("active_block_id",3), ("page_text","A new reaction")]:
+        assert ask(site, **{**fields,key:value}).status_code == 200
+    assert len(calls)==6
+
+
+def test_pages_origin_requires_educator(site, monkeypatch):
+    site.headers["Origin"] = school.PAGES_ORIGIN
+    assert ask(site).status_code == 403
+    monkeypatch.setenv("LUMA_ADULT_PASSWORD", "unit-test-password-only")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only-key")
+    assert ask(site).status_code == 401
+    site.auth = ("educator", "unit-test-password-only")
+    monkeypatch.setattr(school, "google_infer", lambda payload: {"steps":["A test answer."], "cue":"none"})
+    response = ask(site)
+    assert response.status_code == 200, response.text
+    assert response.headers["access-control-allow-origin"] == school.PAGES_ORIGIN
+    site.headers["Origin"] = "https://untrusted.example"
+    assert ask(site).status_code == 403
+
+
+def test_optional_diagram_hotspots():
+    point = dict(id="nucleus", label="Nucleus", x_pct=44.5, y_pct=48,
+                 explanation="The nucleus stores DNA.", sign_term="nucleus")
+    beats = [dict(caption="Explore a cell.", highlight_label="Cell", duration_ms=4000,
+                  sound_cue="none", svg_markup=f'<svg viewBox="0 0 640 300"><circle r="{i+1}"/></svg>')
+             for i in range(4)]
+    beats[0]["hotspots"] = [point, point, dict(point, x_pct=101)]
+    beats[1]["hotspots"] = [dict(point, label=None)]
+    result = school.storyboard.validate(dict(title="Cell", scene_type="cell_structure", beats=beats))
+    assert result["beats"][0]["hotspots"] == [point]
+    assert all("hotspots" not in b for b in result["beats"][1:])
+    assert "hotspots" not in school.storyboard.REQUIRED

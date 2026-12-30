@@ -10,11 +10,13 @@ from pathlib import Path
 from collections import deque, OrderedDict
 from threading import Lock
 from time import monotonic
+from ..core.google_key import gemini_key
 from . import lesson_cache, storyboard
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from typing import Literal
 
+PAGES_ORIGIN = "https://riyazm786.github.io"
 router = APIRouter()
 LANGS = ("English", "Hindi", "Kannada", "Tamil")
 CUES = ("plant", "water", "space", "count", "book", "energy", "animal", "sound", "none")
@@ -23,6 +25,14 @@ CUES = ("plant", "water", "space", "count", "book", "energy", "animal", "sound",
 class SchoolQuestion(BaseModel):
     lesson: bool = False
     storyboard: bool = False
+    chapter_title: str = Field(default="", max_length=400)
+    chapter_index: int = Field(default=0, ge=0)
+    chapter_id: str = Field(default="", max_length=512)
+    page_number: int = Field(default=1, ge=1)
+    active_block_id: int = Field(default=0, ge=0)
+    page_text: str = Field(default="", max_length=12000)
+    block_text: str = Field(default="", max_length=1600)
+    expected_scene: str = Field(default="", max_length=32)
     docHash: str = Field(default="", pattern="^[a-f0-9]{64}$")
     easy_card: bool = False
     # Included in both model_dump cache keys and the Gemini prompt.
@@ -57,14 +67,14 @@ def ai_health(request: Request):
         provider = "vertex"
     model = (os.getenv("LUMA_VERTEX_MODEL") if provider == "vertex" else
              os.getenv("OLLAMA_MODEL", "qwen2.5:3b") if provider == "local" else gemini_model())
-    return {"gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+    return {"gemini_configured": bool(gemini_key()),
             "provider": provider, "model": model, "last_error": _last_error}
 
 
 def deployment(request):
     if getattr(request.state, "adult", False):
-        return "gemini" if os.getenv("GEMINI_API_KEY", "").strip() else "missing-key"
-    if os.getenv("GEMINI_API_KEY", "").strip():
+        return "gemini" if gemini_key() else "missing-key"
+    if gemini_key():
         if (os.getenv("LUMA_ADULT_LAB") == "1" and request.client and request.client.host in ("127.0.0.1", "::1")
                 and request.headers.get("host") in ("127.0.0.1:8010", "localhost:8010")):
             return "gemini"
@@ -151,7 +161,7 @@ def google_infer(payload, express=False):
     if not re.fullmatch(r"gemini-[a-z0-9.-]{2,62}", model):
         raise HTTPException(503, "Invalid Gemini model configuration.")
     host, prefix, key = (("aiplatform.googleapis.com", "/v1/publishers/google/models/", os.environ["LUMA_VERTEX_KEY"])
-                         if express else ("generativelanguage.googleapis.com", "/v1beta/models/", os.environ["GEMINI_API_KEY"].strip()))
+                         if express else ("generativelanguage.googleapis.com", "/v1beta/models/", gemini_key()))
     client = http.client.HTTPSConnection(host, timeout=48)
     try:
         body = {"systemInstruction":{"parts":[{"text":payload["system"]}]},
@@ -193,7 +203,8 @@ def google_infer(payload, express=False):
 def school_status(request: Request):
     private = request.client and request.client.host in ("127.0.0.1", "::1")
     provider = deployment(request)
-    return {"local": provider == "local", "lab": bool(private and cloud_ready()), "primary": provider,
+    return {"key_missing": not gemini_key() and not provider and not cloud_ready(),
+            "local": provider == "local", "lab": bool(private and cloud_ready()), "primary": provider,
             "chapters": bool(os.getenv("LUMA_CHAPTER_DIR"))}
 
 
@@ -255,12 +266,15 @@ def _school_help(q, request):
     cloud = provider == "vertex" and deployment(request) != "gemini"
     if cloud and not cloud_ready():
         raise HTTPException(503, "Google Cloud lab access is not configured.")
+    if (q.page_text or q.block_text) and (cloud or not q.storyboard):
+        raise HTTPException(422, "Page text is only supported for Gemini storyboards.")
     if cloud and (q.excerpt or q.context):
         raise HTTPException(403, "Use fictional typed questions only.")
     if not request.client or ((cloud or os.getenv("LUMA_LOCAL_HELP") == "1") and request.client.host not in ("127.0.0.1", "::1")):
         raise HTTPException(403, "Local demonstration only")
     origin = request.headers.get("origin")
-    if origin and not cloud and origin not in ("https://" + request.headers.get("host",""), "http://" + request.headers.get("host","")):
+    pages = origin == PAGES_ORIGIN and getattr(request.state, "adult", False) and provider == "local"
+    if origin and not cloud and not pages and origin not in ("https://" + request.headers.get("host",""), "http://" + request.headers.get("host","")):
         raise HTTPException(403, "Same-origin request required.")
     if cloud and request.headers.get("origin") not in ("http://127.0.0.1:8010","http://localhost:8010"):
         raise HTTPException(403, "Adult lab origin required")
@@ -286,7 +300,7 @@ def _school_help(q, request):
     if q.storyboard and (provider != "gemini" or not path or not q.docHash):
         raise HTTPException(422, "Storyboard requires Gemini and a document identifier.")
     saved = lesson_cache.read(path, q.storyboard)
-    if saved:
+    if saved and (not q.storyboard or storyboard.matches(q, saved)):
         return saved
     style = ("Use visual comparisons and explain without depending on sound. ",
              "Use simple concrete words, short sentences and one step at a time. ",
@@ -337,6 +351,8 @@ def _school_help(q, request):
                     "system": storyboard.PROMPT.format(LANGS[q.language]), "prompt": q.model_dump_json()}))
             except (KeyError, IndexError, TypeError, ValueError, RecursionError):
                 raise HTTPException(502, "Gemini storyboard parse error: invalid JSON, beats or SVG.") from None
+            if not storyboard.matches(q, board):
+                raise HTTPException(502, "Gemini topic mismatch: rejected " + board["scene_type"] + " for this chapter or page.")
             lesson_cache.save(path, board)
             return board
         adapter = {"vertex": vertex_infer, "gemini": google_infer, "local": infer}[provider]

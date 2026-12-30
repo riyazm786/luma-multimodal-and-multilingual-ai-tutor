@@ -11,7 +11,14 @@ ROOT = Path(__file__).resolve().parents[3] / "data" / "lesson_cache"
 def lesson_path(q, provider, model):
     if not q.lesson or q.context or q.excerpt:
         return None
-    key = json.dumps([1, provider, model, q.model_dump()], sort_keys=True).encode()
+    if q.storyboard:
+        content_hash = sha256(json.dumps([q.page_text, q.block_text]).encode()).hexdigest()
+        fields = ["storyboard-v3", "mode_shared", q.chapter_id, q.chapter_index, q.chapter_title,
+                  q.page_number, q.active_block_id, content_hash, q.docHash, q.pageIndex,
+                  q.activeBlockId, q.question, q.expected_scene, q.language, provider, model]
+    else:
+        fields = [1, provider, model, q.model_dump()]
+    key = json.dumps(fields, sort_keys=True).encode()
     return ROOT / (sha256(key).hexdigest() + ".json")
 
 

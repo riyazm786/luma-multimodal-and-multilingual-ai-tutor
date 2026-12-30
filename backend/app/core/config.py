@@ -1,9 +1,8 @@
 import os
 from pathlib import Path
-from dotenv import load_dotenv
+from .google_key import gemini_key, load_environment
 
-# Process secrets take precedence over the project file.
-load_dotenv(Path(__file__).resolve().parents[3] / ".env", override=False)
+load_environment()
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 CURRICULUM_DATA_DIR = BASE_DIR / "app" / "data" / "curriculum"
@@ -19,7 +18,7 @@ class Settings:
     
     # LLM Settings
     LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "fallback").lower()
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_API_KEY: str = gemini_key()
     OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
     OPENAI_BASE_URL: str = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "")

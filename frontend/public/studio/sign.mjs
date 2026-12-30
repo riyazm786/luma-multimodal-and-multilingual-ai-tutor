@@ -36,6 +36,7 @@ function choose(i){
  draw()
 }
 function draw(){
+ window.groupSpelling=!!pool||personal;
  $('switch').textContent=pool?'Quick words':'Spell A–Z';
  $('how').textContent=pool?'Show the pose for the group you want, then narrow it down. Use three fingers to restart the selection.':'Try Index, Two fingers, Fist for “I am happy”. Raise index, middle and ring fingers together to spell.';
  $('poseKeys').replaceChildren();
@@ -55,6 +56,7 @@ $('teach').onclick=()=>{
 $('forget').onclick=()=>{bank.clear();personal=false;recording=null;$('teach').disabled=false;$('trained').textContent='';message('Examples cleared.');sync()};
 const toggle=document.createElement('button');toggle.className='outline';toggle.onclick=()=>{personal=!personal;pool=null;draw();sync()};$('switch').after(toggle);
 function sync(){
+ window.groupSpelling=!!pool||personal;
  toggle.hidden=!bank.size;toggle.textContent=personal?'Use shortcuts':'Use my poses';
  $('switch').hidden=personal;$('poseKeys').hidden=personal;
  if(personal)$('how').textContent='Your own poses are active. Hold a saved pose, then lower your hand. Saved here for this session only.';
@@ -102,7 +104,7 @@ function selectLetters(enabled){
  alphaGate=latch();latched=false;outSince=0;
  personal=false;pool=null;draw();sync();
  if(enabled){
-  const guide=$('betaHelp');guide.innerHTML='<h2>A–Z camera</h2><p>Show one letter at a time. Hold the pose still. Lower both hands after a letter. For Space, hold two open palms together briefly and move them apart. This experimental classifier can make mistakes.</p><div id="refThumbs"></div><div id="liveHint" role="status"></div>';
+  const guide=$('betaHelp');guide.innerHTML='<h2>A–Z camera</h2><p>Show one letter at a time. Hold the pose still. Lower both hands after a letter. Use the symbol gestures below the camera for Space, Undo and Ask. This experimental classifier can make mistakes.</p><div id="refThumbs"></div><div id="liveHint" role="status"></div>';
   for(let c of alphabet){
    let b=document.createElement('button');b.innerHTML='<img src="./letters/'+c+'.jpg" alt="">'+c;b.onclick=()=>enter(c);$('refThumbs').append(b)
   }

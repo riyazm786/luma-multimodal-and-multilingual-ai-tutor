@@ -1,11 +1,27 @@
 import {commands,labels,classify,features,tally} from './pose.mjs';
-import {spacing,raised} from './gesture.mjs';
-let spaceGesture=spacing();
+import {symbols,raised} from './gesture.mjs?v=2';
+let commandGesture=symbols();
 const video=$('cam').querySelector('video'),canvas=$('cam').querySelector('canvas'),pen=canvas.getContext('2d');
 let stream,model,boot,last,fired=false,since=0,release=0,rows=[],generation=0,session=Date.now().toString(36);
 $('commands').innerHTML=Object.entries(commands).map(([k,v])=>'<span><b>'+k+'</b><br>'+v+'</span>').join('');
 $('truth').innerHTML=labels.map(l=>'<option>'+l+'</option>').join('');
 const status=t=>$('camStatus').textContent=t;
+window.symbolFrame=(hands,t)=>{
+ const g=commandGesture(hands,t,!window.groupSpelling);
+ for(const item of document.querySelectorAll('#symbolStrip [data-symbol]')){
+  item.classList.toggle('activeSymbol',item.dataset.symbol===g.action)
+ }
+ if(!g.block)return false;
+ const label=g.action?.toUpperCase()||'Lower hands';
+ $('prediction').textContent=label;
+ status(g.emit||!g.action?'Lower both hands to reset':'Hold '+label);
+ if(g.emit){
+  if(g.action==='Ask'&&!$('signed').value.trim()){status('Add a question first.');return true}
+  window.writeLetter(g.action)
+ }
+ window.liveSign?.(label+(g.emit?' ✓':''),g.progress);
+ return true
+};
 function onFrame(result){
  if(!stream||$('settings').open||$('player').open)return;
  const t=performance.now(),lm=result.multiHandLandmarks?.[0],pose=classify(lm);
@@ -21,13 +37,8 @@ function onFrame(result){
  last={t,pose,lm};$('prediction').textContent=pose;
  if(page==='sign'&&window.motionFrame?.(result.multiHandLandmarks||[],t,video.videoWidth,video.videoHeight))return;
  if(page==='sign'){
- const hands=raised(result.multiHandLandmarks||[]),g=spaceGesture(hands,t);
- if(g.block){
- if(g.space)window.writeLetter('Space');
- $('prediction').textContent=g.space?'Space':hands.length===2?'Two palms':'Lower both hands';
- status(g.space?'Space added. Lower both hands.':'Move palms apart for Space, then lower both hands.');
- window.liveSign?.(g.space?'Space':'',0);return
- }
+ const hands=raised(result.multiHandLandmarks||[]);
+ if(window.symbolFrame(hands,t))return;
  if(window.useLetters)window.letterFrame(hands,t,video.videoWidth,video.videoHeight);
  else window.signFrame?.(hands[0],t);
  return
@@ -39,7 +50,7 @@ function onFrame(result){
  }else {since=t;fired=false;status(lm?'Tracking 21 hand landmarks':'Place your hand inside the frame')}
 }
 function stopCam(){
- spaceGesture=spacing();window.cancelMotion?.();window.resetSign?.();generation++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;window.camOn=false;
+ commandGesture=symbols();window.cancelMotion?.();window.resetSign?.();generation++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;window.camOn=false;
  pen.clearRect(0,0,640,480);last=null;fired=false;release=0;
  $('prediction').textContent='No prediction';$('cameraGuide').textContent='Camera is off';$('camera').textContent='Start camera';
  $(page==='sign'?'signDock':'dock').append($('cam'));status('');

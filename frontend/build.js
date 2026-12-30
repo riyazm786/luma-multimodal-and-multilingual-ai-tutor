@@ -18,6 +18,15 @@ async function build() {
   }
 
   fs.cpSync(path.join(__dirname,"public/studio"),path.join(buildDir,"studio"),{recursive:true});
+  // Only the public HTTPS origin is embedded. Never serialize process.env.
+  const apiBase = process.env.API_BASE_URL?.trim();
+  if (apiBase) {
+    const url = new URL(apiBase);
+    if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname !== '/')
+      throw new Error('API_BASE_URL must be an HTTPS origin without credentials or a path');
+    const html = path.join(buildDir, 'studio/index.html');
+    fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace('name="API_BASE_URL" content=""', 'name="API_BASE_URL" content="' + url.origin + '"'));
+  }
   const catalog = path.join(__dirname, "../data/ncert_manifest.json");
   if (fs.existsSync(catalog)) fs.copyFileSync(catalog, path.join(buildDir, "studio/ncert_manifest.json"));
   fs.copyFileSync(path.join(__dirname,"node_modules/@mediapipe/camera_utils/camera_utils.js"),path.join(buildDir,"camera_utils.js"));

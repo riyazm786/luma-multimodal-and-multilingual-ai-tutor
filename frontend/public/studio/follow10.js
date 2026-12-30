@@ -131,7 +131,8 @@ window.follow10=(host,title,pages,source='Luma study guide',start=0,queueKey='')
  return root
 };
 window.answerSigns10=(el,title,lines)=>{
- const item=btn(el,'Sign & read answer',()=>{schoolPlayer(title);const p=$('media');window.follow10(p,title,[lines.join('\n\n')],'Tutor answer')});return item
+ if(schoolMode()!==0)return;
+ const item=btn(el,'Sign & read answer',()=>{schoolPlayer(title);const p=$('media');window.follow10(p,title,[lines.join('\n\n')],'Tutor answer')});item.classList.add('signAnswer');return item
 };
 })();
 

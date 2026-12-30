@@ -153,7 +153,7 @@ function plan(blocks,start,canvas,resume=false){
    text:prefix+line,labels:labels(),step,source:block.text}))
  }
  const saved=resume?framePositions.get(blocks):undefined;
- return {docHash:blocks.docHash,pageIndex:start.page-1,activeBlockId:start.id,frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
+ return {blocks,docHash:blocks.docHash,pageIndex:start.page-1,activeBlockId:start.id,frames,onFrame:i=>framePositions.set(blocks,i),heading:tr('Page','पृष्ठ','ಪುಟ','பக்கம்')+' '+start.page,canvas,start:saved<frames.length?saved:Math.max(0,frames.findIndex(f=>f.block===start))}
 }
 function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
  const {top,bottom}=f.source_image_ref||{},ink='#143657',blue='#2666cd',green='#087866';
@@ -220,7 +220,7 @@ function draw(f,t,image,{ctx:c,line,dot,txt,boxy},angle,control){
 function show(host,blocks,canvas){
  host.replaceChildren();
  const make=(p,tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;p.append(el);return el};
- const play=block=>window.playDocument(plan(blocks,block,canvas));
+ const play=(block,requestGemini=false)=>window.playDocument({...plan(blocks,block,canvas),paragraph:block,requestGemini});
  const buttons=[];
  for(const block of blocks){
   const {type,marker,text}=block;
@@ -234,8 +234,8 @@ function show(host,blocks,canvas){
   if(s.topic)window.schoolStatus12?.then(status=>{
    if(!row.isConnected||status?.primary!=='gemini')return;
    const ai=make(row,'button','Gemini · '+s.topic,'outline');ai.type='button';
-   ai.title='Generate from a preset topic only. Your page stays on this device.';
-   ai.onclick=()=>play(block)
+   ai.title='Generate an animation using cleaned page text.';
+   ai.onclick=()=>play(block,true)
   })
  }
  return buttons

@@ -137,6 +137,7 @@ def test_studio_launcher_prompt(monkeypatch):
     import google_lab
     for var in ("GEMINI_API_KEY","LUMA_VERTEX_KEY","LUMA_ADULT_LAB"):
         monkeypatch.setenv(var, "")
+    monkeypatch.setattr(google_lab, "user_key", lambda: "")
     monkeypatch.setattr(google_lab.sys.stdin, "isatty", lambda: True)
     monkeypatch.setattr(google_lab.getpass, "getpass", lambda prompt: "fake-studio-key")
     google_lab.configure()
@@ -153,3 +154,44 @@ def test_prompt_replaces_configured_keys(monkeypatch):
     google_lab.configure("old-vertex-key", prompt_key=True)
     assert school.os.environ["GEMINI_API_KEY"] == "new-test-key"
     assert not school.cloud_ready()
+
+
+def test_empty_prompt_preserves_key(monkeypatch):
+    import google_lab
+    monkeypatch.setattr(google_lab.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(google_lab.getpass, "getpass", lambda prompt: "  ")
+    monkeypatch.setattr(google_lab, "user_key", lambda: "user-test")
+    for var in ("LUMA_ADULT_LAB", "LUMA_VERTEX_KEY"):
+        monkeypatch.setenv(var, "")
+    for raw, expected in [('  " trimmed-test "  ', 'trimmed-test'), ('', 'user-test')]:
+        monkeypatch.setenv("GEMINI_API_KEY", raw)
+        google_lab.configure(prompt_key=True)
+        assert school.gemini_key() == expected
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setattr(google_lab, "user_key", lambda: "")
+    google_lab.configure(prompt_key=True)
+    assert not school.gemini_key()
+
+
+def test_durable_key_and_health(client, monkeypatch, tmp_path):
+    import google_lab
+    from backend.app.core import google_key
+    monkeypatch.setattr(google_key, "ENV_FILE", tmp_path / ".env")
+    monkeypatch.setattr(google_key, "user_key", lambda: "")
+    monkeypatch.setattr(google_lab, "user_key", lambda: "")
+    monkeypatch.setenv("LUMA_LOCAL_HELP", "0")
+    monkeypatch.setattr(google_lab.sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(google_lab.getpass, "getpass", lambda _: '  " test-only-token " ')
+    google_lab.configure(persist=True)
+    monkeypatch.setenv("GEMINI_API_KEY", "  ")
+    monkeypatch.setattr(google_lab.getpass, "getpass", lambda _: pytest.fail("unexpected prompt"))
+    google_key.load_environment()
+    google_lab.configure(persist=True)
+    health = client.get("/api/health/ai", headers={"Host":"127.0.0.1:8010"})
+    assert health.status_code == 200 and "test-only-token" not in health.text
+    assert health.json()["gemini_configured"] and health.json()["provider"] == "gemini"
+    monkeypatch.setattr(google_key, "user_key", lambda: "user-token")
+    monkeypatch.delenv("GEMINI_API_KEY")
+    assert google_key.load_environment() == "user-token"
+    monkeypatch.setenv("GEMINI_API_KEY", " 'process-token' ")
+    assert google_key.load_environment() == "process-token"

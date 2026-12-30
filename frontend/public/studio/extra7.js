@@ -35,7 +35,7 @@ window.deviceAnswer=async(q,el,seq)=>{
  if(seq!==el.seq)return true;if(!text)return false;
  output(el,'On-device explanation',text.split(/(?<=[.!?।])\s+|\n+/).filter(Boolean),'Experimental Qwen 0.5B · Check facts with a teacher');return true
 };
-window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
+window.pages7=(host,pg,pdf,numbered=!!pdf,onPage,chapter)=>{
  const state=pdf&&pdfPaging.state(pdf);
  let n=0;const panel=add(host,'section','','pages7'),bar=add(panel,'div','','links'),view=add(panel,pdf?'div':'p');
  const paper=add(panel,'div');bar.after(paper);let ticket=0,active;
@@ -112,7 +112,8 @@ window.pages7=(host,pg,pdf,numbered=!!pdf,onPage)=>{
  if(active){
   const first=active.blocks.find(b=>!['teacher_note','heading'].includes(b.type));
   if(first)btn(actions,'Play animation',()=>playDocument(documentLesson.plan(active.blocks,first,active.canvas,true)),true)
- }else filmButton(actions,unit+(n+1),[pg[n]],'page')}
+ }else if(chapter)btn(actions,'Play animation',()=>playChapterText(chapter.chapter_title,pg[n],chapter,n,pg.length),true);
+ else filmButton(actions,unit+(n+1),[pg[n]],'page')}
  show(state?.activePageIndex??0)
 };
 

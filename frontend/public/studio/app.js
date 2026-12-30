@@ -13,6 +13,7 @@ function pause(){
  clearTimeout(clock);clearTimeout(slideTimer);playing=false;stop();$('learn').classList.remove('playing');playLabel()
 }
 function nav(tab){
+ if((tab==='sign'||tab==='guide')&&window.schoolMode?.()!==0)return;
  window.endMovie?.();window.stopScenes?.();if(window.beforePage)window.beforePage(tab);
  if(counting)return toast('Finish the trial before leaving.');
  pause();listen?.abort();window.closeLens?.();

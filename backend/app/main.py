@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
 from backend.app.core.config import settings
+from backend.app.api.school import PAGES_ORIGIN
 from backend.app.core.hardware import detect_hardware_profile
 from backend.app.api.routes import router as api_router
 
@@ -50,6 +51,10 @@ adult_login = HTTPBasic(auto_error=False)
 async def adult_deployment(request, call_next):
     """Separate adult deployments require authentication, including static pages."""
     password = os.getenv("LUMA_ADULT_PASSWORD")
+    if request.headers.get("origin") == PAGES_ORIGIN and (
+        not password or request.url.path not in ("/api/school-help", "/api/school-status", "/api/health/ai")
+    ):
+        return JSONResponse({"detail": "Hosted educator API required."}, status_code=403)
     if password and request.url.path != "/api/health":
         if len(password) < 16:
             return JSONResponse({"detail": "Adult access password is too short."}, status_code=503)
@@ -75,7 +80,7 @@ async def adult_deployment(request, call_next):
 # CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[PAGES_ORIGIN, "http://localhost:3000", "http://127.0.0.1:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
