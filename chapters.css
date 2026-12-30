@@ -69,3 +69,23 @@
 
 .easyExamples.four{grid-template-columns:repeat(2,minmax(0,1fr))}
 .easyLesson .easyIdea,.easyLesson p strong{color:#103454}
+
+.easyLesson .easyFact{margin:.65rem 0;padding:.55rem;background:#fff;border-left:4px solid #087b70;font-weight:700;text-align:center;overflow-wrap:anywhere}
+
+#symbolStrip{padding:10px 0}
+#symbolStrip>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#symbolStrip span{flex:1 1 105px;padding:9px;border:2px solid #a7c4db;border-radius:12px;text-align:center;font-weight:bold}
+#symbolStrip small{display:block;font-weight:normal;color:inherit}
+#symbolStrip .activeSymbol{background:#075f63;color:white;border-color:#08ac92}
+#keyNotice:not([hidden]){margin:10px 0;padding:10px;background:#fff2c4;color:#533400;border-radius:10px}
+
+.diagramStage{position:relative}
+.diagramPoints{position:absolute;inset:0;margin:auto;pointer-events:none}
+#media .diagramDot{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;min-width:0;min-height:0;width:28px;height:28px;padding:0;border:0;background:transparent;border-radius:50%;display:grid;place-items:center}
+#media .diagramDot::before{content:"";width:12px;height:12px;background:#ffcf43;border:3px solid white;border-radius:50%;box-shadow:0 0 0 2px #073b59,0 2px 5px #1237}
+#media .diagramDot:is(:hover,:focus-visible,[aria-expanded=true])::before{background:#0a6161;box-shadow:0 0 0 4px #ffbf32}
+#media .diagramDot:focus-visible{outline:3px solid #113351;outline-offset:2px}
+.diagramCard{padding:10px 14px;border:1px solid #90c9c5;border-radius:12px;margin:.4rem 0;background:#effbf8;color:#123e49;line-height:1.4}
+.diagramCard .links{margin-top:.4rem}
+
+.cinema6 .lessonScope{display:inline-block;border-radius:1rem;background:#e0f3ee;color:#15534c;padding:.2rem .7rem;font-weight:700}
